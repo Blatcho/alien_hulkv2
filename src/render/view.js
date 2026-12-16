@@ -74,9 +74,10 @@ export class GameView {
       if (weapon === 'breacher' || weapon === 'marksman' || weapon === 'pistol') this.camera.shake(0.05);
       this.camera.push(-marine.facing * 0.012, 0);
     });
-    w.on('hit', ({ entity, x, y, dx }) => {
+    w.on('hit', ({ entity, x, y, dx, fall }) => {
       const dir = Math.sign(dx) || 1;
       if (entity.kind === 'prop' || entity.kind === 'lamp') { this.fx.sparksAt(x, y, -dir, 5); return; }
+      if (fall) { this.camera.shake(0.25); this.damageFlash = Math.max(this.damageFlash, 0.5); return; } // a hard landing: no blood
       if (entity.kind === 'alien') { this.fx.bloodAt(x, y, dir, true, 6); this.fx.sparksAt(x, y, -dir, 2); }
       else if (entity.kind === 'critter') this.fx.bloodAt(x, y, dir, true, 4);
       else { this.fx.bloodAt(x, y, dir, false, 10); this.camera.shake(0.3); this.damageFlash = 1; }
@@ -185,6 +186,20 @@ export class GameView {
       this.fx.chunks(x, y - 1, dir, 3, 0.6);
       this.camera.shake(0.12);
     });
+    // The deck plating under a blast (world.damageFloor): chips off it.
+    w.on('floor-hit', ({ x, y }) => { this.fx.chunks(x, y, 1, 2, 0.5); this.fx.chunks(x, y, -1, 2, 0.5); });
+    // A floor panel blown through (world.holeFloor): the hole opens; plating and smoke pour into the room below.
+    w.on('floor-hole', ({ floor, x, y }) => {
+      this.level.openFloor(floor);
+      this.fx.explosion(x, y + 0.4, 2.2);
+      this.fx.plume(x, y - 1.2, 1.4);
+      for (const dir of [-1, 1]) { this.fx.chunks(x, y, dir, 5, 1.0); this.fx.chunks(x, y - WORLD.DECK_H + 0.3, dir, 7, 1.2); }
+      this.lights.explosion(x, y - 1.5);
+      this.camera.shake(0.7);
+      this.onHitStop?.(0.06);
+    });
+    // Someone down through it (world.landed): dust off the deck where he lands.
+    w.on('landed', ({ x, y }) => { this.fx.chunks(x, y - 0.3, 1, 2, 0.35); this.fx.chunks(x, y - 0.3, -1, 2, 0.35); this.camera.shake(0.18); });
     // A lamp shot out (sim/hazards.js breakLamp): a pop of light, glass and sparks, the fixture dark.
     w.on('lamp-out', ({ lamp, x, y, by, last }) => {
       const dir = Math.sign(x - (by?.x ?? x - 1)) || 1;

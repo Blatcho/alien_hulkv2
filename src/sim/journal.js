@@ -95,6 +95,7 @@ export class Journal {
     on('cut', () => ['Welded door cut open', 'info']);
     on('breach', ({ wall }) => [wall ? 'Bulkhead blown through: a doorway the ship never had' : 'Weak bulkhead blown: a doorway the ship never had', 'warn']);
     on('lamp-out', ({ room, last, by }) => (last ? [`${by?.kind === 'marine' ? 'Lights shot out' : 'Lights out'}: ${room?.type ?? 'the room'} dark`, 'warn'] : null));
+    on('floor-hole', ({ below }) => [`Deck gives way: a hole through to the ${below?.type ?? 'deck'} below`, 'warn']);
     on('door-destroyed', ({ by }) => [by?.kind === 'alien' ? 'A door smashed off its rails' : 'Door blown off its rails', 'warn']);
     on('explosion', ({ grenade }) => (grenade ? null : ['Explosion', 'warn']));
     on('fuse-blown', ({ room }) => [`Fuse box shot out: ${room?.type ?? 'the room'} dark for good`, 'warn']);

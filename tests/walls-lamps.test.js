@@ -113,14 +113,14 @@ describe('bulkheads that come down', () => {
     w.step(STEP);
     expect(w.physics.los(b.x - 1, ra.y0 + 1.2, b.x + 1, ra.y0 + 1.2)).toBe(false);
     // Keep at it (the other side as well: the blast's own side is all that matters).
-    const before = L.portals.length;
+    const before = L.portals.filter((q) => q.kind !== 'hole').length; // (so many blasts on one spot may drop the deck too: tests/floors.test.js)
     for (let i = 0; i < 6 && !b.open; i++) w.hazards.explode(b.x + 1.2, rb.y0 + 1, null, { fire: false });
     expect(b.open).toBe(true);
     expect(b.hp).toBe(0);
     expect(opened.wall).toBe(true);
     expect(opened.breach).toBe(b);
-    expect(L.portals).toHaveLength(before + 1);
-    const p = L.portals[L.portals.length - 1];
+    expect(L.portals.filter((q) => q.kind !== 'hole')).toHaveLength(before + 1);
+    const p = L.portals.find((q) => q.breach === b.id);
     expect(p.breach).toBe(b.id);
     expect(p.open).toBe(true);
     expect(ra.portals).toContain(p.id);

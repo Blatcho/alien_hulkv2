@@ -25,6 +25,7 @@ export class Physics {
     this.doorHandles = new Map(); // collider handle -> portal id (a ray that stops at a door says so)
     this.breaches = new Map();    // breach id -> the weak bulkhead's lower collider (gone once blown)
     this.walls = new Map();       // wall id -> {col, s}: a bulkhead that can come down, whole until it does (openBreach)
+    this.slabs = new Map();       // slab solid -> collider: the deck plating, swapped for the pieces either side of a hole (openFloor)
     this.fixed = null;
     this.hitboxes = new Map();    // entity id -> {body, collider, entity}
     this.byCollider = new Map();  // collider handle -> entity
@@ -37,6 +38,7 @@ export class Physics {
       if (s.kind === 'door') { this.doors.set(s.portal, col); this.doorHandles.set(col.handle, s.portal); }
       if (s.kind === 'breach') this.breaches.set(s.breach, col);
       if (s.kind === 'bulkhead' && s.wall !== undefined) this.walls.set(s.wall, { col, s });
+      if (s.kind === 'slab') this.slabs.set(s, col);
     }
     // Every floor gets a thin solid lip on the walking line so debris lands on the walkway,
     // even above shaft openings (the openings sit behind the walkway in depth).
@@ -53,7 +55,6 @@ export class Physics {
     this.doors.get(portalId)?.setEnabled(!open);
   }
 
-  /** A weak bulkhead blown open: a doorway-sized hole (the lintel above stays). */
   /** A fixed box of the ship's structure. */
   solid(s) {
     const desc = RAPIER.ColliderDesc.cuboid((s.x1 - s.x0) / 2, (s.y1 - s.y0) / 2)
@@ -76,6 +77,16 @@ export class Physics {
     wall.open = true;
     wall.col.setEnabled(false);
     this.solid({ ...wall.s, y0: wall.s.y0 + DOOR_H });
+  }
+
+  /**
+   * A floor panel blown through (gen/level.js openFloor): the slab's collider goes, the pieces
+   * either side of the hole take its place.
+   */
+  openFloor(gone, pieces) {
+    const col = this.slabs.get(gone);
+    if (col) { col.setEnabled(false); this.slabs.delete(gone); }
+    for (const s of pieces) this.slabs.set(s, this.solid(s));
   }
 
   /** Kinematic box that follows an entity (bottom-centre anchored). */

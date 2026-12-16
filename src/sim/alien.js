@@ -19,20 +19,22 @@
 // Surfaces: an alien's (x, y) is where its feet are - on the floor, on the ceiling (y = the
 // ceiling, hanging), or on a bulkhead (x = the wall's face; side -1 left wall, +1 right).
 // Types (config ALIEN_TYPES) differ in size, speed, toughness, damage and their love of heights.
-import { ABILITY, ALIEN, COVER, CRAWL, PACE, PACK, SCREAM, SPIT, SUPPRESS, DOORS } from '../core/config.js';
+import { ABILITY, ALIEN, COVER, CRAWL, DOORS, FLOORS, PACE, PACK, SCREAM, SPIT, SUPPRESS } from '../core/config.js';
 import { walkLimits } from '../gen/layout.js';
 import { ceilingSpans, wallFace } from '../gen/level.js';
 import { alienSees, bodyPoint, inBeam } from '../vis/sight.js';
 import { advance, portalPath } from './traverse.js';
 import { unlit } from './light.js';
 
-const speedOf = (a) => (mode) => (mode === 'climb' ? ALIEN.CLIMB * (a.speed / ALIEN.SPEED) : mode === 'stairs' ? a.speed * 0.8 : mode === 'step' ? 3 : a.speed);
+const speedOf = (a) => (mode) => (mode === 'climb' ? ALIEN.CLIMB * (a.speed / ALIEN.SPEED) : mode === 'stairs' ? a.speed * 0.8 : mode === 'step' ? 3 : mode === 'fall' ? FLOORS.SPEED : a.speed);
 /** Claw reach: big ones reach further. */
 const reach = (a) => ALIEN.ATTACK_RANGE + (a.scale - 1) * 0.6;
 /** Where it holds off its prey's centre while striking / closing in. */
 const standOff = (a) => 0.7 + 0.25 * a.scale;
 
 const spans = new WeakMap();
+/** The room's ceiling changed (a hole blown through the deck above it): look again. */
+export function forgetCeiling(room) { spans.delete(room); }
 /** The ceiling stretch above x in this room (between shafts and walls), or null over an opening. */
 function ceilingAt(level, room, x) {
   if (!spans.has(room)) spans.set(room, ceilingSpans(level, room));
@@ -735,7 +737,7 @@ export function updateAlien(world, a, dt) {
   }
 
   hunt(world, a, m, dx, dist, dt, slow * pinned);
-  a.anim = a.trav?.kind === 'force' ? 'attack' : a.mode === 'climb' ? 'climb' : a.moving ? 'skitter' : a.surface !== 'floor' ? 'lurk' : 'idle';
+  a.anim = a.trav?.kind === 'force' ? 'attack' : a.mode === 'climb' ? 'climb' : a.mode === 'fall' ? 'leap' : a.moving ? 'skitter' : a.surface !== 'floor' ? 'lurk' : 'idle';
 }
 
 function hunt(world, a, m, dx, dist, dt, slow) {

@@ -128,6 +128,7 @@ export class Squad {
         if (p.b === roomId) left = p; else right = p;
         continue;
       }
+      if (p.kind === 'hole' && p.b !== roomId) continue; // a hole in the deck above: nothing for the squad
       const end = portalEnds(L, p)[roomId];
       fs.push({ key: `v${pid}`, type: p.kind, x: end.x, portal: p, up: p.a === roomId });
     }
@@ -208,7 +209,7 @@ export class Squad {
     if (!f) return false;
     if (f.type === 'loot') return !f.prop.searched && !f.prop.ignored;
     if (f.type === 'door') return !f.portal.open || !!f.portal.fire;
-    if (f.type === 'ladder' || f.type === 'stairs') return true;
+    if (f.type === 'ladder' || f.type === 'stairs' || f.type === 'hole') return true;
     return f.type === 'wall' || f.type === 'objective' || f.type === 'goal';
   }
 
@@ -269,7 +270,7 @@ export class Squad {
 
   startTraversal(tr) {
     this.trav = tr;
-    if (tr.kind === 'ladder' || tr.kind === 'stairs') {
+    if (tr.kind === 'ladder' || tr.kind === 'stairs' || tr.kind === 'hole') {
       const p = this.level.portals[tr.portal];
       let len = 0;
       for (let i = 1; i < tr.pts.length; i++) len += Math.hypot(tr.pts[i].x - tr.pts[i - 1].x, tr.pts[i].y - tr.pts[i - 1].y, (tr.pts[i].z - tr.pts[i - 1].z) * 0.5);
@@ -308,11 +309,12 @@ export class Squad {
       lead.mode = 'walk';
       if (tr.toRoom !== undefined && lead.room !== tr.toRoom) this.enterRoom(tr.toRoom);
       if (tr.kind === 'jump' || tr.kind === 'crouch') this.handled.add(tr.featureKey);
-      if ((tr.kind === 'ladder' || tr.kind === 'stairs') && this.ladder) {
+      if ((tr.kind === 'ladder' || tr.kind === 'stairs' || tr.kind === 'hole') && this.ladder) {
         this.ladder.sb = lead.s;
         this.stepOffSide();
         for (const m of this.order) practice(m, 'spd', 0.15);
         this.world.emit('ladder-top', { marine: lead, ladder: this.ladder });
+        if (tr.kind === 'hole') this.world.landed(lead);
       }
     }
   }
@@ -393,6 +395,10 @@ export class Squad {
         return;
       case 'crouch':
         this.startTraversal({ ...crouchPath(lead.x, room.y0, this.heading, PROPS[f.prop.kind].w), featureKey: f.key });
+        return;
+      case 'hole':
+        this.ask({ type: 'vertical', feature: f, text: 'A hole blown through the deck.', options: [
+          { id: 'take', label: 'Drop down' }, { id: 'pass', label: 'Keep moving' }, { id: 'back', label: 'Turn back' }] });
         return;
       case 'ladder':
       case 'stairs': {
@@ -642,7 +648,7 @@ export class Squad {
     if (!can) { lead.v = 0; return; }
     const room = this.level.rooms[lead.room];
     if (Math.abs(pad.moveY) > 0.5) {
-      const f = this.features(lead.room).find((q) => (q.type === 'ladder' || q.type === 'stairs') && q.up === pad.moveY > 0 && Math.abs(q.x - lead.x) < 0.7);
+      const f = this.features(lead.room).find((q) => (q.type === 'ladder' || q.type === 'stairs' || q.type === 'hole') && q.up === pad.moveY > 0 && Math.abs(q.x - lead.x) < 0.7);
       if (f && this.climb(f)) return;
     }
     const mag = Math.min(1, Math.abs(pad.moveX));
@@ -725,6 +731,20 @@ export class Squad {
     if (this.trav || this.state !== 'advance' || this.task || (this.ladder && !this.allUp()) || !onFoot(lead)) return false;
     this.moveLeader(f.x, this.level.rooms[lead.room].y0, 0, 'walk');
     this.startTraversal(portalPath(this.level, f.portal, lead.room));
+    return true;
+  }
+
+  /**
+   * The deck goes from under the point man (world.holeFloor): down he goes, and the file after
+   * him along the trail - unless he is mid-climb, mid-vault or at a job, when he catches the edge.
+   */
+  drop(portal) {
+    const lead = this.leader;
+    if (this.trav || this.task || this.state !== 'advance' || !onFoot(lead) || (this.ladder && !this.allUp())) return false;
+    this.cover = false;
+    this.moveLeader(portal.x, this.level.rooms[lead.room].y0, 0, 'walk');
+    this.startTraversal(portalPath(this.level, portal, lead.room));
+    this.world.emit('bark', { marine: lead, text: 'The deck! Going down!' });
     return true;
   }
 
@@ -821,7 +841,7 @@ export class Squad {
     // Features the new leader is standing on right now shouldn't re-trigger - except a ladder
     // or stairs at his feet (offerUnderfoot).
     for (const f of this.features(lead.room)) {
-      if (Math.abs(f.x - lead.x) < 0.05 && f.type !== 'ladder' && f.type !== 'stairs') this.handled.add(f.key);
+      if (Math.abs(f.x - lead.x) < 0.05 && f.type !== 'ladder' && f.type !== 'stairs' && f.type !== 'hole') this.handled.add(f.key);
     }
     lead.facing = this.heading;
     this.world.emit('bark', { marine: lead, text: 'On me. Moving back.' });
@@ -835,7 +855,7 @@ export class Squad {
   offerUnderfoot() {
     const lead = this.leader;
     if (this.lead || this.state !== 'advance' || this.trav || lead.mode !== 'walk') return;
-    const f = this.features(lead.room).find((q) => (q.type === 'ladder' || q.type === 'stairs')
+    const f = this.features(lead.room).find((q) => (q.type === 'ladder' || q.type === 'stairs' || q.type === 'hole')
       && Math.abs(q.x - lead.x) < 0.3 && !this.handled.has(q.key));
     if (f) this.trigger(f);
   }
@@ -876,7 +896,7 @@ export class Squad {
       // Staggered climbs: wait at the foot (queueing back from it) while the man ahead is on
       // the ladder - or, on stairs, still in the lower half - so someone is always covering.
       if (L && m.s <= L.sa + 0.01 && target > L.sa - waiting * 1.2) {
-        const end = L.kind === 'ladder' ? L.sb ?? Infinity : L.sa + L.len * 0.5;
+        const end = L.kind !== 'stairs' ? L.sb ?? Infinity : L.sa + L.len * 0.5;
         const busy = this.order.some((o, j) => j < i && o.s > L.sa + 0.01 && o.s < end - 0.01);
         if (busy) target = Math.max(m.s, L.sa - waiting * 1.2);
         if (busy) waiting++;
@@ -924,6 +944,7 @@ export class Squad {
     if (!p) return;
     const laneK = Math.max(0, 1 - Math.abs(p.z) / 0.8);
     m.x = p.x; m.y = p.y; m.z = p.z + LANES[slot % LANES.length] * laneK;
+    if (m.mode === 'fall' && p.mode !== 'fall') this.world.landed(m); // off the end of a drop through the deck
     m.mode = p.mode;
     if (p.room !== undefined && p.room !== m.room) {
       m.room = p.room;

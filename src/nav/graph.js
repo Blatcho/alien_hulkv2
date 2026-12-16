@@ -1,7 +1,7 @@
 // Room-level navigation. Nodes are portal endpoints (and vent openings); inside a room
 // movement is 1D along the floor, so in-room edges cost |dx| / speed. Portal edges cost
 // their traversal time. Used for alien hunting (with vents) and for map-click routing.
-import { SQUAD, ALIEN } from '../core/config.js';
+import { ALIEN, FLOORS, SQUAD } from '../core/config.js';
 import { portalEnds } from '../gen/level.js';
 
 export class NavGraph {
@@ -13,6 +13,14 @@ export class NavGraph {
       const ends = portalEnds(level, p);
       const na = this.add(p.a, ends[p.a]);
       const nb = this.add(p.b, ends[p.b]);
+      if (p.kind === 'hole') {
+        // A hole blown through the deck (gen/level.js openFloor): down through it for anyone,
+        // up through it only for what climbs - the aliens, who route with the vents.
+        const step = { type: 'portal', portal: p.id };
+        this.nodes[nb].link.push({ to: na, cost: 0.5 + (p.yHigh - p.yLow) / FLOORS.SPEED, step, ventOnly: false });
+        this.nodes[na].link.push({ to: nb, cost: (p.yHigh - p.yLow) / SQUAD.CLIMB, step, ventOnly: true });
+        continue;
+      }
       const cost = p.kind === 'door' ? 0.4
         : p.kind === 'ladder' ? (p.yHigh - p.yLow) / SQUAD.CLIMB
         : Math.hypot(p.xt - p.xb, p.yHigh - p.yLow) / SQUAD.STAIRS;

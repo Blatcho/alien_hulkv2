@@ -1,6 +1,6 @@
 // Scripted traversals as polylines: doors, ladders, stairs, jumps, crouch-passes.
 // Each point's `mode` describes the segment arriving at it (same convention as Trail).
-import { WORLD, SQUAD } from '../core/config.js';
+import { FLOORS, WORLD, SQUAD } from '../core/config.js';
 import { portalEnds } from '../gen/level.js';
 
 export function portalPath(level, p, fromRoom) {
@@ -11,7 +11,13 @@ export function portalPath(level, p, fromRoom) {
   const P = (x, y, z, mode) => ({ x, y, z, mode });
   let pts;
   if (p.kind === 'door') pts = [P(A.x, A.y, 0, 'walk'), P(B.x, B.y, 0, 'walk')];
-  else {
+  else if (p.kind === 'hole') {
+    // A hole blown through the deck (gen/level.js openFloor): from above, a drop into the room
+    // below (the room changes as the fall begins); from below, a climb up through it (aliens).
+    pts = fromRoom === p.b
+      ? [P(A.x, A.y, 0, 'walk'), P(p.x, A.y - 0.6, 0, 'fall'), P(B.x, B.y, 0, 'fall')]
+      : [P(A.x, A.y, 0, 'walk'), P(p.x, B.y - 0.4, 0, 'climb'), P(B.x, B.y, 0, 'step')];
+  } else {
     const z = p.kind === 'ladder' ? WORLD.LADDER_Z : WORLD.STAIRS_Z;
     const mode = p.kind === 'ladder' ? 'climb' : 'stairs';
     pts = [P(A.x, A.y, 0, 'walk'), P(A.x, A.y, z, 'step'), P(B.x, B.y, z, mode), P(B.x, B.y, 0, 'step')];
@@ -40,6 +46,7 @@ export function modeSpeed(mode, walkSpeed) {
     case 'step': return 1.6;
     case 'crouch': return SQUAD.CROUCH;
     case 'jump': return 5.2;
+    case 'fall': return FLOORS.SPEED;
     default: return walkSpeed;
   }
 }

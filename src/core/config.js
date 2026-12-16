@@ -302,6 +302,13 @@ export const WALLS = { HP: 260, NOISE: 40 };
 // dark - power out in all but name (vis/sight.js, sim/kit.js). W/H/Y: the fixture's box.
 export const LAMPS = { HP: 12, BLAST: 0.75, W: 0.7, H: 0.6, Y: 3.3 };
 
+// Deck plating (gen/populate.js placeFloors; sim/hazards.js explode -> world.damageFloor): the floor
+// of every room with a room below it is panels W wide, each with hit points. A blast on the deck
+// (a barrel, a grenade, a chain of them) tears at the panels under it, and enough of them drop
+// one: a hole through to the room below, for good. Whoever stands over it falls (FALL damage to a
+// marine, at SPEED m/s), the squad can drop through on purpose, and the aliens climb it either way.
+export const FLOORS = { HP: 150, W: 2.4, FALL: 8, NOISE: 40, SPEED: 7.5 };
+
 // The Defend kit (sim/world.js deployDefence): two sentry guns set down either side of the squad,
 // GAP metres beyond the outermost man on each side, Z back from the walking line. They stay where
 // they're put and keep firing whoever is near: each at hostiles within RANGE, RATE rounds a second

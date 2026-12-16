@@ -1,5 +1,5 @@
 {
-  "built": 1797429689928,
+  "built": 1797437672182,
   "models": {
     "alien": {
       "name": "alien",
@@ -753,6 +753,7 @@
         "ladder",
         "stairs",
         "shaft_rim",
+        "floor_hole",
         "vent_wall",
         "vent_ceiling",
         "lamp_red",
@@ -892,6 +893,11 @@
           "h": 0.5,
           "tris": 363
         },
+        "floor_hole": {
+          "w": 2.68,
+          "h": 0.969,
+          "tris": 618
+        },
         "vent_wall": {
           "w": 1,
           "h": 0.7,
@@ -930,8 +936,8 @@
       },
       "bounds": {
         "min": [
-          -1.0000001192092896,
-          -0.5,
+          -1.340000033378601,
+          -0.9686509966850281,
           -2
         ],
         "max": [

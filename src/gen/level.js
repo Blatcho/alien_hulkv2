@@ -78,6 +78,7 @@ function mirrorLevel(level) {
   for (const e of level.events ?? []) if (e.x !== undefined) e.x = mx(e.x);
   for (const b of [...(level.breaches ?? []), ...(level.walls ?? [])]) { b.x = mx(b.x); [b.a, b.b] = [b.b, b.a]; }
   for (const r of level.rooms) for (const l of r.lamps ?? []) l.x = mx(l.x);
+  for (const f of level.floors ?? []) { [f.x0, f.x1] = [mx(f.x1), mx(f.x0)]; f.x = mx(f.x); }
   level.spans = level.spans.map(([c0, c1]) => [level.cols - 1 - c1, level.cols - 1 - c0]);
   level.bounds = { ...level.bounds, x0: mx(level.bounds.x1), x1: mx(level.bounds.x0) };
   level.heading = -1;
@@ -112,6 +113,7 @@ function addDock(level) {
 /** Floor opening (x-range) a vertical portal cuts into the slab above its lower room. */
 export function shaftOpening(p) {
   if (p.kind === 'ladder') return [p.x - SHAFT_W / 2, p.x + SHAFT_W / 2];
+  if (p.kind === 'hole') return [p.x0, p.x1];
   return p.dir > 0 ? [p.xt - 2.2, p.xt] : [p.xt, p.xt + 2.2];
 }
 
@@ -222,6 +224,33 @@ export function buildSolids(level) {
   return solids;
 }
 
+/**
+ * A floor panel blown through (gen/populate.js placeFloors; world.holeFloor): the slab solid it
+ * was part of becomes the pieces either side of it, and a portal 'hole' joins the room above
+ * (`b`, as for a ladder: `a` is the lower room) to the one below - down for anyone, up only
+ * for what climbs (nav/graph.js).
+ * @returns {{portal:object, gone:object|null, pieces:object[]}} the solid replaced, and its pieces
+ */
+export function openFloor(level, f) {
+  f.open = true;
+  f.hp = 0;
+  const i = level.solids.findIndex((s) => s.kind === 'slab' && Math.abs(s.y1 - f.y) < 0.01 && s.x0 <= f.x0 + 0.01 && s.x1 >= f.x1 - 0.01);
+  const gone = i >= 0 ? level.solids[i] : null;
+  const pieces = [];
+  if (gone) {
+    if (f.x0 - gone.x0 > 0.01) pieces.push({ ...gone, x1: f.x0 });
+    if (gone.x1 - f.x1 > 0.01) pieces.push({ ...gone, x0: f.x1 });
+    level.solids.splice(i, 1, ...pieces);
+  }
+  const above = level.rooms[f.room];
+  const below = level.rooms[f.below];
+  const portal = { id: level.portals.length, kind: 'hole', a: below.id, b: above.id, x: f.x, x0: f.x0, x1: f.x1, yLow: below.y0, yHigh: above.y0, floor: f.id };
+  level.portals.push(portal);
+  above.portals.push(portal.id);
+  below.portals.push(portal.id);
+  return { portal, gone, pieces };
+}
+
 /** Room containing a point (by floor band - a hall two decks tall owns both of its), or -1. */
 export function roomAt(level, x, y) {
   for (const r of level.rooms) {
@@ -238,6 +267,6 @@ export function portalEnds(level, p) {
     const t = (p.thick ?? WALL) / 2 + 0.2;
     return { [p.a]: { x: p.x - t, y: A.y0 }, [p.b]: { x: p.x + t, y: B.y0 } };
   }
-  if (p.kind === 'ladder') return { [p.a]: { x: p.x, y: A.y0 }, [p.b]: { x: p.x, y: B.y0 } };
+  if (p.kind === 'ladder' || p.kind === 'hole') return { [p.a]: { x: p.x, y: A.y0 }, [p.b]: { x: p.x, y: B.y0 } };
   return { [p.a]: { x: p.xb, y: A.y0 }, [p.b]: { x: p.xt, y: B.y0 } };
 }

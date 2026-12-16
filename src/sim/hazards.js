@@ -289,6 +289,17 @@ export class Hazards {
       if (!w.physics.los(x, y, b.x + side * (WORLD.WALL / 2 + 0.3), Math.min(y, ra.y0 + 2.5))) continue;
       w.damageWall(b, damage * Math.pow(1 - d / R, 1.2), source, { x: b.x, y: Math.min(y, ra.y0 + 2.5), dx: -side });
     }
+    // The deck plating under it (config FLOORS; gen/populate.js placeFloors): every panel within
+    // reach on the deck the blast is on takes it, by how far off it is; enough and one gives way
+    // (world.holeFloor). A wall between keeps a panel in the next room out of it.
+    for (const f of w.level.floors ?? []) {
+      if (f.open || y < f.y - 0.3 || y > f.y + 2.2) continue;
+      const d = Math.hypot(Math.max(0, f.x0 - x, x - f.x1), Math.max(0, y - f.y));
+      if (d > R) continue;
+      const px = Math.min(f.x1, Math.max(f.x0, x));
+      if (!w.physics.los(x, y, px, f.y + 0.3)) continue;
+      w.damageFloor(f, damage * Math.pow(1 - d / R, 1.2), source, { x: px, y: f.y });
+    }
   }
 
   /** A fire where a blast was: FIRE.TIME seconds of burning deck (less for a small blast). */

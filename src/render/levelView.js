@@ -40,6 +40,8 @@ export class LevelView {
     this.exteriorMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0.2, emissive: 0x2a3038, emissiveIntensity: 0.55 });
     this.look = HULL_CLASSES[level.cls]?.look ?? null;
     this.breachWalls = new Map(); // breach/wall id -> {obj, x, y, T, open}: bulkheads that can come down, their own objects
+    this.structure = null;        // the slabs, hull and bulkheads (buildStructure): rebuilt when a floor panel goes (openFloor)
+    this.holes = new Map();       // floor panel id -> the torn plating at a hole's edges
   }
 
   // ------------------------------------------------------------------ the class's look
@@ -119,8 +121,10 @@ export class LevelView {
   build() {
     const L = this.level;
     for (const room of L.rooms) this.group.add(room.exterior ? this.buildDock(room) : this.buildRoom(room));
-    this.group.add(this.buildStructure());
+    this.structure = this.buildStructure();
+    this.group.add(this.structure);
     this.group.add(this.buildExterior());
+    for (const f of L.floors ?? []) if (f.open) this.holeArt(f); // (a view built after the fact: the slabs already have the holes)
     for (const p of L.portals) {
       if (p.kind === 'door') this.addDoor(p);
     }
@@ -201,7 +205,7 @@ export class LevelView {
     // Ladders & stairs whose lower end is in this room.
     for (const pid of room.portals) {
       const p = this.level.portals[pid];
-      if (p.a !== room.id || p.kind === 'door') continue;
+      if (p.a !== room.id || p.kind === 'door' || p.kind === 'hole') continue;
       if (p.kind === 'ladder') {
         const piece = this.kit('ladder');
         if (piece) b.addObject(piece, at(p.x, p.yLow), tint);
@@ -271,9 +275,10 @@ export class LevelView {
         else b.add(boxGeo(w, h, depth, COL.hull), M.makeTranslation(cx, cy, zc), this.fallbackMat, T);
       }
     }
-    // Walkways over shaft openings (the opening is behind the walkway in depth).
+    // Walkways over shaft openings (the opening is behind the walkway in depth). A hole blown
+    // through the deck (openFloor) is an opening and nothing else.
     for (const p of L.portals) {
-      if (p.kind === 'door') continue;
+      if (p.kind !== 'ladder' && p.kind !== 'stairs') continue;
       const [h0, h1] = shaftOpening(p);
       const back = -0.55;
       b.add(boxGeo(h1 - h0, SLAB, front - back, COL.slab), M.makeTranslation((h0 + h1) / 2, p.yHigh - SLAB / 2, (front + back) / 2), this.fallbackMat, T);
@@ -341,6 +346,46 @@ export class LevelView {
     this.loose.push(obj);
     this.breachWalls.set(br.id, { obj, x, y, T, open: false });
     if (br.open) this.openBreach(br.id); // (a view built after the fact)
+  }
+
+  /**
+   * A floor panel blown through (world.holeFloor): the level's solids already have the hole in
+   * them, so the structure is built again from them, and the torn plating hangs at its edges.
+   */
+  openFloor(f) {
+    if (this.holes.has(f.id)) return;
+    if (this.structure) {
+      this.group.remove(this.structure);
+      this.structure.traverse((n) => { if (n.isMesh) n.geometry.dispose(); });
+    }
+    this.structure = this.buildStructure();
+    this.group.add(this.structure);
+    this.holeArt(f);
+  }
+
+  /** The torn edges of a hole in the deck: the kit's piece, or plating bent down into the room below. */
+  holeArt(f) {
+    if (this.holes.has(f.id)) return;
+    const b = new Batch();
+    const M = new THREE.Matrix4();
+    const T = this.classTint();
+    const piece = this.kit('floor_hole');
+    const w = f.x1 - f.x0;
+    if (piece) b.addObject(piece, M.makeScale(w / 2.4, 1, 1).setPosition(f.x, f.y, 0), T);
+    else {
+      const depth = FRONT_Z - BACK_Z + 0.3;
+      const zc = (FRONT_Z + BACK_Z - 0.3) / 2;
+      for (const sx of [-1, 1]) {
+        // A lip of plating either side, bent down into the room below.
+        b.add(boxGeo(0.55, 0.1, depth, COL.plating), M.makeRotationZ(sx * 0.7).setPosition(f.x + sx * (w / 2 - 0.05), f.y - SLAB / 2 - 0.2, zc), this.fallbackMat, T);
+      }
+      // The deck beam the plating hung on, bare across the gap at the back, and a bit of it snapped off.
+      b.add(boxGeo(w + 0.2, 0.12, 0.14, COL.hull), M.makeTranslation(f.x, f.y - SLAB + 0.06, BACK_Z + 0.2), this.fallbackMat, T);
+      b.add(boxGeo(0.7, 0.1, 0.12, COL.hull), M.makeRotationZ(-0.5).setPosition(f.x + 0.3, f.y - SLAB - 0.35, BACK_Z + 0.1), this.fallbackMat, T);
+    }
+    const obj = b.build(`hole-${f.id}`);
+    this.group.add(obj);
+    this.holes.set(f.id, obj);
   }
 
   /**
