@@ -172,15 +172,12 @@ export class LevelView {
       if (lamp.broken) this.breakLamp(lamp.id);
     }
 
-    // Ceiling clutter and organic dressing. A ceiling lamp is a fixture of its own too: it goes
-    // dark with the room (it can't be shot - it hangs where no one aims).
+    // Ceiling clutter and organic dressing. (A ceiling lamp's glow is batched with the room's
+    // other glows below, and goes dark with it; it can't be shot - it hangs where no one aims.)
     for (let x = room.x0 + 1; x < room.x1; x += 2) {
       if (rng.chance(0.35)) {
-        const pipes = rng.chance(0.6);
-        const piece = this.kit(pipes ? 'ceiling_pipes' : 'ceiling_lamp');
-        if (!piece) continue;
-        if (pipes) b.addObject(piece, at(x, room.y1 - INNER_H), tint); // (under the ceiling, however high)
-        else this.fixture(piece, x, room.y1 - INNER_H, room.id);
+        const piece = this.kit(rng.chance(0.6) ? 'ceiling_pipes' : 'ceiling_lamp');
+        if (piece) b.addObject(piece, at(x, room.y1 - INNER_H), tint); // (under the ceiling, however high)
       }
     }
     // Organic dressing is modelled in place (puddles/mounds at the wall base); cobwebs are
@@ -227,6 +224,15 @@ export class LevelView {
     }
 
     const group = b.build(`room-${room.id}`);
+    // The glows baked into the room's walls (screens, signage, indicator lights): the room's own
+    // materials, so they go dark with it too - a room with its power out, or its lamps shot.
+    const glows = [];
+    for (const mesh of group.children) {
+      if (!/^M_Glow/.test(mesh.material?.name ?? '')) continue;
+      mesh.material = mesh.material.clone();
+      glows.push({ m: mesh.material, e: mesh.material.emissiveIntensity ?? 1 });
+    }
+    if (glows.length) this.lampObjs.push({ id: null, room: room.id, obj: group, mats: glows, k: 1, broken: false, x: room.x0, y: room.y0 });
     return group;
   }
 
