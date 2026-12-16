@@ -1,6 +1,6 @@
 // Fills a layout with content: room types, props & loot, obstacles, vents and actors.
 // Difficulty scales with a room's BFS distance from the airlock (0 near spawn -> 1 at the bow).
-import { ALIEN_TYPES, BROOD, CRAWL, DEFEND, HORDE, HOSTILES, POD, SHIP, WORLD } from '../core/config.js';
+import { ALIEN_TYPES, BROOD, CRAWL, DEFEND, HORDE, HOSTILES, POD, SHIP, WALLS, WORLD } from '../core/config.js';
 import { LOOT, PROPS, ROOM_TYPES } from './templates.js';
 import { HULL_CLASSES, sectionOf, zoneWeight } from './classes.js';
 import { bfs, walkLimits } from './layout.js';
@@ -650,7 +650,48 @@ function placeBreaches(level, rng) {
   for (let k = 0; k < want; k++) {
     const pick = rng.weighted(cands.map((c, i) => [i, c.far * c.far]));
     const c = cands.splice(pick, 1)[0];
-    level.breaches.push({ id: k, a: c.a, b: c.b, x: c.x, deck: c.deck, far: c.far, open: false });
+    level.breaches.push({ id: k, a: c.a, b: c.b, x: c.x, deck: c.deck, far: c.far, open: false, weak: true });
+  }
+  placeWalls(level);
+}
+
+/**
+ * Every other solid bulkhead between two rooms on a deck (sim/world.js damageWall): a wall with
+ * hit points (config WALLS) that enough blast damage brings down into a doorway. The ids follow
+ * the weak bulkheads' - physics, the render and world.breach key both by the one id. The
+ * airlock's walls never go; nor does one the deck's void (a hall two decks tall) lies behind.
+ */
+function placeWalls(level) {
+  level.walls = [];
+  let id = level.breaches.length;
+  for (let d = 0; d < level.decks; d++) {
+    const rooms = level.rooms.filter((r) => r.deck === d && !r.exterior).sort((p, q) => p.x0 - q.x0);
+    for (let i = 0; i + 1 < rooms.length; i++) {
+      const a = rooms[i];
+      const b = rooms[i + 1];
+      if (a.type === 'airlock' || b.type === 'airlock') continue;
+      if (Math.abs(a.x1 - b.x0) > 0.01) continue;
+      if (level.portals.some((p) => p.kind === 'door' && p.a === a.id && p.b === b.id)) continue;
+      if (level.breaches.some((w) => w.a === a.id && w.b === b.id)) continue;
+      level.walls.push({ id: id++, a: a.id, b: b.id, x: a.x1, deck: d, hp: WALLS.HP, maxHp: WALLS.HP, open: false });
+    }
+  }
+}
+
+/**
+ * The lamps along each room's back wall (render/levelView.js hangs the fixtures; sim/hazards.js
+ * makeLamps makes them targets): one every 6 m, a little off the module's centre, in two rows
+ * in a hall two decks tall. Placed here so the sim and the render agree on where they hang.
+ */
+function placeLamps(level, rng) {
+  let id = 0;
+  for (const room of level.rooms) {
+    room.lamps = [];
+    if (room.exterior) continue;
+    const rows = room.tall ? [room.y0, room.y0 + WORLD.DECK_H] : [room.y0];
+    for (const ry of rows) {
+      for (let x = room.x0 + 3; x < room.x1 - 1; x += 6) room.lamps.push({ id: id++, x: x + rng.float(-0.6, 0.6), y: ry, room: room.id });
+    }
   }
 }
 
@@ -667,6 +708,7 @@ export function populate(level, rngFor) {
   placeContract(level, rngFor('contract'));
   placeEvents(level, rngFor('events'));
   placeBreaches(level, rngFor('breaches'));
+  placeLamps(level, rngFor('lamps'));
   placeHorde(level, rngFor('horde'));
   placeDefences(level, rngFor('defences'));
   return level;

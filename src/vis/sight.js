@@ -2,6 +2,7 @@
 // what the marines see: a 360-degree awareness radius plus a forward flashlight cone,
 // both blocked by walls and closed doors (Rapier raycast).
 import { FLARE, SIGHT, ALIEN } from '../core/config.js';
+import { unlit } from '../sim/light.js';
 
 export function eye(m) {
   const crouched = m.anim?.startsWith('crouch');
@@ -20,7 +21,7 @@ export function aura(m, dark = false) {
 
 /** How far a trooper sees all round in his room: Perception; power out shrinks it, a flare widens it. */
 export function roomAura(m, room) {
-  return room?.flare ? aura(m) * FLARE.AURA : aura(m, room?.powerOut);
+  return room?.flare ? aura(m) * FLARE.AURA : aura(m, unlit(room));
 }
 
 /** Flashlight cone/aura test without the raycast. `glare` widens the aura (a flare's light). */
@@ -65,7 +66,7 @@ export function canSee(world, m, t) {
   if (!m.alive) return false;
   const { x: tx, y: ty } = bodyPoint(t);
   const room = world.level.rooms[m.room];
-  if (!inView(m, tx, ty, world.settings.flashlight, room?.powerOut && !room.flare, room?.flare ? FLARE.AURA : 1)) return false;
+  if (!inView(m, tx, ty, world.settings.flashlight, unlit(room) && !room.flare, room?.flare ? FLARE.AURA : 1)) return false;
   const e = eye(m);
   return world.physics.los(e.x, e.y, tx, ty);
 }

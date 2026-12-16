@@ -1,6 +1,8 @@
 // Minimap + motion tracker. Shows only rooms the squad has seen, the objective marker, the
 // squad, and tracker blips: anything MOVING within tracker range, seen or not (it can't tell
 // an alien from vermin). Display only: the squad is steered in the scene (ui/interact.js).
+import { unlit } from '../sim/light.js';
+
 const TRACKER_BASE = 30; // + 5 m per Tracker boost upgrade tier
 
 export class Minimap {
@@ -76,7 +78,7 @@ export class Minimap {
       const wd = (r.x1 - r.x0) * this.sx - 2;
       const ht = (r.y1 + 0.5 - r.y0) * this.sy - 2;
       c.fillStyle = r.explored ? (r.nest ? 'rgba(90,40,60,.55)' : 'rgba(70,95,80,.5)') : 'rgba(40,55,50,.25)';
-      if (r.powerOut) c.fillStyle = r.explored ? 'rgba(25,32,30,.75)' : 'rgba(18,22,22,.5)'; // power out
+      if (unlit(r)) c.fillStyle = r.explored ? 'rgba(25,32,30,.75)' : 'rgba(18,22,22,.5)'; // power out, or the lamps shot
       c.fillRect(x, y, wd, ht);
       c.strokeStyle = r.explored ? '#7f9a86' : '#3f5048';
       c.lineWidth = 1;

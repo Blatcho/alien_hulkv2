@@ -76,7 +76,7 @@ export class GameView {
     });
     w.on('hit', ({ entity, x, y, dx }) => {
       const dir = Math.sign(dx) || 1;
-      if (entity.kind === 'prop') { this.fx.sparksAt(x, y, -dir, 5); return; }
+      if (entity.kind === 'prop' || entity.kind === 'lamp') { this.fx.sparksAt(x, y, -dir, 5); return; }
       if (entity.kind === 'alien') { this.fx.bloodAt(x, y, dir, true, 6); this.fx.sparksAt(x, y, -dir, 2); }
       else if (entity.kind === 'critter') this.fx.bloodAt(x, y, dir, true, 4);
       else { this.fx.bloodAt(x, y, dir, false, 10); this.camera.shake(0.3); this.damageFlash = 1; }
@@ -167,14 +167,33 @@ export class GameView {
     });
     w.on('acid', ({ x, y }) => this.fx.acidSplash(x, y));
     // Breakables (sim/hazards.js): a weak bulkhead blown open, fires where blasts were, a fuse box going.
-    w.on('breach', ({ breach }) => {
+    w.on('breach', ({ breach, wall }) => {
       const y = w.level.rooms[breach.a].y0;
       this.level.openBreach(breach.id);
-      this.fx.explosion(breach.x, y + 1.3, 2.4);
+      this.fx.explosion(breach.x, y + 1.3, wall ? 3 : 2.4);
       this.fx.sparksAt(breach.x, y + 1.5, 1, 30);
+      if (wall) { this.fx.chunks(breach.x, y, 1, 7, 1.1); this.fx.chunks(breach.x, y, -1, 7, 1.1); }
       this.lights.explosion(breach.x, y + 1.3);
-      this.camera.shake(0.5);
-      this.onHitStop?.(0.04);
+      this.camera.shake(wall ? 0.65 : 0.5);
+      this.onHitStop?.(wall ? 0.06 : 0.04);
+    });
+    // A bulkhead under a blast (world.damageWall): plating rings, dust and chips come off it.
+    w.on('wall-hit', ({ x, y, dx }) => {
+      const dir = Math.sign(dx) || 1;
+      this.fx.wallHit(x, y, -dir, 12, false);
+      this.fx.wallHit(x, y - 0.8, -dir, 4, false);
+      this.fx.chunks(x, y - 1, dir, 3, 0.6);
+      this.camera.shake(0.12);
+    });
+    // A lamp shot out (sim/hazards.js breakLamp): a pop of light, glass and sparks, the fixture dark.
+    w.on('lamp-out', ({ lamp, x, y, by, last }) => {
+      const dir = Math.sign(x - (by?.x ?? x - 1)) || 1;
+      this.level.breakLamp(lamp.id);
+      this.fx.bigFlash(x, y + 0.3, 0.7, 0.07);
+      this.fx.sparksAt(x, y + 0.2, -dir, 18);
+      this.fx.sparksAt(x, y + 0.2, dir, 6);
+      this.fx.chunks(x, y - 0.3, dir, 3, 0.45);
+      this.camera.shake(last ? 0.14 : 0.05);
     });
     w.on('blast-fire', ({ id, x, y, room }) => { this.level.addBlastLight(id, x, y, room); this.fx.addFire(id, x, y); });
     w.on('blast-fire-out', ({ id }) => { this.level.removeBlastLight(id); this.fx.removeFire(id); });

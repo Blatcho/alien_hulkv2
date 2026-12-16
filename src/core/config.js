@@ -290,6 +290,18 @@ export const KIT = { CHARGES: 3, GRENADES: 3, FLARES: 3, DEFEND: 1 };
 // the airlock's doors never go. Off its rails a door is open for good - for everything aboard.
 export const DOORS = { HP: 150, LOCKED: 220, WELDED: 280, GUN: 0.55, SMASH: 2, NOISE: 35 };
 
+// Bulkheads (sim/world.js damageWall / breach): every solid wall between two rooms on a deck
+// comes down given enough blast damage (barrels, grenades, a chain of them - rounds don't
+// scratch it), and is a doorway from then on, for everyone aboard; a weak bulkhead (gen/
+// populate.js placeBreaches) goes at the first blast. The airlock's walls never go.
+export const WALLS = { HP: 260, NOISE: 40 };
+
+// Lamps (sim/hazards.js makeLamps): the fixtures along the back wall are targets in lead mode
+// (the squad never shoots them on its own), and a blast takes every lamp within BLAST of its
+// radius along the deck (the pressure up the wall). With every lamp in a room out the room is
+// dark - power out in all but name (vis/sight.js, sim/kit.js). W/H/Y: the fixture's box.
+export const LAMPS = { HP: 12, BLAST: 0.75, W: 0.7, H: 0.6, Y: 3.3 };
+
 // The Defend kit (sim/world.js deployDefence): two sentry guns set down either side of the squad,
 // GAP metres beyond the outermost man on each side, Z back from the walking line. They stay where
 // they're put and keep firing whoever is near: each at hostiles within RANGE, RATE rounds a second

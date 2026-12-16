@@ -10,6 +10,7 @@ import { HULL_CLASSES } from '../gen/classes.js';
 import { PROPS, ROOM_TYPES } from '../gen/templates.js';
 import { RARITY } from '../sim/loot.js';
 import { shaftOpening } from '../gen/level.js';
+import { unlit } from '../sim/light.js';
 import { Batch, boxGeo } from './batch.js';
 import { exteriorPieces } from './exterior.js';
 
@@ -29,8 +30,8 @@ export class LevelView {
     this.group.name = 'level';
     this.doors = new Map();   // portal id -> {obj, open: 0..1}
     this.props = new Map();   // prop id -> {obj, hinge, kind, open: 0..1}
-    this.lamps = [];          // {x, y, z, color, room, flicker}
-    this.lampObjs = [];       // lamp fixtures on a deck that can lose its power: {room, mats}
+    this.lamps = [];          // {x, y, z, color, room, flicker, dim, k, id?, broken?}: what the light pool follows
+    this.lampObjs = [];       // the lamp fixtures, each its own object: {id, room, obj, mats, k, broken} (dark with the deck, or shot out)
     this.loose = [];          // objects added to the group outside the per-room batches
     this.welds = new Map();   // key -> {mesh, t}: fresh welds (doors, vents), glowing and cooling
     this.fallbackMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85, metalness: 0.25 });
@@ -38,7 +39,7 @@ export class LevelView {
     // Outside the hull only the fill light reaches: the silhouette keeps a floor of its own light.
     this.exteriorMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0.2, emissive: 0x2a3038, emissiveIntensity: 0.55 });
     this.look = HULL_CLASSES[level.cls]?.look ?? null;
-    this.breachWalls = new Map(); // breach id -> {obj, x, y, T, open}: weak bulkheads, their own objects
+    this.breachWalls = new Map(); // breach/wall id -> {obj, x, y, T, open}: bulkheads that can come down, their own objects
   }
 
   // ------------------------------------------------------------------ the class's look
@@ -157,30 +158,25 @@ export class LevelView {
       if (ry > room.y0) b.add(boxGeo(room.x1 - room.x0, SLAB, 0.6, COL.slab), at((room.x0 + room.x1) / 2, ry - SLAB / 2, BACK_Z + 0.3), this.fallbackMat, tint);
     }
 
-    // Lamps along the back wall. On a deck whose power can fail (ship events) the fixtures stay
-    // separate objects, so they can go dark with the deck.
+    // Lamps along the back wall, where the level hangs them (gen/populate.js placeLamps - the sim's
+    // lamp targets are these same fixtures). Each is an object of its own, so it can go dark with
+    // the deck (ship events, a fuse box shot - sim/hazards.js) or be shot out itself (breakLamp).
     const lampColor = room.light === 'red' ? 0xff2a1a : (this.look?.lamp ?? 0xcfe8ff);
     const lampPiece = this.kit(room.light === 'red' ? 'lamp_red' : 'lamp_white');
-    // (A fuse box in the room can take the lights too - sim/hazards.js.)
-    const canFail = this.level.events?.some((e) => e.kind === 'power' && e.rooms.includes(room.id)) || room.props.some((p) => p.kind === 'fuse_box');
-    for (const ry of rows) for (let x = room.x0 + 3; x < room.x1 - 1; x += 6) {
-      const lx = x + rng.float(-0.6, 0.6);
-      if (lampPiece && canFail) {
-        const o = lampPiece.clone(true);
-        o.position.set(lx, ry, 0);
-        const mats = [];
-        o.traverse((n) => { if (n.isMesh) { n.material = n.material.clone(); mats.push({ m: n.material, e: n.material.emissiveIntensity ?? 1 }); } });
-        this.loose.push(o);
-        this.lampObjs.push({ room: room.id, mats, k: 1 });
-      } else if (lampPiece) b.addObject(lampPiece, at(lx, ry), tint);
-      this.lamps.push({ x: lx, y: ry + 3.5, z: BACK_Z + 0.6, color: lampColor, room: room.id,
+    for (const lamp of room.lamps ?? []) {
+      const lx = lamp.x;
+      const ry = lamp.y;
+      if (lampPiece) this.fixture(lampPiece, lx, ry, room.id, lamp.id);
+      this.lamps.push({ id: lamp.id, x: lx, y: ry + 3.5, z: BACK_Z + 0.6, color: lampColor, room: room.id, broken: false,
         flicker: room.light === 'flicker' ? rng.float(0.5, 3) : 0, dim: (room.light === 'dim' ? 0.5 : 1) * (this.level.mods?.blackout ? 0.2 : 1) });
+      if (lamp.broken) this.breakLamp(lamp.id);
     }
 
-    // Ceiling clutter and organic dressing.
+    // Ceiling clutter and organic dressing. (A ceiling lamp's glow is batched with the room's
+    // other glows below, and goes dark with it; it can't be shot - it hangs where no one aims.)
     for (let x = room.x0 + 1; x < room.x1; x += 2) {
       if (rng.chance(0.35)) {
-        const piece = this.kit(rng.chance(0.6) || canFail ? 'ceiling_pipes' : 'ceiling_lamp');
+        const piece = this.kit(rng.chance(0.6) ? 'ceiling_pipes' : 'ceiling_lamp');
         if (piece) b.addObject(piece, at(x, room.y1 - INNER_H), tint); // (under the ceiling, however high)
       }
     }
@@ -228,6 +224,15 @@ export class LevelView {
     }
 
     const group = b.build(`room-${room.id}`);
+    // The glows baked into the room's walls (screens, signage, indicator lights): the room's own
+    // materials, so they go dark with it too - a room with its power out, or its lamps shot.
+    const glows = [];
+    for (const mesh of group.children) {
+      if (!/^M_Glow/.test(mesh.material?.name ?? '')) continue;
+      mesh.material = mesh.material.clone();
+      glows.push({ m: mesh.material, e: mesh.material.emissiveIntensity ?? 1 });
+    }
+    if (glows.length) this.lampObjs.push({ id: null, room: room.id, obj: group, mats: glows, k: 1, broken: false, x: room.x0, y: room.y0 });
     return group;
   }
 
@@ -294,6 +299,10 @@ export class LevelView {
         const door = L.portals.find((p) => p.kind === 'door' && p.a === rooms[i].id);
         const weak = L.breaches?.find((q) => q.a === rooms[i].id && q.b === rooms[i + 1].id);
         if (weak) { this.breachWall(weak, xb, rooms[i].y0, T); continue; }
+        // Any other wall between two rooms can come down too (config WALLS): its own object, so the
+        // torn wall can take its place - it looks like every other bulkhead until then.
+        const wall = L.walls?.find((q) => q.a === rooms[i].id && q.b === rooms[i + 1].id);
+        if (wall) { this.breachWall(wall, xb, rooms[i].y0, T, 'bulkhead_solid'); continue; }
         const piece = this.kit(door ? 'bulkhead_door' : 'bulkhead_solid');
         if (piece) b.addObject(piece, M.makeTranslation(xb, rooms[i].y0, 0), T);
         else {
@@ -312,21 +321,54 @@ export class LevelView {
     return b.build('structure');
   }
 
-  /** A weak bulkhead (gen/populate.js placeBreaches): an object of its own, so it can be blown open. */
-  breachWall(br, x, y, T) {
+  /**
+   * A bulkhead that can come down - a weak one (gen/populate.js placeBreaches, the marked seam) or
+   * any other between rooms (placeWalls, `pieceName` 'bulkhead_solid'): an object of its own, so
+   * the torn wall can take its place (openBreach).
+   */
+  breachWall(br, x, y, T, pieceName = 'bulkhead_weak') {
     const b = new Batch();
     const M = new THREE.Matrix4();
-    const piece = this.kit('bulkhead_weak') ?? this.kit('bulkhead_solid');
+    const piece = this.kit(pieceName) ?? this.kit('bulkhead_solid');
     if (piece) b.addObject(piece, M.makeTranslation(x, y, 0), T);
     else {
       const depth = FRONT_Z - BACK_Z + 0.3;
       const zc = (FRONT_Z + BACK_Z - 0.3) / 2;
       b.add(boxGeo(WALL, INNER_H, depth, COL.bulk), M.makeTranslation(x, y + INNER_H / 2, zc), this.fallbackMat, T);
-      b.add(boxGeo(WALL + 0.04, 0.3, 0.3, 0xb8912a), M.makeTranslation(x, y + 1.5, FRONT_Z - 0.3), this.fallbackMat);
+      if (pieceName === 'bulkhead_weak') b.add(boxGeo(WALL + 0.04, 0.3, 0.3, 0xb8912a), M.makeTranslation(x, y + 1.5, FRONT_Z - 0.3), this.fallbackMat);
     }
     const obj = b.build(`breach-${br.id}`);
     this.loose.push(obj);
     this.breachWalls.set(br.id, { obj, x, y, T, open: false });
+    if (br.open) this.openBreach(br.id); // (a view built after the fact)
+  }
+
+  /**
+   * A glowing kit piece as an object of its own, its materials its own, so it can go dark with its
+   * room (the deck's power, a fuse box, every lamp shot) - and, given the level's lamp id, be shot out.
+   */
+  fixture(piece, x, y, room, id = null) {
+    const o = piece.clone(true);
+    o.position.set(x, y, 0);
+    const mats = [];
+    o.traverse((n) => { if (n.isMesh) { n.material = n.material.clone(); mats.push({ m: n.material, e: n.material.emissiveIntensity ?? 1 }); } });
+    this.loose.push(o);
+    const f = { id, room, obj: o, mats, k: 1, broken: false, x, y };
+    this.lampObjs.push(f);
+    return f;
+  }
+
+  /** A lamp shot out (sim/hazards.js breakLamp): its light dies, the fixture hangs dark and askew. */
+  breakLamp(id) {
+    const l = this.lamps.find((q) => q.id === id);
+    if (l) l.broken = true;
+    const f = this.lampObjs.find((q) => q.id === id && id !== null);
+    if (!f || f.broken) return;
+    f.broken = true;
+    // Tilted about the fixture itself (the piece's origin is on the floor below it), and dropped a touch.
+    const a = (id % 2 ? 1 : -1) * 0.16;
+    f.obj.rotation.z = a;
+    f.obj.position.set(f.x + 3.6 * Math.sin(a), f.y + 3.6 * (1 - Math.cos(a)) - 0.06, 0.02);
   }
 
   /** Blown open: the torn wall takes the weak one's place (the lintel stays). */
@@ -480,11 +522,12 @@ export class LevelView {
     }
     // Eased, so a failing lamp sags and recovers over a few frames instead of popping. A deck
     // with its power out (ship events) goes dark - fixtures too; firelight burns regardless.
+    // A lamp shot out (breakLamp) is out at once, and for good.
     const rooms = this.level.rooms;
     for (const lamp of this.lamps) {
-      const out = !lamp.fire && !lamp.blaze && rooms[lamp.room]?.powerOut;
-      const want = out ? 0.02 : lamp.dim * (lamp.flicker ? flicker(time * lamp.flicker + lamp.x) : 1);
-      lamp.k = lamp.k === undefined ? want : lamp.k + (want - lamp.k) * Math.min(1, dt * (out ? 3 : 8));
+      const out = !lamp.fire && !lamp.blaze && (lamp.broken || unlit(rooms[lamp.room]));
+      const want = lamp.broken ? 0 : out ? 0.02 : lamp.dim * (lamp.flicker ? flicker(time * lamp.flicker + lamp.x) : 1);
+      lamp.k = lamp.k === undefined ? want : lamp.k + (want - lamp.k) * Math.min(1, dt * (lamp.broken ? 16 : out ? 3 : 8));
     }
     for (const wd of this.welds.values()) {
       if (wd.t > 5) continue;
@@ -492,9 +535,9 @@ export class LevelView {
       wd.mesh.material.emissiveIntensity = 3 * Math.max(0.02, 1 - wd.t / 5) ** 2;
     }
     for (const f of this.lampObjs) {
-      const want = rooms[f.room]?.powerOut ? 0.04 : 1;
+      const want = f.broken ? 0 : unlit(rooms[f.room]) ? 0.04 : 1;
       if (Math.abs(f.k - want) < 1e-3) continue;
-      f.k += (want - f.k) * Math.min(1, dt * 3);
+      f.k += (want - f.k) * Math.min(1, dt * (f.broken ? 16 : 3));
       for (const { m, e } of f.mats) m.emissiveIntensity = e * f.k;
     }
   }
