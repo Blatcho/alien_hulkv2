@@ -19,6 +19,7 @@ export const STORIES = {
     blurb: 'Whatever the labs were keeping got out. The crew died trying to put it back.',
     bodies: [2, 4], bodyRooms: ['lab', 'specimens', 'medbay', 'hydroponics', 'corridor'], bodyLoot: ['medkit', 'stim', 'credits'],
     nests: 1.5, eggs: 1, survivors: 0, events: { fire: 1.5, power: 1.3 }, oddities: { cryopod: 0.8, pods: { alien: 3 } },
+    husks: [2, 4], // (the infected crew: gen/populate.js placeHusks)
   },
   evacuation: {
     title: 'Evacuation',
@@ -31,18 +32,21 @@ export const STORIES = {
     blurb: 'The medbay sealed itself from the inside. The rest of the ship kept dying anyway.',
     bodies: [2, 4], bodyRooms: ['medbay', 'quarters', 'lab', 'corridor'], bodyLoot: ['medkit', 'stim', 'credits'],
     nests: 1.1, survivors: 0, weld: 'medbay', events: { power: 2 }, oddities: { cryopod: 0.7, pods: { survivor: 2 } },
+    husks: [2, 3],
   },
   salvage: {
     title: 'Salvage crew',
     blurb: 'Somebody got here first. Their gear is still aboard; so are they.',
     bodies: [3, 4], bodyRooms: ['cargo', 'storage', 'engineering', 'corridor'], bodyLoot: ['weapon', 'ammo', 'treasure'],
     nests: 1, survivors: 0, events: {}, oddities: { turret: 1, storeroom: 1, prize: 'weapon' },
+    husks: [0, 1],
   },
   silence: {
     title: 'Silence',
     blurb: 'Nothing in the log. One day the crew just stopped writing.',
     bodies: [0, 1], bodyRooms: [], bodyLoot: ['credits', 'empty'],
     nests: 1.3, survivors: -1, events: { power: 1.5 }, oddities: { cryopod: 0.9, pods: { cache: 2 } },
+    husks: [1, 2],
   },
 };
 

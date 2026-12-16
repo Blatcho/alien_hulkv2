@@ -425,7 +425,9 @@ export class Encounters {
           w.addSurvivor(this.rng, p.x, p.room);
           say('Got a pulse - help them out!');
         } else if (p.pod === 'alien') {
-          if (w.hatch(p, 1, 'drone')) say('It\'s awake - it\'s AWAKE!');
+          // On a ship with the infected aboard it may be one of the crew in there, turned in the ice.
+          const husk = w.level.husks > 0 && this.rng.chance(0.5);
+          if (w.hatch(p, 1, husk ? 'husk' : 'drone')) say(husk ? 'That\'s one of the crew... and it\'s AWAKE!' : 'It\'s awake - it\'s AWAKE!');
           else say('Something in there - frozen solid. Dead.');
         } else if (p.loot) {
           w.resolveLoot(p, by);

@@ -490,7 +490,8 @@ export class Sfx {
       else if (entity.kind === 'critter') this.critterDeath(entity.x);
       else if (entity.kind === 'marine' || entity.kind === 'survivor') this.stinger(true);
     });
-    on('alien-wake', ({ alien }) => this.alienWake(alien.x, !alien.visible));
+    on('alien-wake', ({ alien }) => (alien.husk ? this.play('alien_growl', alien.x, 1, { rate: 0.55, gap: 0.3, muffle: !alien.visible }) : this.alienWake(alien.x, !alien.visible)));
+    on('husk-burst', ({ x }) => { this.splat(x); this.splat(x); this.play('alien_hiss', x, 1.2, { rate: 0.5, gap: 0.1 }); }); // wet, then the spores
     on('alien-leap', ({ alien }) => this.alienLeap(alien.x));
     on('alien-drop', ({ alien }) => this.alienLeap(alien.x)); // off the ceiling onto the squad
     on('alien-climb', ({ alien }) => this.clang(alien.x, 0.35)); // claws on the bulkhead

@@ -30,9 +30,10 @@ export function roeAllows(roe, e, { attackedRecently, quietVermin = false }) {
   if (e.kind === 'prop') return roe !== ROE.CAUTIOUS || attackedRecently;
   if (e.kind === 'survivor') return roe === ROE.NORMAL && !e.identified && e.moving;
   const hostile = e.kind === 'alien' && e.state !== 'vent';
+  if (hostile && e.husk && e.state === 'dormant' && !e.known) return false; // passes for one of the bodies (sim/alien.js spotHusk)
   switch (roe) {
     case ROE.CAUTIOUS: return hostile && attackedRecently;
-    case ROE.NORMAL: return (hostile && e.state !== 'dormant') || (e.kind === 'critter' && e.moving && !quietVermin);
+    case ROE.NORMAL: return (hostile && (e.state !== 'dormant' || e.known)) || (e.kind === 'critter' && e.moving && !quietVermin); // (a husk seen through is shot where it lies)
     case ROE.ALERT: return hostile;
     default: return false;
   }

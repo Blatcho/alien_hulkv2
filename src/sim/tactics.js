@@ -107,7 +107,7 @@ export class Tactics {
       if (this.post <= 0) { this.hadCombat = false; this.callClear(); }
     }
     // A dormant hostile in view: everyone's weapons come up.
-    const sleeper = w.aliens.find((a) => a.alive && a.visible && a.state === 'dormant');
+    const sleeper = w.aliens.find((a) => a.alive && a.visible && a.state === 'dormant' && !(a.husk && !a.known)); // (a husk nobody's seen through is just a body)
     if (sleeper) {
       this.alertUntil = Math.max(this.alertUntil, now + 3);
       w.barks.say(order[0], 'sleeper', 0.8);

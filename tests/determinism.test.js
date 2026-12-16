@@ -28,11 +28,11 @@ describe('determinism', () => {
   // One per hull class (gen/classes.js), plus the two bare seeds (which roll a research vessel
   // and a mirrored freighter). The hull classes changed every ship once, deliberately.
   it.each([
-    ['A1', 240, { autoplay: true, god: true }, '6e6ea119'],
+    ['A1', 240, { autoplay: true, god: true }, '137b82cd'],
     ['G7', 240, { autoplay: true }, '2f1e21d3'],
     ['CRV-A1', 240, { autoplay: true, god: true }, '371a6224'],
     ['FRT-A1', 240, { autoplay: true, god: true }, '11eb3465'],
-    ['LNR-A1', 240, { autoplay: true, god: true }, '34139646'],
+    ['LNR-A1', 240, { autoplay: true, god: true }, 'b4535b05'],
     ['STN-A1', 240, { autoplay: true, god: true }, '661972ce'],
   ])('golden digest: %s', (seed, seconds, params, golden) => {
     const h = hashString(digest(play(seed, seconds, params))).toString(16);

@@ -1,5 +1,5 @@
 {
-  "built": 1797437672182,
+  "built": 1797447928081,
   "models": {
     "alien": {
       "name": "alien",
@@ -141,6 +141,76 @@
           2,
           7.62000036239624,
           1.1523081064224243
+        ]
+      }
+    },
+    "husk": {
+      "name": "husk",
+      "file": "husk.glb",
+      "clips": [
+        {
+          "name": "lurk",
+          "loop": true,
+          "duration": 4
+        },
+        {
+          "name": "rise",
+          "loop": false,
+          "duration": 1.2
+        },
+        {
+          "name": "idle",
+          "loop": true,
+          "duration": 3
+        },
+        {
+          "name": "skitter",
+          "loop": true,
+          "duration": 0.8666666666666667,
+          "speed": 1.775
+        },
+        {
+          "name": "climb",
+          "loop": true,
+          "duration": 0.8,
+          "speed": 0.575
+        },
+        {
+          "name": "attack",
+          "loop": true,
+          "duration": 1.2,
+          "swing": 0.5
+        },
+        {
+          "name": "hit",
+          "loop": false,
+          "duration": 0.4
+        },
+        {
+          "name": "die",
+          "loop": false,
+          "duration": 1.3333333333333333
+        },
+        {
+          "name": "leap",
+          "loop": false,
+          "duration": 0.4666666666666667
+        }
+      ],
+      "sockets": [
+        "socket_head",
+        "socket_mouth"
+      ],
+      "bounds": {
+        "min": [
+          -0.23459596931934357,
+          0,
+          -0.2810693383216858
+        ],
+        "max": [
+          0.28230810165405273,
+          1.7100000381469727,
+          0.1850000023841858
         ]
       }
     },

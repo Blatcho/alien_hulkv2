@@ -79,6 +79,8 @@ export function makeAlien(rng, x, y, room, state = 'dormant', { type = 'drone', 
     stalks: T.stalk ?? 0, flees: T.flee ?? 0, drags: T.drag ?? 0, hear: T.hear ?? 1, shy: !!T.shy,
     screams: !!T.screams, screamT: 0, screamed: 0, births: T.births ?? false, birthT: 2, born: 0, royal: !!T.royal,
     prey: null, stalk: null, flee: null, drag: null, shyT: 0, suppressT: 0,
+    // The husk (config HUSK): plays dead until it's found out (known) or set off; rise = getting up.
+    husk: !!T.husk, known: false, checked: false, rise: null,
   };
 }
 

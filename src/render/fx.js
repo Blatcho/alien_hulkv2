@@ -429,6 +429,23 @@ export class Fx {
     for (let i = 0; i < 24; i++) this.smoke.emit(x + (this.rng() - 0.5) * 0.8, y + 0.6 + this.rng() * 1.2, -0.9, (this.rng() - 0.5) * 2, 0.2 + this.rng() * 0.6, 1 + this.rng(), 0xd8eef8, 0.9, -0.1);
   }
 
+  /** A husk bursting (sim/world.js burst): a slow, heavy cloud of pale spores off the body, chunks of it with them. */
+  spores(x, y) {
+    for (let i = 0; i < 34; i++) {
+      const c = this.rng() < 0.55 ? 0xb9c88a : this.rng() < 0.5 ? 0xd6dca6 : 0x8fa860;
+      this.smoke.emit(x + (this.rng() - 0.5) * 1.2, y + 0.3 + this.rng() * 1.3, 0.2 + this.rng() * 0.7, (this.rng() - 0.5) * 2.4, 0.4 + this.rng() * 1.4,
+        2.2 + this.rng() * 1.8, c, 0.8 + this.rng() * 0.6, -0.15, 1.3, 1.6);
+    }
+    for (let i = 0; i < 14; i++) this.sparks.emit(x, y + 0.9, 0.6, (this.rng() - 0.5) * 6, 1 + this.rng() * 4, 0.5 + this.rng() * 0.5, 0xcfe080, 1.1, 7);
+    this.chunks(x, y + 0.6, 1, 4, 0.7);
+    this.chunks(x, y + 0.6, -1, 4, 0.7);
+  }
+
+  /** Spores in a trooper's face: a small puff at head height, no blood. */
+  sporesAt(x, y) {
+    for (let i = 0; i < 6; i++) this.smoke.emit(x + (this.rng() - 0.5) * 0.4, y + (this.rng() - 0.5) * 0.3, 0.6, (this.rng() - 0.5) * 0.8, 0.3 + this.rng() * 0.5, 0.8 + this.rng() * 0.5, 0xb9c88a, 0.4, -0.1, 1.2, 1.5);
+  }
+
   /** A power-weapon blow: the field discharging - a burst of blue-white sparks (more for the fists). */
   power(x, y, dir, weapon = 'sword') {
     const n = weapon === 'fists' ? 22 : 16;

@@ -53,10 +53,14 @@ export class Journal {
     const on = (ev, fn) => w.on(ev, (e) => { const r = fn(e ?? {}); if (r) this.add(r[0], r[1] ?? 'info'); });
     const name = (m) => m?.name ?? 'Someone';
     on('alien-wake', ({ alien }) => {
-      if (!alien?.visible || w.time - this.lastContact < 3) return null;
+      if (!alien?.visible) return null;
+      if (alien.husk) { this.lastContact = w.time; return ['One of the dead gets up', 'danger']; }
+      if (w.time - this.lastContact < 3) return null;
       this.lastContact = w.time;
       return ['Contact', 'warn'];
     });
+    on('husk-spotted', ({ marine }) => [`${name(marine)} spots a husk among the bodies`, 'warn']);
+    on('husk-burst', ({ hit, woke }) => [`A husk bursts: spores${hit?.length ? ` on ${hit.map(name).join(', ')}` : ''}${woke ? ', and the deck stirs' : ''}`, 'danger']);
     on('ambush', () => ['Ambush', 'danger']);
     on('scream', ({ woke, called }) => ((woke ?? 0) + (called ?? 0) ? ['A scream: the deck is awake', 'danger'] : null));
     on('uplink-start', () => ['Uplink running: hold the command deck', 'warn']);

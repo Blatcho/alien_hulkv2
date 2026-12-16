@@ -5,12 +5,12 @@ import * as THREE from 'three';
 import { ALIEN, AWARE, CRITTER, SQUAD } from '../core/config.js';
 import { STEP } from '../core/loop.js';
 
-const ONE_SHOT = new Set(['die', 'reload', 'jump', 'hit', 'leap', 'signal', 'bash', 'slash', 'punch']);
+const ONE_SHOT = new Set(['die', 'reload', 'jump', 'hit', 'leap', 'signal', 'bash', 'slash', 'punch', 'rise']);
 // Missing clip -> next best (lets the engine run on older art builds).
 const FALLBACK = {
   idle_casual: 'idle_alert', idle_alert: 'idle', walk_casual: 'walk_alert', walk_alert: 'walk', walk_aim: 'walk_alert',
   crouch_alert: 'crouch', crouch_aim: 'crouch', crouch: 'aim', aim_up: 'aim', aim_down: 'crouch_aim', signal: 'idle_alert',
-  crouch_walk: 'walk_alert', crouch_shoot: 'shoot', aim: 'idle_alert', shoot: 'aim', run: 'walk_alert',
+  crouch_walk: 'walk_alert', crouch_shoot: 'shoot', aim: 'idle_alert', shoot: 'aim', run: 'walk_alert', rise: 'idle',
   interact: 'idle_alert', climb: 'walk', reload: 'aim', hit: 'idle_alert', jump: 'idle_alert', bash: 'signal',
   slash: 'bash', punch: 'bash',
   cower: 'idle', wave: 'idle',
