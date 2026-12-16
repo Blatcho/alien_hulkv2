@@ -828,6 +828,52 @@ def door_panel():
     return g.build("door_panel", origin=(0, 0, 3.0), grime=wall_grime(15, floor=0.8, stain=0.1))
 
 
+def door_wreck():
+    """The door_panel off its rails (world.destroyDoor): the top third of the shutter still hangs
+    from the lintel, bent; below it the slats buckle out of the frame toward the camera and to
+    one side, the lowest ones torn off and lying across the threshold, scorched where the blast
+    was, a few embers in the wreck. Same frame and origin as door_panel (top centre, z = 3.0)."""
+    g = Geo(seed=52)
+    h = (3.0 - 0.3) / 14
+    # the hanging top: slats still on their guides, the lowest of them kinked
+    g.add(bx(-0.2, 0.2, -0.86, 1.6, 2.0, 3.0), C["panel3"], cull=[BACK])
+    for i in range(10, 14):
+        z0 = 0.3 + i * h
+        z1 = z0 + h - 0.012
+        prof = [(-0.89, z0 + 0.03), (-0.89, z1 - 0.03), (-0.865, z1), (-0.6, z1), (-0.6, z0), (-0.865, z0)]
+        g.add(yz_prism(prof, -0.25, 0.25), C["panel"] if i % 2 else C["panel2"], cull=[BACK], top=0.4)
+    g.add(bx(-0.25, 0.25, -0.87, -0.6, 2.0, 3.0), C["back"])
+    for xa, xb in ((-0.25, -0.215), (0.215, 0.25)):   # guide edges, bent off below the hanging part
+        g.add(bx(xa, xb, -0.895, -0.85, 1.9, 3.0), C["rib"], cull=[BACK])
+    g.add(stencil("04", 0.0, 2.6, -0.895, px=0.03, anchor="center"), C["stencil"], jitter=0.0)
+    # the buckled middle: five slats bowed out of the frame, each further out and further over
+    for i, (dx, dy, tilt, z0) in enumerate(((0.05, -0.08, 8, 1.72), (0.14, -0.22, 16, 1.46), (0.26, -0.36, 26, 1.2), (0.36, -0.42, 34, 0.94), (0.42, -0.38, 40, 0.7))):
+        z1 = z0 + h - 0.015
+        prof = [(-0.89, z0 + 0.02), (-0.89, z1 - 0.02), (-0.865, z1), (-0.62, z1), (-0.62, z0), (-0.865, z0)]
+        b = yz_prism(prof, -0.25, 0.25)
+        rotate(b, tilt, "Y", pivot=(0, 0, z0))
+        rotate(b, (-1) ** i * 6, "Z", pivot=(0, 0, z0))
+        move(b, (dx, dy, 0.0))
+        g.add(b, C["panel"] if i % 2 else C["panel2"], cull=[BACK], top=0.4, jitter=0.08)
+    # torn edge where the slats parted: a dark jagged strip across the shutter's face
+    g.add(poly_prism([(-0.25, 1.9), (-0.14, 1.96), (-0.02, 1.88), (0.1, 1.97), (0.25, 1.9), (0.25, 2.0), (-0.25, 2.0)], -0.9, -0.6), "#1a1613", jitter=0.08)
+    # the lowest slats on the deck, scattered across the threshold
+    for i, (x, y, yaw, L) in enumerate(((-0.55, -0.55, 28, 0.48), (0.35, -0.35, -40, 0.42), (0.75, -0.7, 12, 0.36), (-0.2, -0.15, 70, 0.3))):
+        b = bx(-L / 2, L / 2, -0.09, 0.09, 0.0, 0.06, bevel=0.006)
+        rotate(b, yaw, "Z")
+        move(b, (x, y, 0.0))
+        g.add(b, C["panel2"] if i % 2 else C["rust_dk"], top=0.4, jitter=0.1)
+    g.add(bx(-0.12, 0.12, -0.9, -0.885, 0.62, 0.68), C["steel_lt"], top=0.4)   # the grip, hanging on
+    # scorch up the frame's face and across the deck, and the last embers in the wreck
+    g.add(flat(blob(0.0, 1.3, 0.42, 1.0, 10, 9, jag=0.45), -0.905), "#120f0c", jitter=0.0)
+    g.add(flat(blob(0.1, 0.02, 0.9, 0.5, 10, 11, jag=0.4), -0.61), "#141210", jitter=0.0)
+    g.glow(bx(0.08, 0.16, -0.5, -0.44, 0.06, 0.09), "amber")
+    g.glow(bx(-0.3, -0.24, -0.62, -0.57, 0.05, 0.08), "red")
+    g.glow(bx(0.4, 0.46, -0.3, -0.26, 0.5, 0.56), "amber")
+    g.add(bx(-0.25, 0.25, -0.895, 1.6, 0.0, 0.03), C["void"], cull=[BACK])
+    return g.build("door_wreck", origin=(0, 0, 3.0), grime=wall_grime(16, floor=0.85, stain=0.18))
+
+
 # ================================================================ vertical links
 
 def ladder():
@@ -1107,7 +1153,7 @@ PIECES = [
     ("wall_rack", wall_rack), ("wall_promenade", wall_promenade), ("floor_trim", floor_trim), ("ceiling_pipes", ceiling_pipes),
     ("ceiling_lamp", ceiling_lamp), ("bulkhead_door", bulkhead_door), ("bulkhead_solid", bulkhead_solid),
     ("bulkhead_weak", bulkhead_weak), ("bulkhead_breach", bulkhead_breach),
-    ("door_panel", door_panel), ("hull_end", hull_end), ("hull_airlock", hull_airlock), ("ladder", ladder),
+    ("door_panel", door_panel), ("door_wreck", door_wreck), ("hull_end", hull_end), ("hull_airlock", hull_airlock), ("ladder", ladder),
     ("stairs", stairs), ("shaft_rim", shaft_rim), ("vent_wall", vent_wall), ("vent_ceiling", vent_ceiling),
     ("lamp_red", lamp_red), ("lamp_white", lamp_white), ("slime", slime), ("cobweb", cobweb), ("biomass", biomass),
 ]

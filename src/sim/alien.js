@@ -19,7 +19,7 @@
 // Surfaces: an alien's (x, y) is where its feet are - on the floor, on the ceiling (y = the
 // ceiling, hanging), or on a bulkhead (x = the wall's face; side -1 left wall, +1 right).
 // Types (config ALIEN_TYPES) differ in size, speed, toughness, damage and their love of heights.
-import { ABILITY, ALIEN, COVER, CRAWL, PACE, PACK, SCREAM, SPIT, SUPPRESS } from '../core/config.js';
+import { ABILITY, ALIEN, COVER, CRAWL, PACE, PACK, SCREAM, SPIT, SUPPRESS, DOORS } from '../core/config.js';
 import { walkLimits } from '../gen/layout.js';
 import { ceilingSpans, wallFace } from '../gen/level.js';
 import { alienSees, bodyPoint, inBeam } from '../vis/sight.js';
@@ -206,7 +206,12 @@ function stepTraversal(world, a, dt) {
     if (tr.portal.welded) { a.trav = null; a.steps = null; a.repathT = 0; return; } // welded in its face
     tr.t += dt;
     a.moving = false;
-    if (tr.t > 1.1 / (a.force ?? 1)) { tr.portal.locked = false; world.setDoor(tr.portal, true, a); a.trav = null; } // (a lock doesn't survive it)
+    if (tr.t > 1.1 / (a.force ?? 1)) {
+      // A brute, a brood mother, the queen: the door comes off its rails (config DOORS.SMASH). The rest force it (a lock doesn't survive that either).
+      if ((a.force ?? 1) >= DOORS.SMASH && !tr.portal.outer && !tr.portal.airlock) world.destroyDoor(tr.portal, a);
+      else { tr.portal.locked = false; world.setDoor(tr.portal, true, a); }
+      a.trav = null;
+    }
     return;
   }
   a.moving = true;

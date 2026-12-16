@@ -130,7 +130,7 @@ export class MapOverlay {
     for (const p of M.portals) {
       const A = w.level.rooms[p.a];
       if (p.kind === 'door') {
-        c.fillStyle = p.welded ? '#c890e0' : p.locked && !p.open ? '#e0c060' : p.fire ? '#ff7a20' : p.open ? '#9fb89f' : '#d9a32b';
+        c.fillStyle = p.destroyed ? '#7a6a5a' : p.welded ? '#c890e0' : p.locked && !p.open ? '#e0c060' : p.fire ? '#ff7a20' : p.open ? '#9fb89f' : '#d9a32b';
         c.fillRect(X(p.x) - 2, Y(p.y + 2.4), 4, 2.4 * sy);
       } else {
         const x = p.kind === 'ladder' ? p.x : (p.xb + p.xt) / 2;

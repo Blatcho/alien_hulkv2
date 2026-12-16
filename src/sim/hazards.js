@@ -7,6 +7,7 @@
 //
 // Barrels are only hit by rounds that MISS their target (stray fire) or on purpose: a
 // trooper takes the shot when hostiles bunch up next to a barrel and no friendly is close.
+import { WORLD } from '../core/config.js';
 import { Rng } from '../core/rng.js';
 import { roomAt } from '../gen/level.js';
 import { G } from '../physics/physics.js';
@@ -183,6 +184,18 @@ export class Hazards {
         if (!v.trav && v.state !== 'vent') v.x += dir * 1.2 * k;
       }
       w.damage(v, damage * k, source, { x: v.x, y: vy, dx: dir, dy: 0.3, explosion: true, stagger: 0.9 }); // (knocks crawlers off the ceiling)
+    }
+    // A shut door in the blast: off its rails given enough (config DOORS) - through the doorway's
+    // own side only (a wall between keeps it).
+    for (const p of w.level.portals) {
+      if (p.kind !== 'door' || p.open || p.destroyed || p.outer || p.airlock) continue;
+      const ra = w.level.rooms[p.a];
+      if (y < ra.y0 - 0.5 || y > ra.y0 + WORLD.DOOR_H + 0.5) continue;
+      const d = Math.hypot(p.x - x, Math.max(0, Math.abs(y - (ra.y0 + 1.2)) - 1.2));
+      if (d > R) continue;
+      const side = Math.sign(x - p.x) || 1;
+      if (!w.physics.los(x, y, p.x + side * (WORLD.DOOR_W / 2 + 0.3), Math.min(y, ra.y0 + 2.5))) continue;
+      w.damageDoor(p, damage * Math.pow(1 - d / R, 1.2), source, { x: p.x, y: Math.min(y, ra.y0 + 2.5), dx: -side });
     }
     const rid = room ?? roomAt(w.level, x, y);
     if (fire && rid >= 0) this.light(x, w.level.rooms[rid].y0, rid, R / BLAST.RADIUS);

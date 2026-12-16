@@ -8,7 +8,7 @@
 // the right stick aims, the trigger fires; a hostile close to his line of aim draws the rounds
 // in (assist), so a thumb-stick is enough against something skittering along a ceiling.
 import { practice } from './stats.js';
-import { ABILITY, BREAK, DRILL, ROE } from '../core/config.js';
+import { ABILITY, BREAK, DRILL, ROE, DOORS } from '../core/config.js';
 import { G } from '../physics/physics.js';
 import { bodyPoint, canSee } from '../vis/sight.js';
 import { barrelValue, blastSafe } from './hazards.js';
@@ -125,7 +125,7 @@ function fire(world, m, t, aim = null) {
     }
     const x1 = hit ? hit.x : o.x + dx * W.range;
     const y1 = hit ? hit.y : o.y + dy * W.range;
-    rays.push({ x1, y1, entity: hit?.entity ?? null, wall: !!hit && !hit.entity, dx, dy, dist: hit ? hit.dist : W.range });
+    rays.push({ x1, y1, entity: hit?.entity ?? null, wall: !!hit && !hit.entity, door: hit && !hit.entity ? hit.door : null, dx, dy, dist: hit ? hit.dist : W.range });
   }
   m.mag--;
   m.shots++;
@@ -134,6 +134,13 @@ function fire(world, m, t, aim = null) {
   const first = rays[0];
   world.emit('shot', { marine: m, weapon: m.weaponKey, x0: o.x, y0: o.y, x1: first.x1, y1: first.y1, entity: first.entity, wall: first.wall, rays });
   for (const r of rays) {
+    // A round into a shut door chips at it (config DOORS.GUN): enough of them take it off its rails.
+    // (The weapon's mean damage: no roll, so the sim's random stream is as it was.)
+    if (!r.entity && r.door !== null && r.door !== undefined) {
+      const p = world.level.portals[r.door];
+      if (p) world.damageDoor(p, (W.damage[0] + W.damage[1]) / 2 * m.mods.damage * DOORS.GUN, m, { x: r.x1, y: r.y1, dx: r.dx, dy: r.dy });
+      continue;
+    }
     if (!r.entity) continue;
     let dmg = world.rng.int(W.damage[0], W.damage[1]) * (world.stimT > 0 ? 1.15 : 1) * m.mods.damage;
     if (m.mods.crit > 0 && world.luck.chance(m.mods.crit)) { dmg *= 1.8; practice(m, 'lck', 0.15); } // Luck

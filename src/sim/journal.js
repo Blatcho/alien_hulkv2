@@ -94,6 +94,7 @@ export class Journal {
     on('welded', () => ['Door welded shut', 'info']);
     on('cut', () => ['Welded door cut open', 'info']);
     on('breach', () => ['Weak bulkhead blown: a doorway the ship never had', 'warn']);
+    on('door-destroyed', ({ by }) => [by?.kind === 'alien' ? 'A door smashed off its rails' : 'Door blown off its rails', 'warn']);
     on('explosion', ({ grenade }) => (grenade ? null : ['Explosion', 'warn']));
     on('fuse-blown', ({ room }) => [`Fuse box shot out: ${room?.type ?? 'the room'} dark for good`, 'warn']);
     on('power-out', ({ deck }) => [`Deck ${(deck ?? 0) + 1}: power failure`, 'warn']);

@@ -284,6 +284,12 @@ export const CRITTER = { HP: 6, SPEED: 1.8, FLEE: 4.2 };
 // door open), frag grenades, flares and one Defend kit (DEFEND) - more of those are found aboard.
 export const KIT = { CHARGES: 3, GRENADES: 3, FLARES: 3, DEFEND: 1 };
 
+// Doors come off their rails given enough damage (world.damageDoor): blasts in the doorway, rounds
+// into a shut door (x GUN of the weapon's damage) and the big breeds, which smash a door they'd
+// have forced (an alien's `force` >= SMASH). A locked door is heavier, a welded one heavier still;
+// the airlock's doors never go. Off its rails a door is open for good - for everything aboard.
+export const DOORS = { HP: 150, LOCKED: 220, WELDED: 280, GUN: 0.55, SMASH: 2, NOISE: 35 };
+
 // The Defend kit (sim/world.js deployDefence): two sentry guns set down either side of the squad,
 // GAP metres beyond the outermost man on each side, Z back from the walking line. They stay where
 // they're put and keep firing whoever is near: each at hostiles within RANGE, RATE rounds a second

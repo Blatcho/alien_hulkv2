@@ -19,6 +19,7 @@ export class Physics {
   constructor(level) {
     this.world = new RAPIER.World({ x: 0, y: -18 });
     this.doors = new Map();       // portal id -> collider
+    this.doorHandles = new Map(); // collider handle -> portal id (a ray that stops at a door says so)
     this.breaches = new Map();    // breach id -> the weak bulkhead's lower collider (gone once blown)
     this.hitboxes = new Map();    // entity id -> {body, collider, entity}
     this.byCollider = new Map();  // collider handle -> entity
@@ -33,7 +34,7 @@ export class Physics {
         .setFriction(0.8)
         .setRestitution(0.15);
       const col = this.world.createCollider(desc, fixed);
-      if (s.kind === 'door') this.doors.set(s.portal, col);
+      if (s.kind === 'door') { this.doors.set(s.portal, col); this.doorHandles.set(col.handle, s.portal); }
       if (s.kind === 'breach') this.breaches.set(s.breach, col);
     }
     // Every floor gets a thin solid lip on the walking line so debris lands on the walkway,
@@ -99,7 +100,8 @@ export class Physics {
 
   /**
    * First thing hit along a ray. `mask` = which groups can be hit (default: world only).
-   * @returns {{x:number,y:number,dist:number,entity:object|null}|null}
+   * @returns {{x:number,y:number,dist:number,entity:object|null,door:number|null}|null} (`door`: the portal
+   *   whose shut panel stopped the ray)
    */
   raycast(x, y, dx, dy, maxDist, mask = G.WORLD) {
     const len = Math.hypot(dx, dy) || 1;
@@ -108,7 +110,7 @@ export class Physics {
       undefined, undefined, (c) => !c.isSensor() || this.byCollider.has(c.handle));
     if (!hit) return null;
     const d = hit.timeOfImpact;
-    return { x: x + (dx / len) * d, y: y + (dy / len) * d, dist: d, entity: this.byCollider.get(hit.collider.handle) ?? null };
+    return { x: x + (dx / len) * d, y: y + (dy / len) * d, dist: d, entity: this.byCollider.get(hit.collider.handle) ?? null, door: this.doorHandles.get(hit.collider.handle) ?? null };
   }
 
   /** Clear line between two points (walls and closed doors block). */

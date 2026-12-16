@@ -502,6 +502,8 @@ export class Sfx {
     on('door-work', ({ portal }) => this.play('ambience_beep', portal.x, 2.5, { gap: 0.5 })); // the door panel
     on('door', ({ portal, open }) => this.door(portal.x, open));
     on('door-forced', ({ portal }) => this.clang(portal.x));
+    on('door-hit', ({ portal, source }) => { if (source?.kind !== 'alien') this.ping(portal.x); });
+    on('door-destroyed', ({ portal }) => { if (!this.play('explosion_sub', portal.x, 0.9)) this.clang(portal.x, 1.2); this.clang(portal.x, 0.9); });
     on('vent-emerge', ({ vent }) => { this.clang(vent.x); this.alienWake(vent.x, false); });
     on('vent-enter', ({ vent }) => this.clang(vent.x, 0.6, true));
     on('airlock-cycle', () => this.airlock(world.squad.leader?.x));
