@@ -92,7 +92,10 @@ export class Awareness {
   candidates(m) {
     const now = this.world.time;
     this.bodies = this.bodies.filter((b) => now - b.t < 90);
-    return [...this.poisOf(m.room), ...this.bodies.filter((b) => b.room === m.room && b.e.seenDead)];
+    // A husk lying with the dead (sim/alien.js) draws the same second look as a body - which is how it gets its chance.
+    const husks = this.world.aliens.filter((a) => a.husk && a.alive && a.state === 'dormant' && !a.known && a.visible && a.room === m.room);
+    return [...this.poisOf(m.room), ...this.bodies.filter((b) => b.room === m.room && b.e.seenDead),
+      ...husks.map((a) => (a.poi ??= { e: a, t: 0, kind: 'body', tag: 'body', x: a.x, y: a.y + 0.3, room: a.room, seenT: -99, checkedT: -99 }))];
   }
 
   // ------------------------------------------------------------------ behaviour (before facing)

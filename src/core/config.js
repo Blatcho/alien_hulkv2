@@ -232,6 +232,10 @@ export const ALIEN_TYPES = {
   brood:   { label: 'Brood mother', scale: 1.75, hp: 480, speed: 0.5, damage: [30, 44], attackTime: 1.3, leap: 0, climb: 0,    stagger: 0.22, force: 2.5, tint: '#7a5a8e', weight: 0,  deep: 0,  births: true },
   // The queen (gen/contracts.js 'queen'): the boss hulk's brood mother, twice the size, births faster and longer, dies hard.
   // Her own art (queen.glb, tools/blender/queen.py), built at her true size: drawn at scale 1 while the sim keeps the 2.3.
+  // The husk (HUSK, sim/alien.js): one of the crew, infected. Never picked at random: it lies among the dead on
+  // the ships whose story put it there (gen/stories.js), and on those ships some lockers and cryo pods hold one.
+  // Its own art (husk.glb, tools/blender/husk.py), built at its true size: drawn at scale 1 while the sim keeps the 1.12.
+  husk:    { label: 'Husk',         scale: 1.12, hp: 210,  speed: 0.42, damage: [12, 20], attackTime: 1.2,  leap: 0, climb: 0,   stagger: 0.3,  force: 0.6, tint: null,      weight: 0,  deep: 0,  husk: true, model: 'husk', modelScale: 1 },
   queen:   { label: 'Queen',        scale: 2.3,  hp: 1150, speed: 0.42, damage: [40, 58], attackTime: 1.45, leap: 0, climb: 0,   stagger: 0.1,  force: 3,   tint: null,      weight: 0,  deep: 0,  births: { every: 5, max: 16 }, royal: true, model: 'queen', modelScale: 1 },
 };
 
@@ -259,6 +263,14 @@ export const SCREAM = { RANGE: 24, WINDUP: 1.1, CALL: [1, 2], EVERY: 14, MAX: 3,
 // The brood mother: placed (CHANCE, more with threat) in the deepest nest. Awake, she births a
 // runner from the ship's reserve every EVERY seconds, MAX in all. BONUS credits for killing her.
 export const BROOD = { CHANCE: 0.3, EVERY: 8, MAX: 6, BONUS: 120, QUEEN_BONUS: 400 };
+
+// The husk (ALIEN_TYPES.husk): infected crew that plays dead among the bodies until someone comes
+// within CLOSE metres of it (checking it, stepping over it), it's shot, a blast or a scream goes
+// off, or a loud noise (it hears HEAR times as far as the rest). RISE seconds to get up. It never
+// climbs, leaps or takes the vents, and suppressing fire doesn't slow it. Dying it BURSTs: a cloud
+// of spores that hurts (DAMAGE) anyone within R and wakes every sleeper within NOISE. SPOT: the
+// base chance (Perception) that the sharpest eyes tell one from a corpse at first sight.
+export const HUSK = { CLOSE: 1.8, HEAR: 0.15, RISE: 1.2, BURST: { R: 2.6, DAMAGE: 9, NOISE: 18 }, SPOT: 0.35 };
 
 // The spitter's acid: it keeps to RANGE, spits every EVERY seconds (a WINDUP, then a lob that
 // lands FLIGHT seconds later), DAMAGE to whoever it hits and a POOL that burns anyone standing in

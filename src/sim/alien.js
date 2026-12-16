@@ -19,12 +19,13 @@
 // Surfaces: an alien's (x, y) is where its feet are - on the floor, on the ceiling (y = the
 // ceiling, hanging), or on a bulkhead (x = the wall's face; side -1 left wall, +1 right).
 // Types (config ALIEN_TYPES) differ in size, speed, toughness, damage and their love of heights.
-import { ABILITY, ALIEN, COVER, CRAWL, DOORS, FLOORS, PACE, PACK, SCREAM, SPIT, SUPPRESS } from '../core/config.js';
+import { ABILITY, ALIEN, COVER, CRAWL, DOORS, FLOORS, HUSK, PACE, PACK, SCREAM, SPIT, SUPPRESS } from '../core/config.js';
 import { walkLimits } from '../gen/layout.js';
 import { ceilingSpans, wallFace } from '../gen/level.js';
 import { alienSees, bodyPoint, inBeam } from '../vis/sight.js';
 import { advance, portalPath } from './traverse.js';
 import { unlit } from './light.js';
+import { bestAt, checkChance, practice } from './stats.js';
 
 const speedOf = (a) => (mode) => (mode === 'climb' ? ALIEN.CLIMB * (a.speed / ALIEN.SPEED) : mode === 'stairs' ? a.speed * 0.8 : mode === 'step' ? 3 : mode === 'fall' ? FLOORS.SPEED : a.speed);
 /** Claw reach: big ones reach further. */
@@ -55,8 +56,8 @@ export function canReach(world, a, m) {
 
 export function wake(world, a, reason) {
   if (a.state !== 'dormant' || !a.alive) return;
-  a.state = 'hunt';
-  a.wakeT = 0.55;
+  // A husk lying with the dead gets up first (HUSK.RISE), the rest spring awake.
+  if (a.husk) { a.state = 'rise'; a.rise = { t: 0 }; a.wakeT = 0; a.anim = 'rise'; } else { a.state = 'hunt'; a.wakeT = 0.55; }
   a.repathT = 0;
   // Woken by footsteps or a noise, and nobody's seen it: some shadow the squad instead of charging.
   if (a.stalks > 0 && (reason === 'steps' || reason === 'noise') && !a.visible && world.hive.chance(a.stalks)) a.stalk = { t: 0 };
@@ -82,6 +83,13 @@ function nearestMarine(world, a) {
 }
 
 function sense(world, a) {
+  if (a.husk) {
+    // Playing dead: it waits for someone to come to it (checking it, stepping over it), or a loud
+    // noise close by. Sight and footsteps don't move it; a shot, a blast or a scream does (wake).
+    for (const m of world.squad.order) if (m.room === a.room && Math.hypot(m.x - a.x, m.y - a.y) < HUSK.CLOSE) return wake(world, a, 'close');
+    for (const n of world.noises) if (Math.hypot(n.x - a.x, n.y - a.y) < n.r * HUSK.HEAR) return wake(world, a, 'noise');
+    return;
+  }
   // Up on a ceiling or a bulkhead it listens to the floor below it.
   const y = a.surface === 'floor' ? a.y : world.level.rooms[a.room].y0;
   for (const m of world.squad.order) {
@@ -95,6 +103,21 @@ function sense(world, a) {
   for (const n of world.noises) {
     if (Math.hypot(n.x - a.x, n.y - a.y) < n.r * a.hear) return wake(world, a, 'noise'); // runners come to gunfire from further off
   }
+}
+
+/**
+ * First sight of a husk lying with the dead: the sharpest eyes may tell it from a corpse (config
+ * HUSK.SPOT, Perception) - then it's a target where it lies, under any fire discipline that shoots
+ * sleepers. Missed, it passes for one of the bodies until it moves. One look per husk.
+ */
+function spotHusk(world, a) {
+  a.checked = true;
+  const eyes = bestAt(world.squad.order, 'per');
+  if (!eyes) return;
+  practice(eyes, 'per', 0.5);
+  if (!world.hive.chance(checkChance(eyes.stats, 'per', HUSK.SPOT))) return;
+  a.known = true;
+  world.emit('husk-spotted', { alien: a, marine: eyes });
 }
 
 export function enterVent(world, a, fromVent, toVent) {
@@ -169,7 +192,7 @@ function followSteps(world, a, dt, target) {
   if (!a.steps || a.repathT <= 0) {
     a.repathT = ALIEN.REPATH;
     const r = world.nav.route({ room: a.room, x: a.x }, { room: target.room, x: target.x },
-      { vents: true, speed: a.speed, blocked: (pid) => world.level.portals[pid].fire || world.level.portals[pid].welded }); // round a fire / a welded door, by the vents
+      { vents: !a.husk, speed: a.speed, blocked: (pid) => world.level.portals[pid].fire || world.level.portals[pid].welded }); // round a fire / a welded door, by the vents (a husk walks)
     a.steps = r ? r.steps : null;
   }
   const step = a.steps?.[0];
@@ -606,8 +629,16 @@ export function updateAlien(world, a, dt) {
   switch (a.state) {
     case 'dormant':
       a.anim = 'lurk';
+      if (a.husk && a.visible && !a.checked) spotHusk(world, a);
       if ((world.tick + a.id) % 6 === 0) sense(world, a);
       return;
+    case 'rise': {
+      // A husk getting up off the deck (HUSK.RISE): slow, and shot at while it does.
+      a.rise.t += dt;
+      a.anim = 'rise';
+      if (a.rise.t >= HUSK.RISE) { a.state = 'hunt'; a.rise = null; a.repathT = 0; }
+      return;
+    }
     case 'vent':
       a.vent.t += dt;
       if (a.vent.t >= a.vent.dur) { if (a.vent.lurk) resurface(world, a); else emerge(world, a); }

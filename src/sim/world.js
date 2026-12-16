@@ -4,7 +4,7 @@
 //
 // Step order: squad movement -> aliens -> critters -> hitboxes + physics -> visibility ->
 //             combat -> director -> win/lose.
-import { ABILITY, BROOD, COVER, DEFEND, DOWN, ENERGY, FLOORS, HOSTILES, KIT, PACE, PACK, ROE, SCREAM, SENTRY, SPIT, SQUAD, STANCE, SUPPRESS, DOORS, WALLS } from '../core/config.js';
+import { ABILITY, BROOD, COVER, DEFEND, DOWN, ENERGY, FLOORS, HOSTILES, HUSK, KIT, PACE, PACK, ROE, SCREAM, SENTRY, SPIT, SQUAD, STANCE, SUPPRESS, DOORS, WALLS } from '../core/config.js';
 import { EventBus } from '../core/events.js';
 import { Rng } from '../core/rng.js';
 import { walkLimits } from '../gen/layout.js';
@@ -176,6 +176,14 @@ export class World {
     this.on('dragged', ({ marine }) => this.barks.say(lead(), 'dragged', 1, { name: marine.name }));
     this.on('drag-dropped', ({ marine }) => { if (marine.alive) this.barks.say(lead(), 'dropped'); });
     this.on('scream-start', ({ alien }) => { if (alien.visible) this.barks.say(lead(), 'screamer'); });
+    // The infected: one of the bodies gets up; sharp eyes catch one first; spores in someone's face.
+    this.on('alien-wake', ({ alien }) => {
+      if (!alien.husk || !alien.visible) return;
+      const near = this.squad.order.slice().sort((p, q) => Math.hypot(p.x - alien.x, p.y - alien.y) - Math.hypot(q.x - alien.x, q.y - alien.y))[0];
+      this.barks.say(near ?? lead(), 'husk');
+    });
+    this.on('husk-spotted', ({ marine }) => this.barks.say(marine, 'husk_spotted'));
+    this.on('husk-burst', ({ hit }) => { if (hit.length) this.barks.say(hit[0], 'spores'); });
     this.on('scream', () => this.barks.later(0.8, lead(), 'screamed'));
     this.on('scream-cut', () => this.barks.say(lead(), 'scream_cut', 0.8));
     this.on('birth', ({ alien }) => { if (alien.visible) this.barks.say(lead(), 'birth'); });
@@ -222,6 +230,27 @@ export class World {
   }
 
   // ------------------------------------------------------------------ the hive
+
+  /**
+   * A husk dies: it bursts (config HUSK.BURST). Spores on everyone close to it - a wound, no
+   * blood - and a noise that wakes every sleeper on the deck within earshot and heats the ship up.
+   */
+  burst(e) {
+    const B = HUSK.BURST;
+    const hit = [];
+    for (const m of this.marines) {
+      if (!m.alive || Math.hypot(m.x - e.x, m.y - e.y) > B.R) continue;
+      hit.push(m);
+      if (this.params.god) continue;
+      this.damage(m, B.DAMAGE, e, { x: m.x, y: m.y + 1.3, dx: Math.sign(m.x - e.x) || 1, dy: 0, spores: true });
+    }
+    let woke = 0;
+    for (const o of this.aliens) {
+      if (o.alive && o.state === 'dormant' && Math.hypot(o.x - e.x, o.y - e.y) < B.NOISE) { wake(this, o, 'noise'); woke++; }
+    }
+    this.noise(e.x, e.y, B.NOISE);
+    this.emit('husk-burst', { alien: e, x: e.x, y: e.y, room: e.room, hit, woke });
+  }
 
   /** A screamer's scream: everything asleep in earshot wakes, and more come out of the vents near it. */
   scream(a) {
@@ -581,7 +610,7 @@ export class World {
       // A breacher blast knocks a crawler off the ceiling or the bulkhead.
       else if (e.surface !== 'floor' && e.state === 'hunt' && (hit?.stagger ?? 0) >= 0.3 && e.hp > 0) startDrop(this, e);
       // Rounds coming in pin it down (a heavy's twice as hard).
-      if (source?.kind === 'marine') e.suppressT = Math.min(SUPPRESS.MAX, e.suppressT + SUPPRESS.HIT * (source.weapon?.heavy || source.weaponKey === 'heavy' ? 2 : 1));
+      if (source?.kind === 'marine' && !e.husk) e.suppressT = Math.min(SUPPRESS.MAX, e.suppressT + SUPPRESS.HIT * (source.weapon?.heavy || source.weaponKey === 'heavy' ? 2 : 1)); // (a husk doesn't care)
       // Shot hard enough while it drags a man off: it lets go of him.
       if (e.drag && (e.drag.hurt += dmg) >= PACK.DRAG.DROP) letGo(this, e);
       // A heavy hit - or enough lead - cuts a scream off.
@@ -651,6 +680,7 @@ export class World {
     this.physics.removeHitbox(e);
     if (e.kind === 'alien') {
       if (e.drag) letGo(this, e);
+      if (e.husk) this.burst(e);
       if (e.births) {
         const bonus = e.royal ? BROOD.QUEEN_BONUS : BROOD.BONUS;
         this.credits += bonus;
@@ -916,9 +946,11 @@ export class World {
         if (this.reserve <= 0) { text = 'Something was nesting in here... long gone.'; break; }
         this.reserve--;
         const room = this.level.rooms[prop.room];
-        const a = this.addAlien(this.breed(prop.x, room.y0, prop.room, 'hunt'));
+        // On a ship with the infected aboard, half the time it's one of the crew that was shut in there.
+        const husk = this.level.husks > 0 && this.hive.chance(0.5);
+        const a = this.addAlien(this.breed(prop.x, room.y0, prop.room, 'hunt', husk ? 'husk' : null));
         a.wakeT = 0.2;
-        text = 'Contact! It was hiding inside!';
+        text = husk ? 'Contact! One of the crew - it was shut in there!' : 'Contact! It was hiding inside!';
         this.emit('ambush', { count: 1, prop });
         break;
       }

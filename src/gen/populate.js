@@ -284,6 +284,34 @@ function placeBrood(level, rng) {
 }
 
 /**
+ * The infected crew (config ALIEN_TYPES.husk / HUSK, sim/alien.js): on the ships whose story has
+ * them, husks lie among the dead - on the walking line like the bodies, mostly in the rooms the
+ * story put the bodies in - and get up when the squad comes to them. Over and above the hostile
+ * budget. Own RNG stream, drawn only on those ships: every other ship is generated exactly as before.
+ */
+function placeHusks(level, rng) {
+  const story = level.story ?? {};
+  level.husks = 0;
+  if (!story.husks) return;
+  const n = rng.int(story.husks[0], story.husks[1]) + ((level.threat ?? 0) >= 2 ? 1 : 0);
+  if (n <= 0) return;
+  const inside = level.rooms.filter((r) => !r.exterior && r.type !== 'airlock' && r.type !== 'cockpit' && r.dist >= 2 && !r.nest);
+  const told = inside.filter((r) => (story.bodyRooms ?? []).includes(r.type));
+  const placed = [];
+  for (let tries = 0; placed.length < n && tries < n * 8 && inside.length; tries++) {
+    const room = rng.pick(told.length && rng.chance(0.75) ? told : inside);
+    const x = freeSpot(level, room, PROPS.body.w, rng, true);
+    if (x === null || placed.some((s) => s.room === room.id && Math.abs(s.x - x) < PROPS.body.w + 0.6)) continue;
+    placed.push({ room: room.id, x, y: room.y0, state: 'dormant', type: 'husk', surface: 'floor', side: 0 });
+  }
+  level.spawns.aliens.push(...placed);
+  level.husks = placed.length;
+  // They count among the life signs: sleepers over and above the budget.
+  level.hostiles.total += placed.length;
+  level.hostiles.dormant += placed.length;
+}
+
+/**
  * The contract (gen/contracts.js) made true aboard: its target placed and marked as the
  * objective (the squad walks to it and works it: sim/contract.js), the crew it needs put
  * aboard, the command deck's console left as the objective only for the jobs done there.
@@ -741,6 +769,7 @@ export function populate(level, rngFor) {
   placeLamps(level, rngFor('lamps'));
   placeHorde(level, rngFor('horde'));
   placeDefences(level, rngFor('defences'));
+  placeHusks(level, rngFor('husks'));
   placeFloors(level); // last: it keeps clear of everything placed above
   return level;
 }

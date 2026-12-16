@@ -81,6 +81,14 @@ Open `viewer.html` in the dev server (`npm run dev`) to inspect models and clips
 - Budget: 12k triangles or fewer (one aboard, at most).
 - Without `queen.glb` in the manifest the engine falls back to `alien.glb` scaled by 2.3, as before.
 
+### `husk.glb`: the infected crewman (original design)
+- The husk (core/config.js ALIEN_TYPES.husk, sim/alien.js): one of the derelict's crew, turned. The survivor's build and rig (1.78 m, facing −Y; lib/chars.py Poser with IK feet and hands) in a torn crew jumpsuit, grey-green skin, the head hanging to one side with the jaw open, one eye a sick green glow and the other socket overgrown; pale fungal lumps up the left shoulder and neck, spines out of the back, the chest split open on a glowing seam; the right arm gone long and clawed, its sleeve torn off, the right boot gone. Built at its true size and drawn at scale 1 (`modelScale`) while the sim keeps 1.12 for the hitbox.
+- Clips follow the alien's names, plus one: `lurk` (lying with the dead: a corpse with the smallest of movements), `rise` (one-shot, 1.2 s = config HUSK.RISE: a jerk of the trunk, hands to the deck, up into the hunch), `idle` (swaying, wheezing), `skitter` (the shamble, dragging the right leg; meta `speed`), `climb` (a ladder), `attack` (the clawed arm drawn back and swept down, 1.2 s = its attack time), `hit` (barely a flinch), `die` (arms flung out, then down on its back - the burst is the fx), `leap` (falling through a hole in the deck).
+- Sockets: `socket_head`, `socket_mouth`.
+- Materials: `M_Base`, `M_Accent` (the suit), `M_Glow` (eye, seam, growth tips).
+- Budget: 3k triangles or fewer.
+- Without `husk.glb` in the manifest the engine falls back to `alien.glb` scaled by 1.12.
+
 ### `door_wreck` (in `roomkit.glb`): a door off its rails
 - The `door_panel` after enough damage (world.destroyDoor): the same frame and origin (top centre, x = 0, z = 3.0 is the lintel), the shutter buckled and jutting toward the camera below its top third, the lowest slats torn off and lying across the threshold, scorch and a few embers. The threshold stays walkable; the engine's physics opens the doorway.
 

@@ -44,6 +44,7 @@ const browser = await puppeteer.launch({
   headless: true,
   args: [...glArgs, `--window-size=${w},${h}`, '--autoplay-policy=no-user-gesture-required', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])],
   defaultViewport: { width: w, height: h },
+  protocolTimeout: timeout + 30000, // long --eval/--until waits (a scripted walk across the ship) outlive the 180 s default
 });
 
 let errors = 0;
