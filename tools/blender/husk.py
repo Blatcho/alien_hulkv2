@@ -36,14 +36,14 @@ MATS = {
     "glow": material("M_Glow", emissive=(0.55, 1.0, 0.3), emissive_strength=2.0),
 }
 
-SKIN = "#8e9a86"       # grey-green, bloodless
-SKIN_D = "#6c7868"
-SKIN_L = "#a7b19a"
-SUIT = "#55636f"       # crew jumpsuit, blue-grey (M_Accent)
-SUIT_D = "#404b55"
-GROWTH = "#d6cca6"     # the fungus: pale cream
-GROWTH_D = "#b2a67e"
-CLAW = "#cfc4a0"
+SKIN = "#6e7a68"       # grey-green, bloodless (dark enough not to wash out in a flashlight)
+SKIN_D = "#596452"
+SKIN_L = "#8c9682"
+SUIT = "#46535e"       # crew jumpsuit, blue-grey (M_Accent)
+SUIT_D = "#353f48"
+GROWTH = "#b8ad88"     # the fungus: pale cream
+GROWTH_D = "#9d9270"
+CLAW = "#b5aa88"
 HAIR = "#2a2420"
 BOOT = "#2b2622"
 DARK = "#17181b"
