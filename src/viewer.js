@@ -40,9 +40,11 @@ const timer = new THREE.Timer();
 function show(name) {
   if (current) scene.remove(current.root);
   const meta = assets.meta(name);
-  current = meta.clips?.length ? assets.character(name) : { root: assets.node(name), clips: new Map(), meta };
+  const node = q.get('node') || null; // one piece of a kit (roomkit, props): ?model=roomkit&node=door_wreck
+  current = meta.clips?.length ? assets.character(name) : { root: assets.node(name, node), clips: new Map(), meta };
   scene.add(current.root);
-  const b = meta.bounds;
+  let b = meta.bounds;
+  if (node) { const box = new THREE.Box3().setFromObject(current.root); b = { min: box.min.toArray(), max: box.max.toArray() }; }
   const h = b ? b.max[1] - b.min[1] : 2;
   const w = b ? Math.max(b.max[0] - b.min[0], b.max[2] - b.min[2]) : 2;
   const size = Math.max(h, w);

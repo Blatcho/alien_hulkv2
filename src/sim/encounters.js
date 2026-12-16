@@ -89,13 +89,15 @@ export const ENCOUNTERS = {
   },
   doorctl: {
     title: 'DOOR CONTROLS',
-    text: (_, prop) => (prop.door.welded ? 'Welded shut. A cutting charge and a strong arm would get it open.'
+    text: (_, prop) => (prop.door.destroyed ? 'Off its rails. Nothing here to shut or weld.'
+      : prop.door.welded ? 'Welded shut. A cutting charge and a strong arm would get it open.'
       : prop.door.open ? 'The door still works. Shut it, and anything behind us has to force its way through.'
         : 'Shut. A welding charge would make sure it stays that way.'),
     options: (prop, w) => {
       const p = prop.door;
       const charge = `uses a charge (${w.kit.charges} left)`;
       const torch = specialist(w, 'tech'); // a tech welds with his own torch
+      if (p.destroyed) return [{ id: 'leave', label: 'Leave it' }];
       if (p.welded) return [{ id: 'cut', label: 'Cut it open', stat: 'str', base: 0.6, time: 5, note: `${charge} - loud`, needs: 'charges' }, { id: 'leave', label: 'Leave it' }];
       return [
         ...(p.open ? [{ id: 'seal', label: 'Close it', time: 0.8, note: 'they have to force it to follow' }] : []),

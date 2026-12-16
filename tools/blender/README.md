@@ -81,6 +81,9 @@ Open `viewer.html` in the dev server (`npm run dev`) to inspect models and clips
 - Budget: 12k triangles or fewer (one aboard, at most).
 - Without `queen.glb` in the manifest the engine falls back to `alien.glb` scaled by 2.3, as before.
 
+### `door_wreck` (in `roomkit.glb`): a door off its rails
+- The `door_panel` after enough damage (world.destroyDoor): the same frame and origin (top centre, x = 0, z = 3.0 is the lintel), the shutter buckled and jutting toward the camera below its top third, the lowest slats torn off and lying across the threshold, scorch and a few embers. The threshold stays walkable; the engine's physics opens the doorway.
+
 ### `critter.glb`: small six-legged vermin (neutral life form)
 - About 0.5 m long.
 - Clips: `idle`, `scurry` (meta `speed`), `die`.

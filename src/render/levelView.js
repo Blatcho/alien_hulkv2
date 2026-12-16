@@ -382,7 +382,27 @@ export class LevelView {
     }
     obj.position.set(p.x, p.y + DOOR_H, piece ? 0 : 0.35);
     this.group.add(obj);
-    this.doors.set(p.id, { obj, open: p.open ? 1 : 0, portal: p });
+    this.doors.set(p.id, { obj, open: p.open ? 1 : 0, portal: p, baseZ: obj.position.z });
+  }
+
+  /**
+   * A door off its rails (world.destroyDoor): the kit's wreck piece takes the panel's place
+   * (hanging, buckled), else the panel itself drops, tilts and juts out of the frame.
+   */
+  wreckDoor(p) {
+    const d = this.doors.get(p.id);
+    if (!d || d.wrecked) return;
+    d.wrecked = true;
+    d.wreck = 0;
+    const piece = this.kit('door_wreck');
+    if (piece) {
+      this.group.remove(d.obj);
+      const obj = piece.clone(true);
+      obj.position.set(p.x, p.y + DOOR_H, 0);
+      this.group.add(obj);
+      d.obj = obj;
+      d.piece = true;
+    }
   }
 
   addProp(room, prop) {
@@ -433,6 +453,18 @@ export class LevelView {
 
   update(dt, time) {
     for (const d of this.doors.values()) {
+      if (d.wrecked) {
+        // Off its rails: the wreck settles for a moment; a fallback panel drops, tilts and juts out.
+        if (d.wreck >= 1) continue;
+        d.wreck = Math.min(1, d.wreck + dt * 2.2);
+        const k = easeOut(d.wreck);
+        if (d.piece) { d.obj.position.y = d.portal.y + DOOR_H + 0.25 * (1 - k); d.obj.rotation.z = 0.06 * Math.sin(d.wreck * Math.PI * 3) * (1 - k); continue; }
+        d.obj.scale.y = 0.92;
+        d.obj.rotation.z = -0.3 * k;
+        d.obj.position.y = d.portal.y + DOOR_H - 0.55 * k;
+        d.obj.position.z = d.baseZ + 0.4 * k;
+        continue;
+      }
       const target = d.portal.open ? 1 : 0;
       d.open += Math.sign(target - d.open) * Math.min(Math.abs(target - d.open), dt * 1.6);
       d.obj.scale.y = 1 - d.open * 0.94;

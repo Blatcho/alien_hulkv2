@@ -4,7 +4,7 @@
 //
 // Step order: squad movement -> aliens -> critters -> hitboxes + physics -> visibility ->
 //             combat -> director -> win/lose.
-import { ABILITY, BROOD, COVER, DEFEND, DOWN, ENERGY, HOSTILES, KIT, PACE, PACK, ROE, SCREAM, SENTRY, SPIT, SQUAD, STANCE, SUPPRESS } from '../core/config.js';
+import { ABILITY, BROOD, COVER, DEFEND, DOWN, ENERGY, HOSTILES, KIT, PACE, PACK, ROE, SCREAM, SENTRY, SPIT, SQUAD, STANCE, SUPPRESS, DOORS } from '../core/config.js';
 import { EventBus } from '../core/events.js';
 import { Rng } from '../core/rng.js';
 import { walkLimits } from '../gen/layout.js';
@@ -718,10 +718,48 @@ export class World {
 
   setDoor(portal, open, by = null) {
     if (portal.open === open) return;
+    if (!open && portal.destroyed) return; // (nothing left to shut)
     portal.open = open;
     this.physics.setDoor(portal.id, open);
     this.emit('door', { portal, open, by });
     if (open) this.noise(portal.x, portal.y, 10);
+  }
+
+  /** What a door can take (config DOORS): a locked one is heavier, a welded one heavier still. */
+  doorHp(portal) {
+    return portal.welded ? DOORS.WELDED : portal.locked ? DOORS.LOCKED : DOORS.HP;
+  }
+
+  /**
+   * Damage to a shut door (a blast in the doorway, rounds into it): off its rails at zero.
+   * The airlock's doors never go. Returns true when the blow took it off.
+   */
+  damageDoor(portal, dmg, source = null, hit = null) {
+    if (!portal || portal.kind !== 'door' || portal.open || portal.destroyed || portal.outer || portal.airlock || dmg <= 0) return false;
+    portal.hp = (portal.hp ?? this.doorHp(portal)) - dmg;
+    const y = this.level.rooms[portal.a].y0;
+    this.emit('door-hit', { portal, dmg, source, x: hit?.x ?? portal.x, y: hit?.y ?? y + 1.2, dx: hit?.dx ?? 0 });
+    if (portal.hp > 0) return false;
+    return this.destroyDoor(portal, source, hit);
+  }
+
+  /**
+   * A door off its rails: open for good, for everything aboard - a lock or a weld doesn't
+   * survive it, and the controls are scrap. The big breeds do this to a door they'd have forced.
+   */
+  destroyDoor(portal, by = null, hit = null) {
+    if (!portal || portal.kind !== 'door' || portal.destroyed || portal.outer || portal.airlock) return false;
+    portal.destroyed = true;
+    portal.welded = false;
+    portal.locked = false;
+    portal.hp = 0;
+    const y = this.level.rooms[portal.a].y0;
+    this.setDoor(portal, true, by);
+    this.squad.featureCache?.delete(portal.a);
+    this.squad.featureCache?.delete(portal.b);
+    this.noise(portal.x, y + 1, DOORS.NOISE);
+    this.emit('door-destroyed', { portal, by, x: portal.x, y: y + 1.2, dx: hit?.dx ?? (by ? Math.sign(portal.x - by.x) || 1 : 1) });
+    return true;
   }
 
   /**
@@ -1138,7 +1176,7 @@ export class World {
     // Door controls (close / weld / cut) sit above each door's own "go through" marker, and any
     // vent still open can be welded shut.
     for (const p of L.portals) {
-      if (p.kind !== 'door' || p.outer || (!known(p.a) && !known(p.b))) continue;
+      if (p.kind !== 'door' || p.outer || p.destroyed || (!known(p.a) && !known(p.b))) continue;
       const side = known(p.a) ? p.a : p.b;
       const y = Math.min(L.rooms[p.a].y0, L.rooms[p.b].y0) + 2.5;
       out.push({ id: `k${p.id}`, kind: 'doorctl', x: p.x, y, room: side, portal: p.id, label: p.welded ? 'Cut the door open' : 'Door controls' });

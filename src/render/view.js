@@ -13,6 +13,8 @@ import { makeStarfield } from './starfield.js';
 import { DarknessShader, VisMask } from './visMask.js';
 import { WORLD } from '../core/config.js';
 import { HULL_CLASSES } from '../gen/classes.js';
+import { Rng } from '../core/rng.js';
+import { PROPS } from '../gen/templates.js';
 import { RARITY } from '../sim/loot.js';
 
 export class GameView {
@@ -38,6 +40,7 @@ export class GameView {
     const look = HULL_CLASSES[world.level.cls]?.look;
     if (look?.sky) this.lights.hemi.color.set(look.sky); // the class's cast to the fill light
     this.fx = new Fx(this.scene, world.physics);
+    this.fx.setSteam(steamPoints(world.level)); // pipes venting in the engineering spaces
     this.markers = new Markers(this.scene); // what there is to click, glowing faintly
     this.vis = new VisMask(this.renderer, world.level);
     this.flashes = new Map();
@@ -64,7 +67,7 @@ export class GameView {
       const p = this.actors.socket(marine, 'muzzle', this.tmp);
       rays.forEach((r, i) => {
         this.fx.shot(p.x, p.y, p.z, r.x1, r.y1, { weapon, flash: i === 0, casing: i === 0 });
-        if (r.wall) this.fx.sparksAt(r.x1, r.y1, Math.sign(r.x1 - p.x), rays.length > 1 ? 2 : 6);
+        if (r.wall) this.fx.wallHit(r.x1, r.y1, Math.sign(r.x1 - p.x), rays.length > 1 ? 2 : 6, i === 0 || this.fx.rng() < 0.3);
       });
       this.lights.flash(p.x, p.y, p.z, marine.facing);
       this.flashes.set(marine.id, 1);
@@ -90,8 +93,8 @@ export class GameView {
     w.on('equip', ({ marine, item }) => {
       this.actors.refreshLoadout(marine, item.rarity === 'common' ? null : RARITY[item.rarity].color);
     });
-    w.on('explosion', ({ x, y, r }) => {
-      this.fx.explosion(x, y, r);
+    w.on('explosion', ({ x, y, r, grenade }) => {
+      this.fx.explosion(x, y, r, { grenade });
       this.lights.explosion(x, y);
       this.camera.shake(0.75);
       this.onHitStop?.(0.06);
@@ -99,7 +102,19 @@ export class GameView {
     });
     w.on('prop-destroyed', ({ entity, prop }) => {
       this.level.destroyProp(prop);
-      if (!entity.explosive) this.fx.sparksAt(entity.x, entity.y + 1, 1, 24);
+      const def = PROPS[prop.kind] ?? {};
+      if (!entity.explosive) { this.fx.propBreak(entity.x, entity.y, def.h ?? 1, Math.sign(entity.x - (entity.lastHitBy?.x ?? entity.x - 1)) || 1); this.camera.shake(0.06); }
+      // A console's guts, a shot-out fuse box: it keeps sparking.
+      if (prop.kind === 'console' || def.fuse) this.fx.addSparker(prop.id, entity.x, entity.y + (def.h ?? 1) * 0.6);
+    });
+    // A door off its rails (world.destroyDoor): the panel buckles, metal flies, the lights jump.
+    w.on('door-hit', ({ x, y, dx, source }) => { if (source?.kind === 'alien') this.fx.sparksAt(x, y, dx, 3); });
+    w.on('door-destroyed', ({ portal, x, y, dx }) => {
+      this.level.wreckDoor(portal);
+      this.fx.doorBurst(x, y, dx || 1);
+      this.lights.explosion(x, y - 0.4);
+      this.camera.shake(0.45);
+      this.onHitStop?.(0.03);
     });
     w.on('vent-emerge', ({ alien }) => { if (alien.visible) this.camera.shake(0.1); });
     // Ship events: a doorway on fire (the deck going dark is read from the rooms every frame).
@@ -163,7 +178,7 @@ export class GameView {
     });
     w.on('blast-fire', ({ id, x, y, room }) => { this.level.addBlastLight(id, x, y, room); this.fx.addFire(id, x, y); });
     w.on('blast-fire-out', ({ id }) => { this.level.removeBlastLight(id); this.fx.removeFire(id); });
-    w.on('fuse-blown', ({ x, y }) => { this.fx.sparksAt(x, y + 1.6, 1, 28); this.camera.shake(0.08); });
+    w.on('fuse-blown', ({ x, y, prop }) => { this.fx.sparksAt(x, y + 1.6, 1, 28); if (prop) this.fx.addSparker(`fuse${prop.id}`, x, y + 1.5); this.camera.shake(0.08); });
     // Welds (door controls, vents): a glowing bead that cools; cutting a door burns it away.
     w.on('welded', ({ portal }) => {
       const y = fireAt(portal);
@@ -227,7 +242,7 @@ export class GameView {
     this.vis.setView(this.camera.bounds(), this.fog);
     this.fx.syncAcid(w.projectiles, w.pools);
     this.fx.syncGrenades(w.gear.grenades);
-    this.fx.update(dt);
+    this.fx.update(dt, this.camera.center);
     this.markers.update(w, dt);
 
     this.damageFlash = Math.max(0, this.damageFlash - dt * 2.5);
@@ -266,4 +281,18 @@ export class GameView {
     const v = this.tmp.set(x, y, z).project(this.camera.cam);
     return { x: (v.x + 1) / 2 * this.renderer.width, y: (1 - v.y) / 2 * this.renderer.height };
   }
+}
+
+/** Where the ship vents: a pipe or two in each engineering space, from the seed. */
+function steamPoints(level) {
+  const rng = new Rng(level.seed, 'steam');
+  const out = [];
+  for (const r of level.rooms) {
+    if (r.exterior) continue;
+    const n = r.type === 'engineering' || r.type === 'reactor' ? 2 : r.type === 'corridor' && rng.chance(0.35) ? 1 : 0;
+    for (let i = 0; i < n && r.x1 - r.x0 > 5; i++) {
+      out.push({ x: rng.float(r.x0 + 1.5, r.x1 - 1.5), y: r.y0 + rng.float(1.4, 3.4), dir: rng.chance(0.5) ? 1 : -1 });
+    }
+  }
+  return out;
 }

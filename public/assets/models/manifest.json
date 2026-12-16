@@ -1,5 +1,5 @@
 {
-  "built": 1792962627553,
+  "built": 1797429689928,
   "models": {
     "alien": {
       "name": "alien",
@@ -747,6 +747,7 @@
         "bulkhead_weak",
         "bulkhead_breach",
         "door_panel",
+        "door_wreck",
         "hull_end",
         "hull_airlock",
         "ladder",
@@ -861,6 +862,11 @@
           "h": 3,
           "tris": 381
         },
+        "door_wreck": {
+          "w": 1.745,
+          "h": 3.458,
+          "tris": 522
+        },
         "hull_end": {
           "w": 1.2,
           "h": 5,
@@ -931,7 +937,7 @@
         "max": [
           5,
           6,
-          1
+          1.3360159397125244
         ]
       }
     },
