@@ -11,7 +11,7 @@ import { practice } from './stats.js';
 import { ABILITY, BREAK, DRILL, ROE, DOORS } from '../core/config.js';
 import { G } from '../physics/physics.js';
 import { bodyPoint, canSee } from '../vis/sight.js';
-import { barrelValue, blastSafe } from './hazards.js';
+import { barrelValue, blastSafe, lampOnRay } from './hazards.js';
 
 const DEG = Math.PI / 180;
 const ASSIST_CONE = 0.32;  // rad off the player's line of aim within which a hostile draws fire
@@ -117,6 +117,12 @@ function fire(world, m, t, aim = null) {
     const dy = Math.sin(ang);
     const mask = G.WORLD | G.ALIEN | G.CRITTER | G.SURVIVOR | (t?.kind === 'prop' || aim !== null ? G.PROP : 0);
     let hit = world.physics.raycast(o.x, o.y, dx, dy, W.range, mask);
+    // A round the player aims himself finds the lamps too (sim/hazards.js lampOnRay - they have
+    // no collider: nobody else's rounds, and no stray, ever takes a light out).
+    if (aim !== null) {
+      const lamp = lampOnRay(world, o.x, o.y, dx, dy, hit ? hit.dist : W.range);
+      if (lamp) hit = { ...lamp, door: null };
+    }
     // A round that misses its target can still find a barrel or console on its way.
     if (t && t.kind !== 'prop' && hit?.entity !== t) {
       // (Barrels right next to the shooter sit below the line of fire.)

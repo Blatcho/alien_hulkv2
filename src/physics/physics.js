@@ -4,6 +4,9 @@
 //
 // Collision groups are 32-bit (membership << 16) | filter.
 import RAPIER from '@dimforge/rapier2d-compat';
+import { WORLD } from '../core/config.js';
+
+const { DOOR_H } = WORLD;
 
 export const G = { WORLD: 1, MARINE: 2, ALIEN: 4, CRITTER: 8, DEBRIS: 16, PROP: 32, SURVIVOR: 64 };
 const groups = (member, filter) => ((member & 0xffff) << 16) | (filter & 0xffff);
@@ -21,21 +24,19 @@ export class Physics {
     this.doors = new Map();       // portal id -> collider
     this.doorHandles = new Map(); // collider handle -> portal id (a ray that stops at a door says so)
     this.breaches = new Map();    // breach id -> the weak bulkhead's lower collider (gone once blown)
+    this.walls = new Map();       // wall id -> {col, s}: a bulkhead that can come down, whole until it does (openBreach)
+    this.fixed = null;
     this.hitboxes = new Map();    // entity id -> {body, collider, entity}
     this.byCollider = new Map();  // collider handle -> entity
     this.debris = [];
     this.maxDebris = 90;
 
-    const fixed = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+    const fixed = this.fixed = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     for (const s of level.solids) {
-      const desc = RAPIER.ColliderDesc.cuboid((s.x1 - s.x0) / 2, (s.y1 - s.y0) / 2)
-        .setTranslation((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2)
-        .setCollisionGroups(groups(G.WORLD, 0xffff))
-        .setFriction(0.8)
-        .setRestitution(0.15);
-      const col = this.world.createCollider(desc, fixed);
+      const col = this.solid(s);
       if (s.kind === 'door') { this.doors.set(s.portal, col); this.doorHandles.set(col.handle, s.portal); }
       if (s.kind === 'breach') this.breaches.set(s.breach, col);
+      if (s.kind === 'bulkhead' && s.wall !== undefined) this.walls.set(s.wall, { col, s });
     }
     // Every floor gets a thin solid lip on the walking line so debris lands on the walkway,
     // even above shaft openings (the openings sit behind the walkway in depth).
@@ -53,8 +54,28 @@ export class Physics {
   }
 
   /** A weak bulkhead blown open: a doorway-sized hole (the lintel above stays). */
+  /** A fixed box of the ship's structure. */
+  solid(s) {
+    const desc = RAPIER.ColliderDesc.cuboid((s.x1 - s.x0) / 2, (s.y1 - s.y0) / 2)
+      .setTranslation((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2)
+      .setCollisionGroups(groups(G.WORLD, 0xffff))
+      .setFriction(0.8)
+      .setRestitution(0.15);
+    return this.world.createCollider(desc, this.fixed);
+  }
+
+  /**
+   * A bulkhead blown through (world.breach): a weak one loses its lower collider; any other
+   * (gen/populate.js placeWalls) is whole until now, and is swapped for its lintel.
+   */
   openBreach(id) {
-    this.breaches.get(id)?.setEnabled(false);
+    const weak = this.breaches.get(id);
+    if (weak) { weak.setEnabled(false); return; }
+    const wall = this.walls.get(id);
+    if (!wall || wall.open) return;
+    wall.open = true;
+    wall.col.setEnabled(false);
+    this.solid({ ...wall.s, y0: wall.s.y0 + DOOR_H });
   }
 
   /** Kinematic box that follows an entity (bottom-centre anchored). */

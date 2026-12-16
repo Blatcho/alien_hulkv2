@@ -24,6 +24,7 @@ import { walkLimits } from '../gen/layout.js';
 import { ceilingSpans, wallFace } from '../gen/level.js';
 import { alienSees, bodyPoint, inBeam } from '../vis/sight.js';
 import { advance, portalPath } from './traverse.js';
+import { unlit } from './light.js';
 
 const speedOf = (a) => (mode) => (mode === 'climb' ? ALIEN.CLIMB * (a.speed / ALIEN.SPEED) : mode === 'stairs' ? a.speed * 0.8 : mode === 'step' ? 3 : a.speed);
 /** Claw reach: big ones reach further. */
@@ -84,7 +85,7 @@ function sense(world, a) {
   for (const m of world.squad.order) {
     const d = Math.hypot(m.x - a.x, m.y - y);
     // In the dark (power out) they hear a long way.
-    const hear = ALIEN.HEAR_STEPS * PACE.HEARING[world.squad.pace] * (world.level.rooms[a.room].powerOut ? 1.5 : 1) * (1 + (a.hear - 1) * 0.4);
+    const hear = ALIEN.HEAR_STEPS * PACE.HEARING[world.squad.pace] * (unlit(world.level.rooms[a.room]) ? 1.5 : 1) * (1 + (a.hear - 1) * 0.4);
     if (d < hear && m.moving && m.room === a.room) return wake(world, a, 'steps');
     if (d < 3.2) return wake(world, a, 'close');
     if (alienSees(world, a, m) && Math.abs(m.y - y) < 1) return wake(world, a, 'sight');

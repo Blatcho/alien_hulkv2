@@ -19,6 +19,7 @@
 import { ENERGY, PACE, ROE } from '../core/config.js';
 import { walkLimits } from '../gen/layout.js';
 import { portalEnds, wallFace } from '../gen/level.js';
+import { unlit } from './light.js';
 
 export const KNOBS = {
   route: { label: 'Route', options: { manual: 'Your call - they go where you click', direct: 'Direct to the cockpit', thorough: 'Sweep side rooms' } },
@@ -171,7 +172,7 @@ export class Doctrine {
     // Flashlights: 'auto' keeps them off only while calm in a lit room.
     if (this.cfg.light === 'auto') {
       const room = w.level.rooms[sq.leader.room];
-      const dark = room.light === 'dim' || room.light === 'flicker' || w.level.mods?.blackout || room.powerOut;
+      const dark = room.light === 'dim' || room.light === 'flicker' || w.level.mods?.blackout || unlit(room);
       const calm = !sq.engaged && w.time >= w.tactics.alertUntil && !w.tactics.aware.threat;
       const want = dark || !calm;
       if (w.settings.flashlight !== want) w.toggleFlashlight();

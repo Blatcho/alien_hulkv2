@@ -6,6 +6,7 @@
 import { MODIFIERS } from '../meta/ships.js';
 import { HULL_CLASSES } from '../gen/classes.js';
 import { clock } from '../sim/journal.js';
+import { unlit } from '../sim/light.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -116,7 +117,7 @@ export class MapOverlay {
         const wd = (r.x1 - r.x0) * sx - 2;
         const ht = (r.y1 + 0.5 - r.y0) * sy - 2;
         c.fillStyle = r.explored ? (r.nest ? 'rgba(110,40,70,.6)' : 'rgba(70,95,80,.55)') : 'rgba(40,55,50,.3)';
-        if (r.powerOut) c.fillStyle = r.explored ? 'rgba(25,32,30,.8)' : 'rgba(18,22,22,.55)';
+        if (unlit(r)) c.fillStyle = r.explored ? 'rgba(25,32,30,.8)' : 'rgba(18,22,22,.55)';
         c.fillRect(x, y, wd, ht);
         c.strokeStyle = r.explored ? '#7f9a86' : '#3f5048';
         c.lineWidth = 1;

@@ -8,9 +8,10 @@
 import { DEFEND, GRENADE } from '../core/config.js';
 import { walkLimits } from '../gen/layout.js';
 import { bodyPoint } from '../vis/sight.js';
+import { unlit } from './light.js';
 
 /** A room the squad can't see well in: its power out, dim or flickering lights, or a blackout ship. */
-export const darkRoom = (world, room) => !room.flare && (room.powerOut || room.light === 'dim' || room.light === 'flicker' || !!world.level.mods?.blackout);
+export const darkRoom = (world, room) => !room.flare && (unlit(room) || room.light === 'dim' || room.light === 'flicker' || !!world.level.mods?.blackout);
 
 export class Kit {
   constructor(world) {

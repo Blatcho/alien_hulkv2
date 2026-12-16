@@ -4,7 +4,7 @@
 //
 // Step order: squad movement -> aliens -> critters -> hitboxes + physics -> visibility ->
 //             combat -> director -> win/lose.
-import { ABILITY, BROOD, COVER, DEFEND, DOWN, ENERGY, HOSTILES, KIT, PACE, PACK, ROE, SCREAM, SENTRY, SPIT, SQUAD, STANCE, SUPPRESS, DOORS } from '../core/config.js';
+import { ABILITY, BROOD, COVER, DEFEND, DOWN, ENERGY, HOSTILES, KIT, PACE, PACK, ROE, SCREAM, SENTRY, SPIT, SQUAD, STANCE, SUPPRESS, DOORS, WALLS } from '../core/config.js';
 import { EventBus } from '../core/events.js';
 import { Rng } from '../core/rng.js';
 import { walkLimits } from '../gen/layout.js';
@@ -28,7 +28,7 @@ import { Squad } from './squad.js';
 import { Tactics } from './tactics.js';
 import { Barks } from './barks.js';
 import { breakingPoint, updateBreakdowns } from './breakdown.js';
-import { Hazards, makeDestructibles } from './hazards.js';
+import { Hazards, makeDestructibles, makeLamps } from './hazards.js';
 import { Kit } from './kit.js';
 import { updateMedic, updateMelee } from './melee.js';
 import { Contract } from './contract.js';
@@ -151,6 +151,7 @@ export class World {
     this.stash = [];     // weapons sent back to the ship
     this.director = new Director(this);
     this.props = makeDestructibles(this);
+    this.lamps = makeLamps(this);
     this.hazards = new Hazards(this);
     this.barks = new Barks(this, new Rng(level.seed, 'barks'));
     this.tactics = new Tactics(this);
@@ -552,11 +553,11 @@ export class World {
 
   damage(e, dmg, source, hit) {
     if (!e.alive) return;
-    if (e.kind === 'prop') {
+    if (e.kind === 'prop' || e.kind === 'lamp') {
       e.hp -= dmg;
       e.lastHitBy = source ?? e.lastHitBy;
       this.emit('hit', { entity: e, dmg, source, ...hit });
-      if (e.hp <= 0) this.hazards.destroy(e);
+      if (e.hp <= 0) { if (e.kind === 'lamp') this.hazards.breakLamp(e, source); else this.hazards.destroy(e); }
       return;
     }
     e.hp -= dmg;
@@ -768,9 +769,10 @@ export class World {
    */
   breach(id, by = null) {
     const L = this.level;
-    const b = L.breaches?.find((q) => q.id === id);
+    const b = L.breaches?.find((q) => q.id === id) ?? L.walls?.find((q) => q.id === id);
     if (!b || b.open) return false;
     b.open = true;
+    b.hp = 0;
     const ra = L.rooms[b.a];
     const rb = L.rooms[b.b];
     const p = { id: L.portals.length, kind: 'door', a: b.a, b: b.b, x: b.x, y: ra.y0, open: true, breach: id };
@@ -783,8 +785,20 @@ export class World {
     this.squad.featureCache.delete(b.b);
     this.squad.handled.delete('endL');
     this.squad.handled.delete('endR');
-    this.noise(b.x, ra.y0 + 1, 40);
-    this.emit('breach', { breach: b, portal: p, by });
+    this.noise(b.x, ra.y0 + 1, WALLS.NOISE);
+    this.emit('breach', { breach: b, portal: p, by, wall: !b.weak });
+    return true;
+  }
+
+  /**
+   * A blast against a bulkhead between rooms (gen/populate.js placeWalls, config WALLS): it
+   * takes the damage, and comes down (breach) once there is none left to take.
+   */
+  damageWall(wall, dmg, source = null, hit = {}) {
+    if (!wall || wall.open || dmg <= 0) return false;
+    wall.hp -= dmg;
+    this.emit('wall-hit', { wall, dmg, source, x: hit.x ?? wall.x, y: hit.y ?? this.level.rooms[wall.a].y0 + 1.5, dx: hit.dx ?? 1 });
+    if (wall.hp <= 0) return this.breach(wall.id, source);
     return true;
   }
 

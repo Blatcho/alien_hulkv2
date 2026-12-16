@@ -3,11 +3,13 @@
 // consoles short out; furniture breaks; a fuse box going kills its room's lights for good.
 // A container smashed open spills what it held - the hardy things survive the blast, the
 // delicate don't (loot by force). A blast against a weak bulkhead (gen/populate.js
-// placeBreaches) opens it.
+// placeBreaches) opens it; enough blasts bring any bulkhead between rooms down (config WALLS).
+// The lamps along the walls are targets too (makeLamps): shot out one by one in lead mode, or
+// all at once by a blast - and a room with every lamp gone is dark.
 //
 // Barrels are only hit by rounds that MISS their target (stray fire) or on purpose: a
 // trooper takes the shot when hostiles bunch up next to a barrel and no friendly is close.
-import { WORLD } from '../core/config.js';
+import { LAMPS, WALLS, WORLD } from '../core/config.js';
 import { Rng } from '../core/rng.js';
 import { roomAt } from '../gen/level.js';
 import { G } from '../physics/physics.js';
@@ -40,6 +42,51 @@ export function makeDestructibles(world) {
     }
   }
   return list;
+}
+
+let nextLampId = 1;
+
+/**
+ * Entity wrappers for the lamps along the back walls (gen/populate.js placeLamps). They have no
+ * collider: only the player's own aim finds them (lead mode - lampOnRay, after the physics has
+ * had its say), and blasts (explode); the squad's rounds pass them by, strays after a miss too.
+ */
+export function makeLamps(world) {
+  const list = [];
+  for (const room of world.level.rooms) {
+    for (const lamp of room.lamps ?? []) {
+      list.push({
+        id: `lamp${nextLampId++}`, kind: 'lamp', lamp, explosive: false,
+        x: lamp.x, y: lamp.y + LAMPS.Y, z: WORLD.BACK_Z + 0.6, room: room.id, height: LAMPS.H, width: LAMPS.W,
+        hp: LAMPS.HP, maxHp: LAMPS.HP, alive: true, visible: false, moving: false, state: 'still', lastHitBy: null,
+      });
+    }
+  }
+  return list;
+}
+
+/**
+ * The first lamp a ray from (x, y) along (dx, dy) meets within `maxDist`, as {entity, dist, x, y},
+ * or null: a slab test against each fixture's box (bottom-centre anchored, like a hitbox).
+ */
+export function lampOnRay(world, x, y, dx, dy, maxDist) {
+  let best = null;
+  for (const e of world.lamps ?? []) {
+    if (!e.alive) continue;
+    const hw = e.width / 2;
+    let t0 = 0;
+    let t1 = maxDist;
+    for (const [p, d, lo, hi] of [[x, dx, e.x - hw, e.x + hw], [y, dy, e.y, e.y + e.height]]) {
+      if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) { t0 = Infinity; break; } continue; }
+      const a = (lo - p) / d;
+      const b = (hi - p) / d;
+      t0 = Math.max(t0, Math.min(a, b));
+      t1 = Math.min(t1, Math.max(a, b));
+    }
+    if (t0 > t1 || t0 <= 0 || t0 >= maxDist) continue;
+    if (!best || t0 < best.dist) best = { entity: e, dist: t0, x: x + dx * t0, y: y + dy * t0 };
+  }
+  return best;
 }
 
 /** Nobody friendly inside the blast radius of this barrel. */
@@ -127,6 +174,23 @@ export class Hazards {
     w.emit('fuse-blown', { room, prop: e.prop, x: e.x, y: e.y });
   }
 
+  /**
+   * A lamp shot out (or blown): glass and sparks, the fixture dark for good - and with the last
+   * one in the room gone, the room is dark (sim/light.js unlit: sight, hearing, the map).
+   */
+  breakLamp(e, source = null, blast = false) {
+    const w = this.world;
+    if (!e.alive) return;
+    e.alive = false;
+    e.hp = 0;
+    e.lamp.broken = true;
+    const room = w.level.rooms[e.room];
+    const last = (room.lamps ?? []).every((l) => l.broken);
+    if (last) room.lightsOut = true;
+    // (No noise of its own: the round or the blast that took it made all the noise there is.)
+    w.emit('lamp-out', { entity: e, lamp: e.lamp, room, x: e.x, y: e.y, by: source ?? e.lastHitBy, last, blast });
+  }
+
   update() {
     const w = this.world;
     for (let i = this.pending.length - 1; i >= 0; i--) {
@@ -185,6 +249,15 @@ export class Hazards {
       }
       w.damage(v, damage * k, source, { x: v.x, y: vy, dx: dir, dy: 0.3, explosion: true, stagger: 0.9 }); // (knocks crawlers off the ceiling)
     }
+    // The lights go with the blast: the pressure up the wall takes every lamp on the deck within
+    // most of its reach (config LAMPS.BLAST) that it can see.
+    for (const v of w.lamps ?? []) {
+      if (!v.alive || Math.abs(v.x - x) > R * LAMPS.BLAST) continue;
+      if (y < v.y - LAMPS.Y - 0.5 || y > v.y + 1) continue; // its deck only
+      if (!w.physics.los(x, y, v.x, v.y + v.height / 2)) continue;
+      v.lastHitBy = source;
+      this.breakLamp(v, source, true);
+    }
     // A shut door in the blast: off its rails given enough (config DOORS) - through the doorway's
     // own side only (a wall between keeps it).
     for (const p of w.level.portals) {
@@ -203,6 +276,18 @@ export class Hazards {
       if (b.open) continue;
       const ra = w.level.rooms[b.a];
       if (Math.abs(b.x - x) <= BLAST.BREACH * (R / BLAST.RADIUS) && y > ra.y0 - 0.5 && y < ra.y1 + 0.5) w.breach(b.id, source);
+    }
+    // Any other bulkhead in the blast takes it (config WALLS): enough blasts bring it down. Through
+    // the blast's own side of it only, from the deck it stands on.
+    for (const b of w.level.walls ?? []) {
+      if (b.open) continue;
+      const ra = w.level.rooms[b.a];
+      if (y < ra.y0 - 0.5 || y > ra.y0 + WORLD.DOOR_H + 0.5) continue;
+      const d = Math.hypot(b.x - x, Math.max(0, Math.abs(y - (ra.y0 + 1.5)) - 1.5));
+      if (d > R) continue;
+      const side = Math.sign(x - b.x) || 1;
+      if (!w.physics.los(x, y, b.x + side * (WORLD.WALL / 2 + 0.3), Math.min(y, ra.y0 + 2.5))) continue;
+      w.damageWall(b, damage * Math.pow(1 - d / R, 1.2), source, { x: b.x, y: Math.min(y, ra.y0 + 2.5), dx: -side });
     }
   }
 
