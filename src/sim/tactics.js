@@ -218,8 +218,8 @@ export class Tactics {
     const L = sq.ladder;
     const p = L.portal;
     // Where the climb starts (below side) and ends (the side we regroup on).
-    const startX = p.kind === 'ladder' ? p.x : L.up ? p.xb : p.xt;
-    const endX = p.kind === 'ladder' ? p.x : L.up ? p.xt : p.xb;
+    const startX = p.kind === 'stairs' ? (L.up ? p.xb : p.xt) : p.x; // (a ladder, or a hole dropped through)
+    const endX = p.kind === 'stairs' ? (L.up ? p.xt : p.xb) : p.x;
     const before = [];
     const on = [];
     const after = [];

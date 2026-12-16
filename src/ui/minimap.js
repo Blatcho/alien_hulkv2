@@ -88,10 +88,10 @@ export class Minimap {
       const a = L.rooms[p.a];
       const b = L.rooms[p.b];
       if (!(a.explored || a.seen) || !(b.explored || b.seen)) continue;
-      c.fillStyle = p.kind === 'door' ? (p.open ? '#9fb89f' : '#d9a32b') : '#c9cfc4';
+      c.fillStyle = p.kind === 'door' ? (p.open ? '#9fb89f' : '#d9a32b') : p.kind === 'hole' ? '#c8783a' : '#c9cfc4';
       if (p.kind === 'door') c.fillRect(this.X(p.x) - 1.5, this.Y(p.y + 2.2), 3, 2.2 * this.sy);
       else {
-        const x = p.kind === 'ladder' ? p.x : (p.xb + p.xt) / 2;
+        const x = p.kind === 'stairs' ? (p.xb + p.xt) / 2 : p.x; // (a ladder, or a hole blown through the deck)
         c.fillRect(this.X(x) - 1, this.Y(p.yHigh + 1.5), 2, (p.yHigh - p.yLow) * this.sy);
       }
     }

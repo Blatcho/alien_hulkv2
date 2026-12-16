@@ -4,16 +4,17 @@
 //
 // Step order: squad movement -> aliens -> critters -> hitboxes + physics -> visibility ->
 //             combat -> director -> win/lose.
-import { ABILITY, BROOD, COVER, DEFEND, DOWN, ENERGY, HOSTILES, KIT, PACE, PACK, ROE, SCREAM, SENTRY, SPIT, SQUAD, STANCE, SUPPRESS, DOORS, WALLS } from '../core/config.js';
+import { ABILITY, BROOD, COVER, DEFEND, DOWN, ENERGY, FLOORS, HOSTILES, KIT, PACE, PACK, ROE, SCREAM, SENTRY, SPIT, SQUAD, STANCE, SUPPRESS, DOORS, WALLS } from '../core/config.js';
 import { EventBus } from '../core/events.js';
 import { Rng } from '../core/rng.js';
 import { walkLimits } from '../gen/layout.js';
-import { portalEnds, wallFace } from '../gen/level.js';
+import { openFloor, portalEnds, wallFace } from '../gen/level.js';
 import { PROPS } from '../gen/templates.js';
 import { NavGraph } from '../nav/graph.js';
 import { G, Physics } from '../physics/physics.js';
 import { bodyPoint, canSee } from '../vis/sight.js';
-import { bolt, canReach, letGo, startDrag, startDrop, updateAlien, wake } from './alien.js';
+import { bolt, canReach, forgetCeiling, letGo, startDrag, startDrop, updateAlien, wake } from './alien.js';
+import { portalPath } from './traverse.js';
 import { updateMarineCombat } from './combat.js';
 import { updateCritter } from './critter.js';
 import { Director } from './director.js';
@@ -40,7 +41,7 @@ import { updateSentries } from './sentry.js';
 // Lead mode: how far (m) the player reaches to use something, and what he'd use first when two
 // things sit together (a man down before a crate beside him).
 const USE_REACH = 2.4;
-const USE_RANK = { downed: 0, objective: 1, crate: 2, terminal: 2, door: 3, fire: 3, ladder: 4, stairs: 4, doorctl: 6, vent: 6 };
+const USE_RANK = { downed: 0, objective: 1, crate: 2, terminal: 2, door: 3, fire: 3, ladder: 4, stairs: 4, hole: 4, doorctl: 6, vent: 6 };
 
 // Labels for the set pieces in the scene (interactables).
 const ODDITY = { turret: 'Hack the sentry', autodoc: 'Use the autodoc', eggs: 'Deal with the eggs', cryopod: 'Check the cryo pod', workbench: 'Use the workshop' };
@@ -802,6 +803,54 @@ export class World {
     return true;
   }
 
+  /**
+   * A blast on the deck plating (gen/populate.js placeFloors, config FLOORS): the panel takes
+   * it, and gives way (holeFloor) once there is nothing left to take.
+   */
+  damageFloor(f, dmg, source = null, hit = {}) {
+    if (!f || f.open || dmg <= 0) return false;
+    f.hp -= dmg;
+    this.emit('floor-hit', { floor: f, dmg, source, x: hit.x ?? f.x, y: f.y });
+    if (f.hp <= 0) return this.holeFloor(f, source);
+    return true;
+  }
+
+  /**
+   * A floor panel blown through: a hole in the deck from its room to the one below, for good.
+   * The slab's collider makes way for the pieces either side (gen/level.js openFloor), a portal
+   * joins the rooms (down for anyone, up for what climbs: nav/graph.js), and whoever stood over
+   * it goes down with it - the point man, and the file after him; a crawler on the deck.
+   */
+  holeFloor(f, by = null) {
+    if (!f || f.open) return false;
+    const L = this.level;
+    const { portal, gone, pieces } = openFloor(L, f);
+    this.physics.openFloor(gone, pieces);
+    this.nav = new NavGraph(L);
+    this.squad.featureCache.delete(f.room);
+    this.squad.featureCache.delete(f.below);
+    forgetCeiling(L.rooms[f.below]);
+    this.noise(f.x, f.y + 0.5, FLOORS.NOISE);
+    this.emit('floor-hole', { floor: f, portal, by, x: f.x, y: f.y, room: L.rooms[f.room], below: L.rooms[f.below] });
+    const over = (e) => e.alive && e.room === f.room && e.x > f.x0 - 0.2 && e.x < f.x1 + 0.2;
+    const lead = this.squad.leader;
+    if (lead && over(lead)) this.squad.drop(portal);
+    for (const a of this.aliens) {
+      if (!over(a) || a.surface !== 'floor' || a.trav || a.drag || ['dormant', 'vent', 'emerge', 'leap', 'spring', 'drop'].includes(a.state)) continue;
+      a.trav = portalPath(L, portal, a.room);
+      a.steps = null;
+      a.repathT = 0;
+    }
+    return true;
+  }
+
+  /** Down through a hole in the deck (config FLOORS): a hard landing. */
+  landed(m) {
+    if (!m.alive) return;
+    this.emit('landed', { marine: m, x: m.x, y: m.y });
+    if (m.kind === 'marine' && !this.params.god && !m.down) this.damage(m, FLOORS.FALL, null, { x: m.x, y: m.y + 0.6, dx: m.facing || 1, dy: 0, fall: true });
+  }
+
   resolveLoot(prop, marine) {
     prop.searched = true;
     prop.opened = true;
@@ -1001,7 +1050,7 @@ export class World {
     for (const t of this.interactables()) {
       if (t.room !== p.room || t.kind === 'barrel' || t.kind === 'survivor' || t.kind === 'distress') continue;
       if (t.kind === 'door' && this.level.portals[t.portal].open) continue;
-      const reach = t.kind === 'ladder' || t.kind === 'stairs' ? 0.7 : USE_REACH;
+      const reach = t.kind === 'ladder' || t.kind === 'stairs' || t.kind === 'hole' ? 0.7 : USE_REACH;
       const d = Math.abs(t.x - p.x);
       if (d > reach) continue;
       const rank = USE_RANK[t.kind] ?? 5;
@@ -1078,7 +1127,7 @@ export class World {
         sq.startRevive(m, by, true);
         return true;
       }
-      case 'ladder': case 'stairs':
+      case 'ladder': case 'stairs': case 'hole':
         return sq.climb({ x: t.x, portal: L.portals[t.portal] });
       default: return false;
     }
@@ -1161,8 +1210,9 @@ export class World {
       for (const r of [p.a, p.b]) {
         if (!known(r) || !ends[r]) continue;
         const up = p.a === r;
+        if (p.kind === 'hole' && up) continue; // (a hole in the deck above: nobody climbs up through it)
         out.push({ id: `p${p.id}r${r}`, kind: p.kind, x: ends[r].x, y: L.rooms[r].y0 + (up ? 1.6 : 0.6), room: r, portal: p.id,
-          label: `${p.kind === 'ladder' ? 'Climb' : 'Take the stairs'} ${up ? 'up' : 'down'}` });
+          label: p.kind === 'hole' ? 'Drop down' : `${p.kind === 'ladder' ? 'Climb' : 'Take the stairs'} ${up ? 'up' : 'down'}` });
       }
     }
     for (const r of L.rooms) {

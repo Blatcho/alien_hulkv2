@@ -943,6 +943,47 @@ def shaft_rim():
 
 # ================================================================ small dressing
 
+def floor_hole():
+    """A floor panel blown through (config FLOORS, world.holeFloor): the engine takes the slab out
+    across x in [-1.2, 1.2] and hangs this at the gap - plating torn and bent down into the room
+    below at both edges, the bare deck beam across the back with a length of it snapped and hanging,
+    cables down out of the deck, soot on the lips, an ember or two. The middle stays open: the men
+    drop through it. Origin at the slab top, z=0; everything hangs below it."""
+    g = Geo(seed=81)
+    rnd = random.Random(81)
+    for sx in (-1, 1):
+        # the lip: the slab's torn end, folded down and in, ragged along its edge
+        lip = [(1.2, 0.0), (1.2, -0.5), (1.08, -0.56), (0.99, -0.74), (0.93, -0.64), (0.9, -0.42), (0.96, -0.22), (1.04, -0.06), (1.12, -0.01)]
+        pts = [(sx * x, z) for x, z in lip]
+        g.add(poly_prism(pts, -1.0, 2.0), C["panel3"], jitter=0.04, cull=[BACK])
+        # teeth of plating hanging off the lip's front edge, each bent a little further in
+        for i, (dx, drop, w) in enumerate(((0.0, 0.3, 0.1), (0.11, 0.18, 0.08), (0.2, 0.24, 0.09))):
+            x0 = 1.2 - dx   # (the innermost leans in to x = 0.84: the middle of the hole stays clear)
+            tooth = bx(min(sx * (x0 - w), sx * x0), max(sx * (x0 - w), sx * x0), -1.0, -0.8 + rnd.uniform(0, 0.06), -0.5 - drop, -0.5)
+            rotate(tooth, sx * (8 + 5 * i), "Y", pivot=(sx * (x0 - w), -1.0, -0.5))
+            g.add(tooth, C["panel3"], jitter=0.05, cull=[BACK])
+        # a spill of soot over the fold
+        g.add(poly_prism([(sx * 1.2, -0.01), (sx * 1.2, -0.3), (sx * 1.0, -0.36), (sx * 0.94, -0.2), (sx * 1.05, -0.03)], -0.995, -0.9), "#16130f", jitter=0.0)
+    # the deck beam across the back, a length of it snapped and hanging by one end
+    g.add(bx(-1.34, -0.35, 1.52, 1.74, -0.46, -0.12, bevel=0.01), C["rib"], jitter=0.02, cull=[BACK])
+    g.add(bx(0.55, 1.34, 1.52, 1.74, -0.46, -0.12, bevel=0.01), C["rib"], jitter=0.02, cull=[BACK])
+    hang = bx(-0.35, 0.5, 1.53, 1.74, -0.46, -0.12, bevel=0.01)
+    rotate(hang, 38, "Y", pivot=(-0.35, 1.6, -0.3))   # (+: the far end swings down)
+    g.add(hang, C["rust_dk"], jitter=0.03, cull=[BACK])
+    for x0, x1 in ((-1.3, -0.4), (0.6, 1.3)):   # the flange the plating sat on, its rivets sheared
+        g.add(bx(x0, x1, 1.5, 1.76, -0.14, -0.1), C["steel"], jitter=0.0, cull=[BACK])
+        g.add(studs(row(x0 + 0.1, x1 - 0.1, 4, 1.5, -0.3), s=0.016, h=0.012), C["steel_lt"], jitter=0.0)
+    # cables torn out of the deck, hanging into the room below
+    for i, (xa, xb, droop, r) in enumerate(((-0.75, -0.25, 0.3, 0.022), (0.3, 0.7, 0.22, 0.018), (-0.2, 0.15, 0.4, 0.014))):
+        pts = sag((xa, 1.62, -0.2), (xb, 1.64, -0.9 + 0.12 * i), droop, 6)
+        g.add(tube(pts, r, verts=5, caps=True), C["cable"], jitter=0.04)
+    # the stub of a conduit, sheared, and an ember or two in the soot
+    g.add(tube([(0.95, 1.6, -0.3), (0.95, 1.6, -0.62), (0.9, 1.6, -0.74)], 0.045, verts=6), C["steel"], cull=[BACK])
+    g.glow(bx(-1.12, -1.04, -0.995, -0.96, -0.3, -0.26), "amber")
+    g.glow(bx(1.02, 1.08, -0.995, -0.965, -0.4, -0.37), "red")
+    return g.build("floor_hole", grime=prop_grime(81, floor=1.0))
+
+
 def vent_wall():
     g = Geo(seed=71)
     outer = chamfer_rect(-0.5, 0.5, 0.1, 0.8, 0.07)
@@ -1154,7 +1195,7 @@ PIECES = [
     ("ceiling_lamp", ceiling_lamp), ("bulkhead_door", bulkhead_door), ("bulkhead_solid", bulkhead_solid),
     ("bulkhead_weak", bulkhead_weak), ("bulkhead_breach", bulkhead_breach),
     ("door_panel", door_panel), ("door_wreck", door_wreck), ("hull_end", hull_end), ("hull_airlock", hull_airlock), ("ladder", ladder),
-    ("stairs", stairs), ("shaft_rim", shaft_rim), ("vent_wall", vent_wall), ("vent_ceiling", vent_ceiling),
+    ("stairs", stairs), ("shaft_rim", shaft_rim), ("floor_hole", floor_hole), ("vent_wall", vent_wall), ("vent_ceiling", vent_ceiling),
     ("lamp_red", lamp_red), ("lamp_white", lamp_white), ("slime", slime), ("cobweb", cobweb), ("biomass", biomass),
 ]
 
@@ -1177,6 +1218,7 @@ CONTRACT = {
     "ladder": dict(x=(-0.4, 0.4), y=(-1, 2), z=(0, 6.0)),
     "stairs": dict(x=(0, 5), y=(0.6, 1.6), z=(0, 5.85)),
     "shaft_rim": dict(x=(-0.65, 0.65), y=(0.7, 2.0), z=(-0.5, 0)),
+    "floor_hole": dict(x=(-1.36, 1.36), y=(-1.0, 2.0), z=(-1.0, 0.02)),
     "vent_wall": dict(x=(-0.5, 0.5), y=(1.6, 2.0), z=(0.1, 0.8)),
     "vent_ceiling": dict(x=(-0.5, 0.5), y=(0.4, 1.8), z=(4.35, 4.5)),
     "lamp_red": dict(y=(1.4, 2.0), z=(3.2, 4.1)),
@@ -1212,6 +1254,9 @@ def validate(pieces):
     blocked = check_clear(pieces["bulkhead_breach"], (-0.25, 0.25), (0.15, 2.6), y_stop=1.5)
     if blocked:
         problems.append(f"bulkhead_breach: {blocked} rays blocked in the opening in front of y=1.5")
+    blocked = check_clear(pieces["floor_hole"], (-0.8, 0.8), (-0.95, -0.05), y_stop=1.45)
+    if blocked:
+        problems.append(f"floor_hole: {blocked} rays blocked in the hole in front of y=1.45")
     for p in problems:
         print("WARN contract", p)
     return problems

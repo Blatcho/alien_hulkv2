@@ -134,10 +134,10 @@ export class MapOverlay {
         c.fillStyle = p.destroyed ? '#7a6a5a' : p.welded ? '#c890e0' : p.locked && !p.open ? '#e0c060' : p.fire ? '#ff7a20' : p.open ? '#9fb89f' : '#d9a32b';
         c.fillRect(X(p.x) - 2, Y(p.y + 2.4), 4, 2.4 * sy);
       } else {
-        const x = p.kind === 'ladder' ? p.x : (p.xb + p.xt) / 2;
-        c.fillStyle = '#c9cfc4';
+        const x = p.kind === 'stairs' ? (p.xb + p.xt) / 2 : p.x; // (a ladder, or a hole blown through the deck)
+        c.fillStyle = p.kind === 'hole' ? '#c8783a' : '#c9cfc4';
         c.fillRect(X(x) - 1.5, Y(p.yHigh + 1.5), 3, (p.yHigh - p.yLow) * sy);
-        c.fillText(p.kind === 'ladder' ? '≡' : '⟋', X(x) + 4, Y(p.yLow + (p.yHigh - p.yLow) / 2));
+        c.fillText(p.kind === 'ladder' ? '≡' : p.kind === 'hole' ? '▼' : '⟋', X(x) + 4, Y(p.yLow + (p.yHigh - p.yLow) / 2));
       }
       void A;
     }

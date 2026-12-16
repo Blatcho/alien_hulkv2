@@ -144,6 +144,7 @@ Deck interior height is 4.5 m (floor top at z = 0, ceiling underside at z = 4.5)
 | `ladder` | x ∈ [−0.4, 0.4], z ∈ [0, 6.0], rails at y ≈ +1.45 | Rungs every 0.35 m. Rises 5 m to the next floor plus a 1 m handrail. |
 | `stairs` | x ∈ [0, 5], rising z 0 → 5, y ∈ [+0.6, +1.6] | Steps, side stringer and a railing on the front (−Y) side. Rises toward **+X**; the engine mirrors it for the other direction. |
 | `shaft_rim` | x ∈ [−0.65, 0.65], z ∈ [−0.5, 0] | Hatch rim around a ladder opening in the floor, back part only (y > 0.7). |
+| `floor_hole` | x ∈ [−1.36, 1.36], z ∈ [−1.0, 0], full depth | A floor panel blown through (`src/core/config.js` FLOORS): the engine takes the slab out across x ∈ [−1.2, 1.2] and hangs this at the gap - the plating torn and folded down at both edges, the bare deck beam across the back (y > 1.5) with a length of it hanging, cables. The middle x ∈ [−0.8, 0.8] stays open in front of y = 1.45: the men drop through it. |
 | `vent_wall` | x ∈ [−0.5, 0.5], z ∈ [0.1, 0.8], at the back wall (y ≈ 1.95) | Grille. |
 | `vent_ceiling` | x ∈ [−0.5, 0.5], z ∈ [4.35, 4.5], y ∈ [0.4, 1.8] | Grille in the ceiling. |
 | `lamp_red`, `lamp_white` | small wall lamps, back wall at about z = 3.6 | Emissive (`M_Glow` variants: `M_GlowRed`, `M_GlowWhite`). |

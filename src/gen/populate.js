@@ -1,10 +1,10 @@
 // Fills a layout with content: room types, props & loot, obstacles, vents and actors.
 // Difficulty scales with a room's BFS distance from the airlock (0 near spawn -> 1 at the bow).
-import { ALIEN_TYPES, BROOD, CRAWL, DEFEND, HORDE, HOSTILES, POD, SHIP, WALLS, WORLD } from '../core/config.js';
+import { ALIEN_TYPES, BROOD, CRAWL, DEFEND, FLOORS, HORDE, HOSTILES, POD, SHIP, WALLS, WORLD } from '../core/config.js';
 import { LOOT, PROPS, ROOM_TYPES } from './templates.js';
 import { HULL_CLASSES, sectionOf, zoneWeight } from './classes.js';
 import { bfs, walkLimits } from './layout.js';
-import { ceilingSpans, doorInWall, portalEnds, wallFace } from './level.js';
+import { ceilingSpans, doorInWall, portalEnds, shaftOpening, wallFace } from './level.js';
 import { CREW, pickAlienType } from '../sim/entities.js';
 import { CONTRACTS } from './contracts.js';
 import { rollRelic } from '../meta/relics.js';
@@ -695,6 +695,36 @@ function placeLamps(level, rng) {
   }
 }
 
+/**
+ * The deck plating that can go (config FLOORS; sim/hazards.js explode -> world.damageFloor): the
+ * floor of every room with a room directly below it, in panels W wide, each with hit points of
+ * its own. A panel keeps clear of the shafts through that slab, of the walls either side (there
+ * has to be room to land below), and of whatever stands on it (nothing floats over the hole).
+ * Nothing rolls here: the panels are the same whatever else the ship holds. One id space of their own.
+ */
+function placeFloors(level) {
+  level.floors = [];
+  let id = 0;
+  for (const room of level.rooms) {
+    if (room.exterior || room.deck === 0 || room.type === 'airlock') continue;
+    const y = room.y0;
+    const shafts = level.portals.filter((p) => p.kind !== 'door' && Math.abs(p.yHigh - y) < 0.01).map(shaftOpening);
+    const props = room.props.map((p) => [p.x0 ?? p.x - (PROPS[p.kind]?.w ?? 1) / 2, p.x1 ?? p.x + (PROPS[p.kind]?.w ?? 1) / 2]);
+    const clear = (zones, a, b, pad) => !zones.some(([u, v]) => a < v + pad && b > u - pad);
+    const [al, ar] = walkLimits(room);
+    for (const below of level.rooms) {
+      if (below.exterior || below.tall || below.deck !== room.deck - 1 || below.type === 'airlock') continue;
+      const [bl, br] = walkLimits(below);
+      const x0 = Math.max(al, bl) + 0.4;
+      const x1 = Math.min(ar, br) - 0.4;
+      for (let x = x0; x + FLOORS.W <= x1 + 1e-6; x += FLOORS.W) {
+        if (!clear(shafts, x, x + FLOORS.W, 0.6) || !clear(props, x, x + FLOORS.W, 0.3)) continue;
+        level.floors.push({ id: id++, room: room.id, below: below.id, x0: x, x1: x + FLOORS.W, x: x + FLOORS.W / 2, y, deck: room.deck, hp: FLOORS.HP, maxHp: FLOORS.HP, open: false });
+      }
+    }
+  }
+}
+
 export function populate(level, rngFor) {
   assignTypes(level, rngFor('types'));
   placeProps(level, rngFor('props'));
@@ -711,5 +741,6 @@ export function populate(level, rngFor) {
   placeLamps(level, rngFor('lamps'));
   placeHorde(level, rngFor('horde'));
   placeDefences(level, rngFor('defences'));
+  placeFloors(level); // last: it keeps clear of everything placed above
   return level;
 }
