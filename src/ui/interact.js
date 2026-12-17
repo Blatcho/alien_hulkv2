@@ -6,6 +6,9 @@
 // each option with who'd do it and the odds, and a clock - when it runs out, the orders decide.
 // Lead mode: no pointing - the ring and tag sit on whatever the player's marine could use
 // right now (world.useTarget; A or E does it), and the D-pad walks a card's options.
+// A touchscreen (core/touch.js): a tap is the hover and the click in one (tap), with a wider
+// reach for a finger, and the ring and tag flash where it landed.
+import { TOUCH, nearest } from '../core/touch.js';
 
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const PICK_PX = 34; // how close (screen px) the cursor must be to an object
@@ -23,6 +26,7 @@ export class Interact {
     this.encIndex = 0;
     this.mouse = null;
     this.hover = null;
+    this.flash = null; // a tap's target, shown for a moment: { t, until }
     stage.addEventListener('mousemove', (e) => { this.mouse = { x: e.clientX, y: e.clientY }; });
     stage.addEventListener('mouseleave', () => { this.mouse = null; });
     stage.addEventListener('click', () => {
@@ -46,7 +50,7 @@ export class Interact {
         + d.options.map((o, i) => `<button data-i="${i}" ${o.off ? 'disabled' : ''}><kbd>${i + 1}</kbd><b>${esc(o.label)}</b>`
           + `${o.note ? `<small>${esc(o.off ? 'nothing left in the kit for it' : o.note)}</small>` : ''}`
           + `${o.odds !== undefined ? `<span class="odds ${o.odds >= 0.65 ? 'good' : o.odds < 0.4 ? 'bad' : ''}">${esc(o.who)} · ${Math.round(o.odds * 100)}%</span>` : ''}</button>`).join('')
-        + `<div class="clock"><i></i></div><div class="auto">${w.lead ? 'D-pad ▲▼ then A · or the followers decide' : 'or the squad follows its orders'}</div>`;
+        + `<div class="clock"><i></i></div><div class="auto">${this.game.hud?.touch ? 'tap one - or the squad decides' : w.lead ? 'D-pad ▲▼ then A · or the followers decide' : 'or the squad follows its orders'}</div>`;
       this.encEl.querySelectorAll('button').forEach((b) => b.addEventListener('click', (e) => {
         e.stopPropagation();
         this.game.command(`option${+b.dataset.i + 1}`);
@@ -78,6 +82,30 @@ export class Interact {
   bind(world, view) {
     this.world = world;
     this.view = view;
+    this.flash = null;
+  }
+
+  /** The interactable nearest a point on the stage, within `radius` px - failing that, with Manual orders, the floor there. */
+  pick(w, mx, my, rect, radius = PICK_PX) {
+    const ts = [];
+    for (const t of w.interactables()) {
+      const p = this.view.toScreen(t.x, t.y);
+      ts.push({ ...t, sx: p.x, sy: p.y });
+    }
+    return nearest(ts, mx, my, radius) ?? (w.doctrine?.manual ? this.floorAt(w, mx, my, rect) : null);
+  }
+
+  /** A tap on the scene (core/touch.js): the thing under the finger, or a spot on the floor, and the order goes out. */
+  tap(x, y) {
+    const w = this.world;
+    if (!w || !this.view || w.status !== 'playing' || w.lead) return false;
+    const rect = this.stage.getBoundingClientRect();
+    const t = this.pick(w, x - rect.left, y - rect.top, rect, TOUCH.PICK_PX);
+    if (!t) return false;
+    this.flash = { t, until: performance.now() + 700 };
+    if (t.kind === 'move') this.game.command('move', t.move);
+    else this.game.command('nudge', t.id);
+    return true;
   }
 
   // Lead mode: an encounter's card on the controller.
@@ -113,16 +141,13 @@ export class Interact {
       if (t) { const p = this.view.toScreen(t.x, t.y); this.hover = { ...t, sx: p.x, sy: p.y }; }
     } else if (this.mouse && w.status === 'playing') {
       const rect = this.stage.getBoundingClientRect();
-      const mx = this.mouse.x - rect.left;
-      const my = this.mouse.y - rect.top;
-      let best = PICK_PX;
-      for (const t of w.interactables()) {
-        const p = this.view.toScreen(t.x, t.y);
-        const d = Math.hypot(p.x - mx, p.y - my);
-        if (d < best) { best = d; this.hover = { ...t, sx: p.x, sy: p.y }; }
-      }
-      // Manual orders: anywhere on the floor of a room the squad knows is somewhere to go.
-      if (!this.hover && w.doctrine?.manual) this.hover = this.floorAt(w, mx, my, rect);
+      // (Manual orders: anywhere on the floor of a room the squad knows is somewhere to go.)
+      this.hover = this.pick(w, this.mouse.x - rect.left, this.mouse.y - rect.top, rect);
+    }
+    // A tap's target stays marked for a moment, where the finger found it.
+    if (!this.hover && this.flash) {
+      if (performance.now() < this.flash.until && w.status === 'playing') this.hover = this.flash.t;
+      else this.flash = null;
     }
     const hv = this.hover;
     this.stage.style.cursor = w.lead ? 'crosshair' : hv ? 'pointer' : '';

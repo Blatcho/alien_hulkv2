@@ -5,7 +5,8 @@
 // encounter in the scene, and the standing orders (each key cycles one - the orders bar in
 // ui/hud.js).
 //
-// Lead mode (a controller, or keyboard and mouse): the player walks one marine himself.
+// Lead mode (a controller, keyboard and mouse, or a touchscreen's sticks - core/touch.js): the
+// player walks one marine himself.
 // poll() reads the pad every frame into a steering state the sim consumes (world.steer):
 // left stick moves (up/down at a ladder climbs it), right stick aims, RT fires, LT crouches
 // everyone; the buttons are commands like the keys are: A use, B hold/follow, X grenade,
@@ -59,6 +60,7 @@ export class Input {
     this.padSeen = false;  // a controller has spoken: the HUD shows its buttons
     this.padUsedAt = 0;    // last time the pad moved (keyboard and pad share the marine)
     this.state = { moveX: 0, moveY: 0, aimX: 0, aimY: 0, fire: false, cover: false };
+    this.touch = null;     // core/touch.js TouchControls: a touchscreen's sticks, when there is one
     this.onKey = (e) => {
       if (e.target instanceof HTMLInputElement) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return; // browser shortcuts (Ctrl +/- zooms the page)
@@ -91,6 +93,7 @@ export class Input {
     this.held.clear();
     this.mouse.down = false;
     this.coverLatch = false;
+    this.touch?.setMode(mode);
   }
 
   /** The Cover button in lead mode: a latch (the trigger or Shift held does the same). */
@@ -151,6 +154,8 @@ export class Input {
         if (d > 36 && (this.mouse.down || now - (this.mouse.movedAt ?? -1e9) < 2500)) { s.aimX = dx / d; s.aimY = dy / d; }
       }
     }
+    // A touchscreen's sticks: they have him while a thumb is on them (core/touch.js).
+    this.touch?.apply(s);
     return s;
   }
 

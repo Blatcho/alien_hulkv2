@@ -11,6 +11,11 @@
 // Follow (B) with the kit on the pad's buttons, and only the followers' orders; the weapon panel
 // is his own gun and magazine; a reticle rides his line of aim, and a prompt sits on whatever
 // he could use (ui/interact.js).
+//
+// A touchscreen (#hud.touch, setTouch - core/touch.js): the panels keep a thumb-sized scale
+// (fitToScreen's floor), the key labels go, the bar's buttons grow into squares (hud.css), and
+// ui/touch.js draws the sticks and the extra buttons.
+import { TOUCH } from '../core/touch.js';
 import { ENERGY, HORDE, MELEE, ROE } from '../core/config.js';
 import { tierOf } from '../meta/ranks.js';
 import { BREAK_TAGS } from '../sim/breakdown.js';
@@ -113,6 +118,8 @@ export class Hud {
     this.endEl = root.appendChild(h('<div class="screen"></div>'));
     this.troopers = [];
     this.ui = 1;
+    this.touch = false;
+    this.pausedEl.addEventListener('click', () => { if (this.touch) game.command('pause'); }); // (a tap on PAUSED goes on)
     this.logSeen = 0;
     this.lifeLog = [];
     window.addEventListener('resize', () => this.fitToScreen());
@@ -130,10 +137,23 @@ export class Hud {
     const H = window.innerHeight;
     const actions = this.actionsEl.offsetWidth; // unscaled: offsetWidth ignores transforms
     const fitRow = (W / 2 - 26) / (this.weaponEl.offsetWidth + actions / 2); // weapon panel beside the centred bar
-    this.ui = Math.max(0.5, Math.min(1.5, Math.min(W / 1920, H / 1080) ** 0.6, fitRow || 1));
+    // A touchscreen keeps the panels big enough for thumbs, whatever that costs in room.
+    this.ui = Math.max(this.touch ? TOUCH.HUD_MIN : 0.5, Math.min(1.5, Math.min(W / 1920, H / 1080) ** 0.6, fitRow || 1));
     this.root.style.setProperty('--ui', this.ui.toFixed(3));
     // The objective (bottom right) gets the room left beside the action bar.
     this.objEl.style.maxWidth = `${Math.max(200, (W / 2 - 34 - (actions * this.ui) / 2) / this.ui)}px`;
+  }
+
+  /** A touchscreen: the touch layout (hud.css #hud.touch) and ui/touch.js's overlay. */
+  /** The wording for a finger: on a touchscreen the player taps, they don't click. */
+  say(text) { return this.touch ? text.replace(/\bclick(s|ed|ing)?\b/g, 'tap$1') : text; }
+
+  setTouch(on) {
+    if (this.touch === !!on) return;
+    this.touch = !!on;
+    this.root.classList.toggle('touch', this.touch);
+    this.fitToScreen();
+    this.game.touchHud?.fit();
   }
 
   // ------------------------------------------------------------------ binding
@@ -199,10 +219,10 @@ export class Hud {
     });
     world.journal?.add('Kestrel 21 docked: boarding', 'info');
     if (world.lead) {
-      setTimeout(() => this.toast(pad() ? 'YOU HAVE POINT · LEFT STICK WALKS · RIGHT STICK AIMS · RT FIRES · A USES' : 'YOU HAVE POINT · WASD WALKS · MOUSE AIMS · CLICK FIRES · E USES', 4.5), 1400);
+      setTimeout(() => this.toast(this.touch ? 'YOU HAVE POINT · LEFT THUMB WALKS · RIGHT THUMB AIMS, PUSH IT TO FIRE' : pad() ? 'YOU HAVE POINT · LEFT STICK WALKS · RIGHT STICK AIMS · RT FIRES · A USES' : 'YOU HAVE POINT · WASD WALKS · MOUSE AIMS · CLICK FIRES · E USES', 4.5), 1400);
       world.on('use-refused', () => this.toast('NOTHING TO USE HERE', 0.9));
       world.on('downed', ({ marine }) => { if (marine === world.player) setTimeout(() => this.toast('YOU ARE DOWN - YOUR SQUAD IS COMING', 2.4), 1700); });
-    } else if (world.doctrine?.manual) setTimeout(() => this.toast('YOUR CALL: CLICK A SPOT OR AN OBJECT TO MOVE THE SQUAD', 4), 1400);
+    } else if (world.doctrine?.manual) setTimeout(() => this.toast(`YOUR CALL: ${this.touch ? 'TAP' : 'CLICK'} A SPOT OR AN OBJECT TO MOVE THE SQUAD`, 4), 1400);
     world.on('won', (e) => { if (!this.campaign) this.showEnd(true, e); });
     world.on('lost', (e) => { if (!this.campaign) this.showEnd(false, e); });
   }
@@ -468,7 +488,7 @@ export class Hud {
         tile.key = key;
         tile.v.textContent = t.short[cfg[t.knob]] + (spent ? ' (spent)' : '');
         tile.el.dataset.v = cfg[t.knob];
-        tile.el.title = `${KNOBS[t.knob].label}: ${t.detail[cfg[t.knob]]} - click to change, or press ${t.key}`;
+        tile.el.title = this.say(`${KNOBS[t.knob].label}: ${t.detail[cfg[t.knob]]} - click to change, or press ${t.key}`);
       }
       if (t.knob === 'roe') {
         tile.meter.style.width = `${(w.energy / ENERGY.MAX) * 100}%`;
@@ -490,7 +510,7 @@ export class Hud {
     if (!knob) return;
     const cfg = this.world?.doctrine?.cfg ?? {};
     const tile = ORDER_TILES.find((t) => t.knob === knob);
-    this.menuEl.innerHTML = `<div class="mt">${KNOBS[knob].label}</div>${missionOptions(cfg, knob).map((o) => `<button data-v="${o.v}" class="${cfg[knob] === o.v ? 'on' : ''}" ${o.off ? 'disabled title="Not with Manual orders"' : ''}><b>${tile.short[o.v]}</b><small>${tile.detail[o.v]}</small></button>`).join('')}`;
+    this.menuEl.innerHTML = `<div class="mt">${KNOBS[knob].label}</div>${missionOptions(cfg, knob).map((o) => `<button data-v="${o.v}" class="${cfg[knob] === o.v ? 'on' : ''}" ${o.off ? 'disabled title="Not with Manual orders"' : ''}><b>${tile.short[o.v]}</b><small>${this.say(tile.detail[o.v])}</small></button>`).join('')}`;
     for (const b of this.menuEl.querySelectorAll('[data-v]')) {
       b.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -557,7 +577,7 @@ export class Hud {
       <div class="row recordrow"><small>${recordSummary(record)}</small><button id="record" class="helpbtn">SERVICE RECORD</button></div>
       <div class="row helprow"></div>
     </div>`;
-    this.startEl.querySelector('.helprow').appendChild(helpButton(this.startEl, 'squad'));
+    this.startEl.querySelector('.helprow').appendChild(helpButton(this.startEl, 'squad', 'CONTROLS', this.touch));
     this.startEl.classList.add('show');
     this.root.classList.add('menu');
     const go = () => this.game.showQuickBriefing(this.startEl.querySelector('#seed').value.trim().toUpperCase() || seed);

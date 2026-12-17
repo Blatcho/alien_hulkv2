@@ -670,3 +670,81 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color:
 .screen .unl { text-align: center; color: var(--warn); }
 .unlocks { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
 .unlocks li b { color: var(--warn); font-weight: normal; } .unlocks li small { color: var(--ink-dim); margin-left: 6px; }
+
+/* ---------- touch (a phone or tablet: core/touch.js, ui/touch.js) ----------
+   The scene takes taps, sticks and pinches and no browser gestures; the panels keep a
+   thumb-sized scale (hud.js fitToScreen's floor), lose their key labels, and the bar's buttons
+   grow into squares; lead mode draws the sticks where the thumbs land (#touchpad). */
+#stage { touch-action: none; }
+#hud .interactive, #touchpad button { touch-action: manipulation; }
+#hud.touch { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#hud.touch .act .key, #hud.touch .kitb kbd, #hud.touch .ord kbd { display: none; }
+#hud.touch #interact .tag::after, #hud.touch.lead #interact .tag::after { content: ''; }
+#hud.touch #actions { gap: 8px; padding: 5px 10px 6px; }
+#hud.touch .act { width: 60px; }
+#hud.touch .act .ico { width: 54px; height: 48px; }
+#hud.touch .act .ico svg { width: 30px; height: 30px; }
+#hud.touch .act .lbl { font-size: 11px; }
+#hud.touch #actions .kitbar { flex-direction: row; gap: 6px; padding-left: 8px; }
+#hud.touch .kitb { grid-template-columns: 1fr; grid-auto-rows: auto; justify-items: center; width: 50px; height: 50px; padding: 4px 2px; gap: 1px; }
+#hud.touch .kitb i svg { width: 22px; height: 22px; }
+#hud.touch .kitb span { display: none; }
+#hud.touch .kitb b { font-size: 14px; }
+#hud.touch #actions .orders, #hud.touch.lead #actions .orders { grid-template-columns: repeat(4, 72px); gap: 4px; padding-left: 8px; }
+#hud.touch .ord { padding: 4px 6px 8px; min-height: 42px; }
+#hud.touch .ord .k { font-size: 8px; }
+#hud.touch .ord .v { font-size: 11px; }
+#hud.touch .ordmenu { min-width: 250px; }
+#hud.touch .ordmenu button { padding: 9px 10px; margin-top: 6px; }
+#hud.touch .ordmenu small { font-size: 12px; }
+#hud.touch #weapon .gun { display: none; }
+#hud.touch #objective { font-size: 15px; }
+#hud.touch #objective .strip { font-size: 10px; gap: 2px 7px; }
+#hud.touch #objective .roe { font-size: 11px; }
+#hud.touch #log { width: 400px; }
+#hud.touch #log .ln { font-size: 12px; }
+#hud.touch .trooper { gap: 7px; }
+#hud.touch .portrait { width: 44px; height: 44px; }
+#hud.touch .trooper .line { font-size: 13px; }
+#hud.touch .bar, #hud.touch .trooper .breath { width: 170px; }
+#hud.touch .mag span { width: 3px; }
+#hud.touch .trooper .wpn { max-width: 170px; font-size: 9px; }
+#hud.touch #lootcard { top: calc(14px + 232px * var(--ui, 1)); min-width: 220px; max-width: 300px; }
+#hud.touch #interact .enc button { padding: 9px 8px; margin-top: 6px; }
+#hud.touch #interact .enc b { font-size: 14px; }
+#hud.touch #paused.show { pointer-events: auto; }
+#hud.touch #paused::after { content: 'TAP TO GO ON'; position: absolute; left: 0; right: 0; bottom: 22%; text-align: center; font-size: 12px; letter-spacing: 3px; color: var(--ink-dim); }
+/* the notch and the home bar */
+#hud.touch #squad { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); }
+#hud.touch #minimap { top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); }
+#hud.touch #weapon { bottom: max(10px, env(safe-area-inset-bottom)); left: max(10px, env(safe-area-inset-left)); }
+#hud.touch #objective { bottom: max(12px, env(safe-area-inset-bottom)); right: max(12px, env(safe-area-inset-right)); }
+#hud.touch #actions { bottom: max(8px, env(safe-area-inset-bottom)); }
+#hud.touch .screen, #hud.touch .command, #hud.touch #map, #hud.touch .help { touch-action: pan-y; }
+/* the overlay (ui/touch.js): the sticks, USE and RELOAD, pause and full screen, the rotate card */
+#touchpad { display: none; position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+#hud.touch #touchpad { display: block; }
+#touchpad .stick { position: absolute; display: none; width: 0; height: 0; }
+#touchpad .stick.show { display: block; }
+#touchpad .stick .base { position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px; border: 2px solid rgba(215,221,208,.45); border-radius: 50%; background: rgba(8,12,11,.25); }
+#touchpad .stick .ring { position: absolute; width: 68px; height: 68px; margin: -34px 0 0 -34px; border: 1px dashed rgba(217,163,43,.75); border-radius: 50%; }
+#touchpad .stick .knob { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: rgba(215,221,208,.5); border: 2px solid #d7ddd0; box-shadow: 0 0 10px rgba(0,0,0,.6); }
+#touchpad .stick.aim .knob { border-color: var(--warn); background: rgba(217,163,43,.4); }
+#touchpad .stick.fire .knob { border-color: var(--danger); background: rgba(198,54,42,.6); box-shadow: 0 0 16px rgba(198,54,42,.8); }
+#touchpad .stick.fire .ring { border-color: var(--danger); border-style: solid; }
+#touchpad .tbtns { display: none; position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 150px * var(--ui, 1)); flex-direction: row-reverse; align-items: center; gap: 12px; }
+#touchpad.lead .tbtns { display: flex; }
+#touchpad .tbtn { pointer-events: auto; width: 64px; height: 64px; border-radius: 50%; font: inherit; font-size: 10px; letter-spacing: 1px; color: var(--ink); background: radial-gradient(circle at 40% 35%, #34403d, #161d1c); border: 2px solid var(--edge-hi); box-shadow: inset 0 0 0 2px #0b0f0e, 0 2px 10px rgba(0,0,0,.6); cursor: pointer; }
+#touchpad .tbtn.use { width: 80px; height: 80px; font-size: 13px; border-color: var(--accent); color: #e7f0e0; box-shadow: inset 0 0 0 2px #0b0f0e, 0 0 14px var(--glow); }
+#touchpad .tbtn:active { transform: translateY(1px); background: radial-gradient(circle at 40% 35%, #46544f, #1e2826); }
+#touchpad .tbar { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 152px * var(--ui, 1)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 8px; }
+#touchpad .tb { pointer-events: auto; width: 44px; height: 40px; font: inherit; font-size: 15px; color: var(--ink); background: var(--panel); border: 2px solid var(--edge); cursor: pointer; }
+#touchpad .tb.on { border-color: var(--accent); color: #fff; }
+#touchpad .tb[hidden] { display: none; }
+#touchpad .rotate { display: none; position: fixed; inset: 0; place-items: center; background: rgba(0,0,0,.88); text-align: center; pointer-events: auto; z-index: 20; }
+#touchpad .rotate.show { display: grid; }
+#touchpad .rotate b { display: block; font-weight: normal; font-size: 20px; letter-spacing: 5px; color: #e7eadf; }
+#touchpad .rotate small { display: block; margin-top: 8px; font-size: 12px; letter-spacing: 2px; color: var(--ink-dim); text-transform: none; }
+.helptouch { margin-bottom: 12px; }
+.helptouch h3 { font-size: 12px; letter-spacing: 3px; color: var(--accent); font-weight: normal; margin: 4px 0 6px; text-transform: uppercase; }
+.helptouch h3 small { color: var(--ink-dim); letter-spacing: 0; margin-left: 8px; text-transform: none; }
