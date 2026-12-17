@@ -6,6 +6,7 @@
 //   node tools/shot.mjs index.html --q "seed=X&go=1&autoplay=1" --until "__game.state().status!=='playing'" --timeout 180000
 //
 // Options: --size 1600x900  --wait 500 (ms after ready)  --clip x,y,w,h  --swiftshader (software GL fallback)
+//          --touch (a touchscreen: a phone's viewport, with --dpr 2 for its pixels; add touch=1 to --q for the touch HUD)
 // Browser console errors are echoed; exit code 1 if the page threw.
 import { createServer } from 'vite';
 import puppeteer from 'puppeteer-core';
@@ -25,6 +26,8 @@ const until = opt('until', null);
 const timeout = Number(opt('timeout', 60000));
 const shots = Number(opt('shots', 1));
 const interval = Number(opt('interval', 1000));
+const touch = argv.includes('--touch');
+const dpr = Number(opt('dpr', 1));
 
 const CHROME = [
   process.env.CHROME,
@@ -43,7 +46,7 @@ const browser = await puppeteer.launch({
   executablePath: CHROME,
   headless: true,
   args: [...glArgs, `--window-size=${w},${h}`, '--autoplay-policy=no-user-gesture-required', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])],
-  defaultViewport: { width: w, height: h },
+  defaultViewport: { width: w, height: h, deviceScaleFactor: dpr, hasTouch: touch, isMobile: touch },
   protocolTimeout: timeout + 30000, // long --eval/--until waits (a scripted walk across the ship) outlive the 180 s default
 });
 

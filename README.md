@@ -98,6 +98,15 @@ The briefing's **COMMAND** choice picks how a mission is run. **SQUAD** is the g
 
 Keyboard and mouse do the same: `WASD` / arrows walk, the mouse aims from your marine, mouse 1 fires, `Shift` cover, `E` use, `R` reload, `T` hold / follow, `Q` `F` `G` grenade, flare, defend, `X` `H` `V` `K` the followers' orders, `Tab` the map.
 
+### Touch: a phone or tablet
+
+The same game on a touchscreen, sideways (a phone held upright is asked to turn). The HUD keeps a thumb-sized scale, drops its key labels, and the bar's buttons grow into squares; a pinch zooms; **II** pauses and **⛶** goes full screen (both under the tracker); the title, briefing and command screens scroll and tap as they would click. Pause's own screen goes on with a tap.
+
+- **Squad mode:** tap a door, ladder, crate, terminal, survivor or barrel the squad has seen to send them, or with Manual orders any spot on the floor; the ring and tag flash where the finger found it. Tap an order on the bar for its options, an encounter's option on its card.
+- **Lead mode:** two thumbs. The left part of the screen is a stick wherever the thumb lands: walk, all the way for a run, up or down at a ladder or stairwell. The right part is the aim stick: it aims as soon as it moves, and fires while it is pushed past the ring; a tap there uses what you stand at (so does the **USE** button by it, with **RELOAD** beside). Cover, hold, the kit, the orders and the map are the bar's buttons.
+
+A laptop with a touchscreen switches to the touch layout at the first touch and keeps its keys and mouse. `?touch=1` or `?touch=0` on the address forces it on or off.
+
 Open doors, obstacles to vault or duck under and the outer lock are taken in your stride; a plain sealed door opens when you walk into it; welded, burning and locked doors, crates, terminals and the console wait for `A`. A prompt in the scene shows what `A` would do, and the reticle turns red on the hostile your aim has locked onto. Quick play carries the choice as `&ctrl=lead`; a campaign remembers it between missions.
 
 ## The campaign (roguelike layer)

@@ -6,6 +6,7 @@ import '@fontsource/share-tech-mono';
 import './ui/hud.css';
 import { Assets } from './core/assets.js';
 import { Input } from './core/input.js';
+import { TouchControls, isTouchDevice } from './core/touch.js';
 import { Loop } from './core/loop.js';
 import { params } from './core/params.js';
 import { randomSeed } from './core/rng.js';
@@ -34,6 +35,7 @@ import { Interact } from './ui/interact.js';
 import { DebriefScreen } from './ui/debrief.js';
 import { LaunchScreen } from './ui/launch.js';
 import { MapOverlay } from './ui/map.js';
+import { TouchHud } from './ui/touch.js';
 
 const ZOOM_STEP = 0.1; // one wheel notch or +/- press: 10% of the view height
 
@@ -51,6 +53,19 @@ class Game {
     this.input = new Input((a) => this.command(a), { stage: this.stage });
     this.interact = new Interact(this.stage, this.hud.root, this);
     this.map = new MapOverlay(this.hud.root, this); // the ship map (Tab / Back): pauses the run while open
+    // A touchscreen (core/touch.js): taps, sticks and pinches on the scene, a HUD for thumbs
+    // (ui/touch.js, hud.css #hud.touch) - from the start if the device says so, else from the
+    // first touch (a laptop with a screen you can poke).
+    this.touchHud = new TouchHud(this.hud.root, this);
+    this.touch = new TouchControls(this.stage, {
+      onTap: (x, y) => this.interact.tap(x, y),
+      onUse: () => this.command('use'),
+      onPinch: (d) => this.view?.camera.zoom(d),
+      onStick: (role, s) => this.touchHud.stick(role, s),
+      onFirst: () => { this.sfx.unlock(); if (params.touch !== false) this.hud.setTouch(true); },
+    });
+    this.input.touch = this.touch;
+    if (isTouchDevice({ matchMedia: window.matchMedia?.bind(window), navigator, forced: params.touch })) this.hud.setTouch(true);
     this.stage.addEventListener('wheel', (e) => {
       e.preventDefault();
       // A mouse wheel sends one big step per notch, a trackpad a stream of small ones (a pinch
@@ -326,6 +341,7 @@ class Game {
         }
         this.view.render(alpha, dt);
         this.hud.update(dt, this.loop.paused && !this.map.open);
+        this.touchHud.update();
         this.interact.update();
         this.map.update();
         this.sfx.update(dt, this.view.camera.center);

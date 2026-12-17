@@ -24,4 +24,5 @@ export const params = {
   daily: q.get('daily') || null,                        // the daily derelict (meta/daily.js): its day, 'YYYY-MM-DD'
   boss: flag('boss'),         // quick play: a boss hulk - the queen's nest and her contract (gen/populate.js placeBrood)
   synthSfx: q.get('sfx') === 'synth',                   // procedural sound only (no recorded effects)
+  touch: q.has('touch') ? flag('touch') : null,         // touch controls on/off (core/touch.js); absent: detected
 };

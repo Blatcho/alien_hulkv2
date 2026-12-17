@@ -30,8 +30,8 @@ const LEAD_SLOTS = ['YOU', '#2', '#3', '#4'];
 const BARS_KEY = 'hullbreach.cardbars';
 // How to command the mission (sim/world.js control).
 const COMMAND = {
-  squad: { label: 'SQUAD', text: 'The four run themselves by your standing orders; you point and click.' },
-  lead: { label: 'LEAD', text: 'You walk one marine with a controller (or keys and mouse); up to three follow you.' },
+  squad: { label: 'SQUAD', text: 'The four run themselves by your standing orders; you point and click (or tap).' },
+  lead: { label: 'LEAD', text: 'You walk one marine with a controller, keys and mouse, or two thumbs on a touchscreen; up to three follow you.' },
 };
 // What a ship modifier asks of the squad.
 const HINTS = {
@@ -54,6 +54,8 @@ export class LaunchScreen {
   constructor(root, o) {
     this.o = o;
     this.root = root;
+    // On a touchscreen the player taps; the briefing says so.
+    this.say = (text) => root.closest?.('#hud')?.classList.contains('touch') ? text.replace(/\bclick(s|ed|ing)?\b/g, 'tap$1') : text;
     this.profile = o.profile ?? null;
     this.campaign = !!this.profile;
     this.offers = o.offers ?? null;
@@ -175,7 +177,7 @@ export class LaunchScreen {
       const t = chosen[i];
       return `<button class="ln ${t ? '' : 'empty'} ${i === 0 && this.lead ? 'you' : ''}" ${t && i > 0 ? `data-up="${t.id}" title="Move up the line"` : 'disabled'}><b>${label}</b><span>${t ? esc(t.name) : '—'}</span></button>`;
     }).join('');
-    return `<h2>LINE-UP <small>${this.lead ? 'you, then who follows in what order' : 'slot 1 walks point, 4 is the rear guard · click a slot or drag a card to move up'}</small></h2>
+    return `<h2>LINE-UP <small>${this.lead ? 'you, then who follows in what order' : this.say('slot 1 walks point, 4 is the rear guard · click a slot or drag a card to move up')}</small></h2>
       <div class="line">${chips}</div>${rolesHtml(chosen, this.lead)}`;
   }
 
@@ -202,7 +204,7 @@ export class LaunchScreen {
     const diff = Object.entries(DIFFICULTY).map(([k, knob]) => `<div class="knob"><span>${knob.label}</span><div class="seg">${
       Object.entries(knob.options).map(([v, label]) => `<button data-diff="${k}" data-v="${v}" class="${this.difficulty[k] === v ? 'on' : ''}">${esc(label)}</button>`).join('')}</div></div>`).join('');
     const ptext = manual ? '' : this.preset
-      ? `${esc(PRESETS[this.preset].text)}${sameOrders(PRESETS[this.preset].doctrine, this.doctrine) ? '' : ' · orders adjusted'}`
+      ? `${esc(this.say(PRESETS[this.preset].text))}${sameOrders(PRESETS[this.preset].doctrine, this.doctrine) ? '' : ' · orders adjusted'}`
       : 'Custom orders - the squad runs itself.';
     const presets = Object.entries(PRESETS).map(([k, p]) => `<button data-preset="${k}" class="${this.preset === k ? 'on' : ''}" title="${esc(p.text)}">${esc(p.label)}</button>`).join('');
     return `<h2>SETTINGS <small>remembered for next time</small></h2>${row}
@@ -234,7 +236,7 @@ export class LaunchScreen {
     const launch = `${this.campaign ? this.eventHtml() + this.offersHtml() : ''}
       <div class="cols">
         <div class="col">
-          <h2>TROOPERS <small>${this.lead ? 'click to add or remove · the first you pick is you, up to three more follow' : 'click to add or remove · the order you pick is the line'}</small>
+          <h2>TROOPERS <small>${this.say(this.lead ? 'click to add or remove · the first you pick is you, up to three more follow' : 'click to add or remove · the order you pick is the line')}</small>
             <button class="barsmode" title="Chips show what stands out; bars show all eight stats">${this.bars ? 'BARS' : 'CHIPS'}</button></h2>
           <div class="roster">${cards}</div>
           ${o.onReroll ? '<button class="reroll" title="A fresh set of troopers to choose from">⟳ RANDOMIZE TROOPERS</button>' : ''}
