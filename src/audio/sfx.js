@@ -3,10 +3,11 @@
 // has loaded, stands in for anything missing, and is all you hear with ?sfx=synth.
 // Everything is panned by world x relative to the camera and attenuated by distance.
 // The AudioContext is created on the first user gesture (browser autoplay rules).
-// The score (./music.js) rides the same master: it reads the world each frame and plays to it.
+// The score (./music.js) rides the same master: it reads the world each frame and plays to it -
+// and in the menus (menu()) it plays the theme of the ship on the table on its own clock.
 import { WEAPONS } from '../core/config.js';
 import { Samples } from './samples.js';
-import { MUSIC, Score, intensity, musicState, snapshot } from './music.js';
+import { MUSIC, Score, bossPhase, intensity, musicState, nestK, snapshot } from './music.js';
 
 // Shot samples for guns without recordings of their own (sfx.gunshot).
 export const SHOT_ALIAS = {
@@ -37,6 +38,8 @@ export class Sfx {
     this.synthOnly = synthOnly;
     this.musicOn = music;  // the score (?music=0, or the N key)
     this.score = null;     // ./music.js, from the first gesture
+    this.menuCls = null;   // in a menu: () => the hull class whose theme the score plays (menu())
+    this.menuTimer = null; // the menu's own clock for the score (no game loop runs there)
     this.fightAt = -Infinity; // ctx time of the last shot or strike: combat holds a while after it
     this.wakeAt = -Infinity;  // ctx time of the last waking or far-off scream: tension holds after it
     this.cx = 0;
@@ -68,7 +71,7 @@ export class Sfx {
     const d = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     this.ambient();
-    if (this.musicOn) this.score = new Score(this.ctx, this.master);
+    if (this.musicOn) { this.score = new Score(this.ctx, this.master); this.menuStart(); }
     if (this.synthOnly) return;
     this.samples = new Samples(this.ctx);
     this.samples.ready.then(() => this.ambience());
@@ -83,8 +86,37 @@ export class Sfx {
   toggleMusic() {
     this.musicOn = !this.musicOn;
     if (this.ctx && this.musicOn && !this.score) this.score = new Score(this.ctx, this.master);
-    if (!this.musicOn) this.score?.set('off', 0);
+    if (!this.musicOn) { this.score?.set('off', 0); this.menuStop(); } else this.menuStart();
     return this.musicOn;
+  }
+
+  /**
+   * A menu (the title, a briefing, the command deck): the score plays its menu state in the
+   * theme of the ship on the table - `cls` gives the hull class (null for the hauler's), read
+   * every tick so the briefing follows the player's pick. bind() ends it.
+   */
+  menu(cls = () => null) {
+    this.menuCls = cls;
+    this.world = null;
+    this.menuStart();
+  }
+
+  menuStart() {
+    if (this.menuTimer || !this.menuCls || !this.musicOn || typeof setInterval !== 'function') return;
+    this.menuTimer = setInterval(() => this.menuTick(), 120);
+  }
+
+  menuStop() {
+    if (this.menuTimer) clearInterval(this.menuTimer);
+    this.menuTimer = null;
+  }
+
+  /** One tick of the menu's clock: the theme, the state, the notes ahead. */
+  menuTick() {
+    if (!this.ctx || !this.score || !this.musicOn || this.world || !this.menuCls) return;
+    const now = this.ctx.currentTime;
+    this.score.set('menu', 0.2, now, { cls: this.menuCls() ?? null });
+    this.score.scheduleUntil(now + MUSIC.LOOK);
   }
 
   // ------------------------------------------------------------------ building blocks
@@ -504,6 +536,8 @@ export class Sfx {
 
   bind(world) {
     this.world = world;
+    this.menuCls = null;
+    this.menuStop();
     const on = (type, fn) => world.on(type, (e) => { if (this.ctx && !this.muted) fn(e); });
     on('shot', ({ marine, weapon }) => this.gunshot(marine.x, weapon, marine));
     on('hit', ({ entity }) => {
@@ -523,8 +557,8 @@ export class Sfx {
     on('strike', ({ alien }) => this.claw(alien.x));
     on('buildup', () => this.distant('alien_growl', 2.2));
     on('wave', () => this.distant('alien_screech'));
-    on('explosion', ({ x }) => this.boom(x));
-    on('dust-flash', ({ x0, x1 }) => this.boom((x0 + x1) / 2)); // (the hold's air going up: one long boom under the charges)
+    on('explosion', ({ x }) => { this.boom(x); this.duck(0.3, 0.8); });
+    on('dust-flash', ({ x0, x1 }) => { this.boom((x0 + x1) / 2); this.duck(0.45, 1.5); }); // (the hold's air going up: one long boom under the charges)
     on('prop-destroyed', ({ entity }) => { if (!entity.explosive) this.clang(entity.x); });
     on('door-work', ({ portal }) => this.play('ambience_beep', portal.x, 2.5, { gap: 0.5 })); // the door panel
     on('door', ({ portal, open }) => this.door(portal.x, open));
@@ -585,11 +619,11 @@ export class Sfx {
     on('horde-warning', () => { this.distant('alarm', 1.2); this.trackerPing([{ d: 2 }, { d: 3 }, { d: 4 }]); });
     on('horde', () => { this.distant('alien_screech', 1.6); this.distant('alien_growl', 1.4); });
     on('barricade-down', ({ prop }) => { this.clang(prop.x); this.play('armor_hit', prop.x, 1.2); });
-    on('breach', ({ breach, wall }) => { this.boom(breach.x); if (wall) this.clang(breach.x, 1.2); });
+    on('breach', ({ breach, wall }) => { this.boom(breach.x); if (wall) this.clang(breach.x, 1.2); this.duck(0.3, 0.8); });
     on('wall-hit', ({ x }) => this.clang(x, 0.5, true)); // the wall rings under the blast
     on('lamp-out', ({ x }) => { this.play('spark', x, 1.1, { rate: 1.3, gap: 0.05 }); this.clang(x, 0.3); }); // glass and a dead fixture
     on('floor-hit', ({ x }) => this.clang(x, 0.4, true)); // the deck plating rings under the blast
-    on('floor-hole', ({ x }) => { this.boom(x); this.clang(x, 1.4); }); // the deck gives way
+    on('floor-hole', ({ x }) => { this.boom(x); this.clang(x, 1.4); this.duck(0.3, 0.8); }); // the deck gives way
     on('landed', ({ x }) => this.clang(x, 0.35, true)); // a hard landing on the deck below
     on('fuse-blown', ({ x }) => this.play('spark', x, 1.4, { rate: 0.6, gap: 0.15 }));
     on('welded', ({ portal }) => { this.play('spark', portal.x, 1.3); this.clang(portal.x, 0.7); });
@@ -615,6 +649,25 @@ export class Sfx {
     for (const ev of ['shot', 'strike', 'kill', 'alien-leap', 'alien-drop', 'spit', 'melee-hit', 'sentry-shot', 'ambush', 'husk-burst', 'birth', 'downed', 'dragged', 'praetorian-charge', 'praetorian-hit', 'plate-cracked']) on(ev, fight);
     on('hit', ({ entity }) => { if (entity.kind !== 'prop') fight(); });
     for (const ev of ['alien-wake', 'buildup', 'scream', 'wave', 'horde-warning', 'vent-emerge', 'praetorian-roar']) on(ev, () => { this.wakeAt = this.ctx.currentTime; });
+    // The score's stingers (music.js CUES) on the big moments.
+    const cue = (kind) => this.score?.cue(kind, this.ctx.currentTime);
+    on('ship-clear', () => cue('clear'));
+    on('downed', () => cue('down'));
+    on('marine-died', () => cue('died'));
+    on('wave', () => cue('wave'));
+    on('relic', () => cue('find'));
+    on('loot', ({ loot }) => { if (loot?.type === 'treasure' || loot?.type === 'weapon') cue('find'); });
+    on('uplink-done', () => cue('uplink'));
+    on('survivor-rescued', () => cue('rescue'));
+    on('morale', ({ level, worse }) => { if (worse && level === 'breaking') cue('breaking'); else if (!worse && level === 'holding') cue('rally'); });
+    on('second-wind', () => cue('revive'));
+    on('revived', () => cue('revive'));
+    on('reactor-blown', () => cue('reactor'));
+  }
+
+  /** The score dips under a blast (music.js Score.duck); the effects stay where they are. */
+  duck(depth, dur) {
+    if (this.score && this.musicOn) this.score.duck(depth, dur, this.ctx.currentTime);
   }
 
   update(dt, camCenter) {
@@ -626,7 +679,7 @@ export class Sfx {
       const now = this.ctx.currentTime;
       if (this.world?.aliens) {
         const s = snapshot(this.world, { fightAt: this.fightAt, wakeAt: this.wakeAt, now });
-        this.score.set(musicState(s), intensity(s), now, { horde: s.horde });
+        this.score.set(musicState(s), intensity(s), now, { horde: s.horde, phase: bossPhase(s), nest: nestK(s), cls: s.cls });
       }
       this.score.scheduleUntil(now + MUSIC.LOOK);
     }

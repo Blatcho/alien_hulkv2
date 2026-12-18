@@ -3,7 +3,7 @@
 import '@fontsource/share-tech-mono';
 import { WEAPONS } from './core/config.js';
 import { MIX, Sfx } from './audio/sfx.js';
-import { Score } from './audio/music.js';
+import { CUES, Score, THEMES } from './audio/music.js';
 
 const sfx = new Sfx();
 window.__Score = Score; // tools/dev/score-render.mjs renders the states offline
@@ -41,6 +41,8 @@ const steps = () => { for (let i = 0; i < 8; i++) setTimeout(() => sfx.footstep(
 let siren = false;
 /** The score's state, by hand (the board's world has no hostiles, so nothing moves it on). */
 const score = (state, k = 0.6, opts) => sfx.score?.set(state, k, sfx.ctx.currentTime, opts);
+/** The state the score is in, or calm if it is off (the breath needs one to play in). */
+const current = () => (sfx.score?.state === 'off' ? 'calm' : sfx.score?.state);
 
 const EVENTS = {
   SHIP: [
@@ -89,16 +91,27 @@ const EVENTS = {
     ['Won', () => emit('won')],
   ],
   SCORE: [
+    ['Menu', () => score('menu', 0.2)],
     ['Calm', () => score('calm', 0.2)],
     ['Tense', () => score('tense', 0.5)],
     ['Combat', () => score('combat', 0.6)],
     ['Combat, all in', () => score('combat', 1)],
+    ['Aftermath', () => score('aftermath', 0.3)],
     ['Boss', () => score('boss', 0.8)],
+    ['Boss, second phase', () => score('boss', 0.9, { phase: 1 })],
+    ['Boss, last phase', () => score('boss', 1, { phase: 2 })],
     ['Horde riser', () => score(sfx.score?.state === 'off' ? 'tense' : sfx.score?.state, sfx.score?.k ?? 0.6, { horde: true })],
+    ['Nest: on top of it', () => score(current(), sfx.score?.k ?? 0.2, { nest: 1 })],
+    ['Nest: a room off', () => score(current(), sfx.score?.k ?? 0.2, { nest: 0.4 })],
+    ['Nest: none', () => score(current(), sfx.score?.k ?? 0.2, { nest: 0 })],
     ['Won', () => score('won', 0.5)],
     ['Lost', () => score('lost', 0.5)],
     ['Score off', () => score('off', 0)],
   ],
+  // The hull themes (music.js THEMES): the key, the pulse, the motif's voice, the drums - the voices glide over.
+  THEMES: Object.keys(THEMES).map((k) => [THEMES[k].label, () => { if (sfx.score?.state === 'off') score('calm', 0.2); sfx.score?.theme(k, sfx.ctx.currentTime); }]),
+  // The stingers (music.js CUES), over whatever is playing (calm, if nothing is).
+  CUES: Object.keys(CUES).map((k) => [k, () => { if (sfx.score?.state === 'off') score('calm', 0.2); sfx.score?.cue(k, sfx.ctx.currentTime); }]),
 };
 $('#events').innerHTML = Object.entries(EVENTS).map(([group, list], g) => `<h2${g ? '' : ' style="margin-top:0"'}>${group}</h2><div class="events">${
   list.map(([label], i) => `<button data-ev="${group}:${i}">${esc(label)}</button>`).join('')}</div>`).join('');

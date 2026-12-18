@@ -100,7 +100,10 @@ class Game {
     } else if (params.skipIntro || params.autoplay) this.startQuick(seed);
     else if (params.brief) this.showQuickBriefing(params.brief.toUpperCase());
     else if (params.command && this.profile) this.showCommand();
-    else this.hud.showStart(seed, { hasCampaign: !!this.profile, daily: this.dailyInfo(), record: this.record });
+    else {
+      this.hud.showStart(seed, { hasCampaign: !!this.profile, daily: this.dailyInfo(), record: this.record });
+      this.sfx.menu(() => parseSeed(this.hud.startEl?.querySelector('#seed')?.value ?? '').cls); // the score plays the theme of the seed in the box
+    }
     window.__game = {
       ready: !!this.world || true,
       record: () => this.record,
@@ -128,6 +131,7 @@ class Game {
     this.hud.root.classList.add('menu');
     const { cls: hull, seed } = parseSeed(code);
     const cls = classFor(seed, hull);
+    this.sfx.menu(() => cls); // the score plays the ship's theme under the briefing
     const job = this.quickJob ?? params.job ?? null; // the contract the player picked, else the seed's roll (gen/contracts.js)
     // The ship's candidates - or a fresh set each time the player rerolls (carried as &pool=).
     let roll = 0;
@@ -176,6 +180,7 @@ class Game {
     this.hud.root.classList.add('menu');
     const { day, label, seed } = this.dailyInfo();
     const cls = classFor(seed);
+    this.sfx.menu(() => cls);
     const pool = dailySquad(seed).map((t) => ({ ...t, rank: rankFor(levelFor(t.xp)) }));
     let last = null;
     try { last = JSON.parse(localStorage.getItem('hullbreach.quick') ?? 'null'); } catch { /* none */ }
@@ -251,6 +256,7 @@ class Game {
     this.hud.root.classList.add('menu');
     const p = this.profile;
     this.launch?.dispose();
+    this.sfx.menu(() => this.launch?.ship?.cls ?? null); // the score follows the derelict picked
     // The sector (meta/sector.js): the derelicts in reach of where the Kestrel sits.
     const offers = reachable(p.sector).map((n) => nodeOffer(p.sector, n.id, p.threat));
     this.launch = new LaunchScreen(this.hud.root, {
@@ -380,6 +386,9 @@ class Game {
   command(action, arg) {
     const w = this.world;
     this.sfx.unlock();
+    // The sound keys work anywhere, the menus included (the score plays there too).
+    if (action === 'mute') { this.sfx.toggleMute(); return; }
+    if (action === 'music') { this.hud.toast(this.sfx.toggleMusic() ? 'SCORE ON' : 'SCORE OFF', 1.2); return; }
     if (!w || w.status !== 'playing') return;
     switch (action) {
       case 'option1': case 'option2': case 'option3': {
@@ -416,8 +425,6 @@ class Game {
       case 'zoomIn': this.view.camera.zoom(-ZOOM_STEP); break;
       case 'zoomOut': this.view.camera.zoom(ZOOM_STEP); break;
       case 'retro': this.view.setRetro(!this.view.renderer.retro); savePixelMode(this.view.renderer.retro); break;
-      case 'mute': this.sfx.toggleMute(); break;
-      case 'music': this.hud.toast(this.sfx.toggleMusic() ? 'SCORE ON' : 'SCORE OFF', 1.2); break;
       case 'debug': if (this.debugEl) this.debugEl.hidden = !this.debugEl.hidden; break;
       default:
         // Order hotkeys: the next option of that standing order.
