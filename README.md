@@ -51,7 +51,7 @@ Useful URL parameters:
 | `&god=1` | Makes the squad invulnerable. |
 | `&boss=1` | Quick play boards a boss hulk: the queen in her nest, and her contract. `&boss=praetorian` boards a guard ship: the praetorian in its hall, and its contract. |
 | `&sfx=synth` | Procedural sound only (no recorded effects). |
-| `&music=0` | No score (the adaptive music, see [The score](#the-score)); `N` toggles it in play. |
+| `&music=0` | No score (the adaptive music, see [The score](#the-score)); `N` toggles it anywhere, the menus included. |
 
 ## Controls
 
@@ -421,21 +421,39 @@ All 33 sounds come to 2.6 MB of MP3 (about 3 variations each, never the same one
 
 ### The score
 
-The music is synthesised in WebAudio (`src/audio/music.js`, no recordings) and plays to the ship. Each frame the sound reads it - the nearest awake hostile, how many are within reach, whether a boss (the queen, the praetorian) is up, the seconds since the last shot or strike, a horde or the uplink under way, the squad's wounds, the director's heat - and the score picks a state and how hard to play it:
+The music is synthesised in WebAudio (`src/audio/music.js`, no recordings) and plays to the ship. Each frame the sound reads it - the nearest awake hostile, how many are within reach, whether a boss (the queen, the praetorian) is up and how much of it is left, the nearest sleeper, the seconds since the last shot or strike, a horde or the uplink under way, the squad's wounds, the director's heat, the hull class - and the score picks a state and how hard to play it:
 
 | State | When | What plays |
 |---|---|---|
+| **Menu** | the title, a briefing, the command deck | the pad and the motif, quietly, in the theme of the ship on the table (the seed in the title's box, the briefing's hull, the derelict picked on the sector map) |
 | **Calm** | the squad is alone | a dark pad in D minor (i · VI · iv · i) and, every other bar, a lone motif into a long delay |
+| **Aftermath** | the fight is over - 12 s after the last shot with nothing awake | the drums drop out at once, the heart slows, a phrase settles down the chord (sus4 · i · VI · iv), then calm |
 | **Tense** | something is awake within 32 m, a waking or a far-off scream in the last 12 s, the ship listening (heat), a horde warning or the uplink hold | a heartbeat, a grinding minor second, the pad on the flat second; a horde's warning adds a riser |
 | **Combat** | a hostile within 16 m, or a shot, strike or kill in the last 7 s | drums at 132, a bass ostinato, brass stabs on the chord (i · i · VI · bII) |
-| **Boss** | the queen or the praetorian is up and near | the same at 144 in half time: war drums, a choir an octave up, the Phrygian flat second, a fill every fourth bar |
+| **Boss** | the queen or the praetorian is up and near | the same at 144 in half time: war drums, a choir an octave up, the Phrygian flat second, a fill every fourth bar - and a tom roll into a brass hit as it starts. Three phases as the boss weakens (half its health, a quarter): the tempo presses on, the choir rises, the fill comes every other bar, then every beat is stabbed |
 | **Won** | the run is won | the drums stop, the chords lift (VI · iv · I, the major at last) and hold quietly under the debrief |
 | **Lost** | the squad is lost | the whole sound sinks through a closing filter, the heart slows on a bare fifth and fades |
 
-The layers (pad, pulse, drums, bass, stab, motif, cluster, choir) run all the time; a state sets each one's level, the ramps make the transition, and the patterns and the tempo change on the next beat, so the music never cuts. Intensity (the numbers on the squad, how close, how hurt) opens the pad's filter and brings the drums, bass and stabs up. The patterns are a pure function of the bar number - the sim's rng never hears the music, so the determinism goldens hold - and the score schedules its notes half a second ahead of the clock, so a dropped frame never reaches the groove.
+The layers (pad, pulse, drums, bass, stab, motif, cluster, choir, breath, cue) run all the time; a state sets each one's level, the ramps make the transition, and the patterns and the tempo change on the next beat, so the music never cuts. Intensity (the numbers on the squad, how close, how hurt) opens the pad's filter and brings the drums, bass and stabs up. The patterns are a pure function of the bar number - the sim's rng never hears the music, so the determinism goldens hold - and the score schedules its notes half a second ahead of the clock, so a dropped frame never reaches the groove.
 
-- **N** turns the score off and on (the effects stay); `?music=0` starts without it.
-- `node tools/dev/score-render.mjs` renders each state offline to WAV in `tools/out/score/` (`--tour` walks calm → tense → combat → boss → won in one file, `--lost` ends a fight the other way) and prints each file's peak and RMS, to balance the states against each other (`MUSIC.LEVEL`, `LEVELS`).
+**Every hull has a theme** (`THEMES`): the hauler's D minor is the score as written, and the others transpose and recolour it - its key, the tense pulse, the voice of the lone motif, the hi-hat's colour, the motif's delay, the pad's width, a tempo offset, a swing, the grinding interval, and the notes the motif draws from. So a liner and a barge never sound alike, and the briefing plays the theme of the ship you are about to board.
+
+| Hull | Key | Pulse | Motif | Colour |
+|---|---|---|---|---|
+| Freighter | D minor | a heartbeat | a sine into a long delay | the score as written |
+| Corvette | E minor, +6 bpm | a heartbeat | a horn | martial: snares on every beat and a drag into it |
+| Liner | C♯ minor, −4 bpm, swung | a heartbeat | a flute, breath on the attack | Dorian: the iv lifts to IV; the pad wide, the delay long |
+| Research vessel | F♯ minor | a clock's tick and tock | glass: a sine with a bright partial | cold: a major second grinds instead of a minor, whole-tone notes, the longest delay |
+| Station | G minor, +2 bpm | a mechanical thud and a pipe's ring | a bell | mean: the cluster is a tritone, the hats dull and metallic |
+| Ore barge | B minor, −6 bpm | the hammer | a sine | heavy: toms under the kicks, the widest pad |
+
+**The breath.** Sleepers breathe in the walls: the breath layer (noise breathing slowly, a rumble under it) rises as the squad nears dormant hostiles - from 14 m out, loudest on top of a nest - when the ship is calm, tense or in an aftermath. In a fight nobody would hear it. Listen before you open the door.
+
+**The cues** (`CUES`) are one-shot stingers on the big moments, quantised to the grid so they land in the groove: the ship clear (the major chord swells, the motif climbs it), a marine down (a falling tone, the score ducks), a marine killed (a toll, the pad closes for a breath), the horde arriving (the drop), salvage, a relic or a weapon found (a glimmer up the chord), the nav-lock secured (the fifth to the octave), a survivor aboard (a warm swell), morale breaking (the cluster surges) and the squad rallying (a bright turn), a marine up again (two rising notes), the reactor going (the biggest hit). Blasts, breaches, a deck giving way and the dust flash duck the score under the effects for a moment.
+
+- **N** turns the score off and on (the effects stay), in play and in the menus; `?music=0` starts without it.
+- `node tools/dev/score-render.mjs` renders each state offline to WAV in `tools/out/score/` (`--tour` walks calm → tense → combat → boss and its last phase → aftermath → won in one file, `--lost` ends a fight the other way, `--themes` renders every hull's theme, `--cues` every stinger over a calm bed, `--theme barge` any of them in that hull's theme) and prints each file's peak and RMS, to balance the states against each other (`MUSIC.LEVEL`, `LEVELS`).
+- The sound board (`/sfx.html`) has the states, the themes and the cues as buttons.
 
 ## Art pipeline
 
