@@ -59,6 +59,13 @@ export const LINES = {
   scream_cut: ['Shut it up!', 'Cut it off - good!', 'Not today.'],
   birth: ['It\'s birthing them! Kill the big one!', 'Brood mother - she\'s making more!', 'They\'re coming out of her!'],
   brood_dead: ['The mother\'s down!', 'Big one\'s dead. Nest is finished.', 'Got her!'],
+  // The praetorian (config PRAETORIAN): seen, its roar, a plate off, the last plate off, stunned, dead.
+  guard_seen: ['What the hell is THAT.', 'Armoured one. Get round it - the back\'s soft.', 'Praetorian. Nobody stands in front of it.'],
+  guard_roar: ['It\'s coming - MOVE!', 'Charging! Off the line!', 'Out of the hall, go!'],
+  guard_plate: ['Plate\'s off! Keep on it!', 'Armour\'s cracking. Pour it on.', 'There - a plate\'s gone!'],
+  guard_open: ['It\'s open! Everything you\'ve got!', 'Armour\'s gone - hit it!', 'No plates left. Put it down!'],
+  guard_stun: ['It\'s down - NOW!', 'It\'s dazed. Fire, fire, fire!', 'Hit it while it\'s stunned!'],
+  guard_dead: ['The guard\'s dead.', 'Big one\'s finished. Move out.', 'That\'s the praetorian. Let\'s go.'],
   shy: ['It won\'t come into the light.', 'Keep your torches on it!', 'The light\'s holding it back.'],
   grenade: ['Frag out!', 'Grenade - get down!', 'Fire in the hole!'],
   flare: ['Flare!', 'Lighting it up.', 'Popping a flare - eyes open.'],
@@ -90,7 +97,7 @@ const COOLDOWN = {
   reload: 1.5, contact: 6, winded: 6, no_energy: 3, medic: 2, reviving: 3, going_back: 4, eat: 8, order_ack: 3, ceiling: 10, entry: 25, sleeper: 20, motion: 12, rear: 30, door_stack: 20, ladder_cover: 12, ladder_top: 12, quiet: 60, nest: 30, clear: 4, clear_ack: 4,
   nudge: 2, nudge_barrel: 2, in_position: 6, panic: 4, steady: 8, bound: 20, six: 25, check_vent: 20, check_body: 20, behind: 15, above: 15, below: 15, noise: 12,
   flank: 12, stalker: 10, flee: 8, dragged: 3, dropped: 4, screamer: 8, screamed: 10, scream_cut: 6, birth: 30, shy: 20,
-  took_point: 2, hold_ack: 0.5, follow_ack: 0.5, husk: 5, husk_spotted: 10, spores: 6,
+  took_point: 2, hold_ack: 0.5, follow_ack: 0.5, husk: 5, husk_spotted: 10, spores: 6, guard_seen: 60, guard_roar: 3, guard_plate: 4, guard_open: 8, guard_stun: 3, guard_dead: 5,
   grenade: 1, flare: 2, defend: 2, break_freeze: 2, break_flee: 2, break_berserk: 2, break_over: 3, break_wait: 6, horde_warn: 5, horde_on: 5, horde_over: 5, covering: 6, topup: 15, shove: 4, melee: 6, dressing: 3, spotted: 10, shaken: 30, rallied: 30, steady_squad: 45,
 };
 

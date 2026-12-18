@@ -5,7 +5,7 @@
 //   calm    - a dark pad and, now and then, a lone motif: the squad is alone
 //   tense   - a heartbeat and a grinding minor second: something is awake, or the ship is listening
 //   combat  - drums, a bass ostinato and brass stabs: hostiles within reach, or rounds going out
-//   boss    - the same at a run, with war drums and a choir: the queen is up
+//   boss    - the same at a run, with war drums and a choir: the queen or her guard is up
 //   won     - the drums stop, the chords lift to the major and hold
 //   lost    - the sound sinks, the heart slows and stops
 // The layers (pad, pulse, drums, bass, stab, motif, cluster, choir) are always there; a state
@@ -149,7 +149,7 @@ export function motifPhrase(state, bar) {
 
 /**
  * What the score needs to know, from the world: the nearest awake hostile, how many are near,
- * whether the queen is up, time since the last fight and the last waking (ctx seconds), a horde
+ * whether a boss (the queen, the praetorian) is up, time since the last fight and the last waking (ctx seconds), a horde
  * or the uplink under way, the squad's health and the director's heat.
  */
 export function snapshot(world, { fightAt = -Infinity, wakeAt = -Infinity, now = 0 } = {}) {
@@ -159,7 +159,7 @@ export function snapshot(world, { fightAt = -Infinity, wakeAt = -Infinity, now =
   for (const a of world.aliens) {
     if (!a.alive || a.state === 'dormant') continue;
     const d = Math.hypot(a.x - lead.x, (a.y - lead.y) * 2); // a deck apart counts double
-    if (a.royal) s.boss = true;
+    if (a.royal || a.guard) s.boss = true; // the queen, or her guard
     if (d < s.near) s.near = d;
     if (d < MUSIC.NEAR) s.awake++;
   }

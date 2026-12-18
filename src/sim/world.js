@@ -4,7 +4,7 @@
 //
 // Step order: squad movement -> aliens -> critters -> hitboxes + physics -> visibility ->
 //             combat -> director -> win/lose.
-import { ABILITY, BROOD, COVER, DEFEND, DOWN, ENERGY, FLOORS, HOSTILES, HUSK, KIT, PACE, PACK, ROE, SCREAM, SENTRY, SPIT, SQUAD, STANCE, SUPPRESS, DOORS, WALLS } from '../core/config.js';
+import { ABILITY, BROOD, COVER, DEFEND, DOWN, ENERGY, FLOORS, HOSTILES, HUSK, KIT, PACE, PACK, PRAETORIAN, ROE, SCREAM, SENTRY, SPIT, SQUAD, STANCE, SUPPRESS, DOORS, WALLS } from '../core/config.js';
 import { EventBus } from '../core/events.js';
 import { Rng } from '../core/rng.js';
 import { walkLimits } from '../gen/layout.js';
@@ -188,6 +188,12 @@ export class World {
     this.on('scream-cut', () => this.barks.say(lead(), 'scream_cut', 0.8));
     this.on('birth', ({ alien }) => { if (alien.visible) this.barks.say(lead(), 'birth'); });
     this.on('brood-dead', () => this.barks.say(lead(), 'brood_dead'));
+    // The praetorian (config PRAETORIAN, sim/alien.js): seen, roaring, cracked, stunned, dead.
+    this.on('alien-wake', ({ alien }) => { if (alien.guard) this.barks.later(0.6, lead(), 'guard_seen'); });
+    this.on('praetorian-roar', () => this.barks.say(lead(), 'guard_roar'));
+    this.on('plate-cracked', ({ left }) => this.barks.say(lead(), left ? 'guard_plate' : 'guard_open'));
+    this.on('praetorian-stunned', () => this.barks.say(lead(), 'guard_stun'));
+    this.on('guard-dead', () => this.barks.say(lead(), 'guard_dead'));
     // The campaign's relics (meta/relics.js) and what this run finds; what happens to each man,
     // for the quirks he may pick up (meta/quirks.js).
     this.relics = new Set();
@@ -590,6 +596,7 @@ export class World {
       if (e.hp <= 0) { if (e.kind === 'lamp') this.hazards.breakLamp(e, source); else this.hazards.destroy(e); }
       return;
     }
+    if (e.kind === 'alien' && e.guard && e.plates > 0) { const r = this.plateDamage(e, dmg, source, hit); dmg = r.dmg; if (r.plated) hit = { ...hit, plated: true }; }
     e.hp -= dmg;
     e.hitT = 0.25;
     // Luck: a blow that should have killed him leaves him on his feet (once or so a mission).
@@ -610,7 +617,7 @@ export class World {
       // A breacher blast knocks a crawler off the ceiling or the bulkhead.
       else if (e.surface !== 'floor' && e.state === 'hunt' && (hit?.stagger ?? 0) >= 0.3 && e.hp > 0) startDrop(this, e);
       // Rounds coming in pin it down (a heavy's twice as hard).
-      if (source?.kind === 'marine' && !e.husk) e.suppressT = Math.min(SUPPRESS.MAX, e.suppressT + SUPPRESS.HIT * (source.weapon?.heavy || source.weaponKey === 'heavy' ? 2 : 1)); // (a husk doesn't care)
+      if (source?.kind === 'marine' && !e.husk && !e.guard) e.suppressT = Math.min(SUPPRESS.MAX, e.suppressT + SUPPRESS.HIT * (source.weapon?.heavy || source.weaponKey === 'heavy' ? 2 : 1)); // (a husk doesn't care)
       // Shot hard enough while it drags a man off: it lets go of him.
       if (e.drag && (e.drag.hurt += dmg) >= PACK.DRAG.DROP) letGo(this, e);
       // A heavy hit - or enough lead - cuts a scream off.
@@ -630,6 +637,37 @@ export class World {
       if (e.kind === 'marine' && !e.down) this.downMarine(e);
       else this.kill(e, source);
     }
+  }
+
+  /**
+   * The praetorian's armour (config PRAETORIAN): a hit on its front while a plate still holds does
+   * FRONT of its damage, the plates soaking the rest - ABSORB of it cracks one off. A blast, a
+   * burn, a round from behind (travelling the way it faces) or a hit while it's stunned against
+   * the bulkhead gets through whole. Returns the damage to take and whether the plates took it.
+   */
+  plateDamage(e, dmg, source, hit) {
+    if (e.state === 'stun' || hit?.explosion || hit?.fire || hit?.acid) return { dmg, plated: false };
+    if (hit?.dx != null && hit.dx !== 0 && Math.sign(hit.dx) === e.facing) return { dmg, plated: false }; // from behind
+    const soak = dmg * (1 - PRAETORIAN.FRONT);
+    e.plateHurt += soak;
+    while (e.plateHurt >= PRAETORIAN.ABSORB && e.plates > 0) {
+      e.plateHurt -= PRAETORIAN.ABSORB;
+      e.plates--;
+      this.noise(e.x, e.y + 1, 8);
+      this.emit('plate-cracked', { alien: e, left: e.plates, source, x: hit?.x ?? e.x, y: hit?.y ?? e.y + 1.4, dx: hit?.dx ?? -e.facing });
+    }
+    if (e.plates <= 0) e.plateHurt = 0;
+    return { dmg: dmg * PRAETORIAN.FRONT, plated: true };
+  }
+
+  /** The praetorian's charge runs a man down (config PRAETORIAN.HIT): armour counts, cover doesn't. */
+  praetorianHit(a, m) {
+    if (m.kind === 'survivor') { this.damage(m, this.rng.int(PRAETORIAN.HIT[0], PRAETORIAN.HIT[1]), a, { x: m.x, y: m.y + 1.0, dx: a.facing, dy: 0.3 }); return; }
+    this.attackedAt = this.time;
+    const dmg = this.rng.int(PRAETORIAN.HIT[0], PRAETORIAN.HIT[1]) * (this.level.mods?.alienDmg ?? 1) * (m.mods?.armor ?? 1);
+    this.emit('praetorian-hit', { alien: a, marine: m, dmg });
+    if (this.params.god) return;
+    this.damage(m, dmg, a, { x: m.x, y: m.y + 1.0, dx: a.facing, dy: 0.3 });
   }
 
   /**
@@ -688,6 +726,12 @@ export class World {
         if (e.royal) { applyRelic(this, 'queens_tooth'); this.relicsFound.push('queens_tooth'); this.emit('relic', { key: 'queens_tooth', prop: null, marine: source }); }
         this.flags.brood = true;
       }
+      if (e.guard) {
+        // The queen's guard (config PRAETORIAN): the bounty, and its crest (meta/relics.js).
+        this.credits += PRAETORIAN.BONUS;
+        this.emit('guard-dead', { alien: e, bonus: PRAETORIAN.BONUS });
+        if (applyRelic(this, 'praetorian_crest')) { this.relicsFound.push('praetorian_crest'); this.emit('relic', { key: 'praetorian_crest', prop: null, marine: source }); }
+      }
       this.stats.kills++;
       this.addEnergy(ENERGY.PER_KILL); // every kill puts some fight back in them
       if (source) { source.kills++; source.lastKillT = this.time; }
@@ -742,7 +786,7 @@ export class World {
     if (m.kind === 'survivor') { this.damage(m, this.rng.int(a.damage[0], a.damage[1]), a, { x: m.x, y: m.y + 1.2, dx: a.facing, dy: 0 }); return; }
     this.attackedAt = this.time;
     // (Power fists block some of it: config WEAPONS.fists ARMOR.)
-    const dmg = this.rng.int(a.damage[0], a.damage[1]) * (this.squad.cover ? 0.75 : 1) * (m.mods?.armor ?? 1) * (m.weapon?.armor ?? 1);
+    const dmg = this.rng.int(a.damage[0], a.damage[1]) * (this.squad.cover ? 0.75 : 1) * (m.mods?.armor ?? 1) * (m.weapon?.armor ?? 1) * (this.relics?.has('praetorian_crest') ? RELICS.praetorian_crest.claws : 1);
     this.emit('strike', { alien: a, marine: m });
     if (this.params.god) return;
     this.damage(m, dmg, a, { x: m.x, y: m.y + 1.3, dx: a.facing, dy: 0 });

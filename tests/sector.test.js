@@ -10,7 +10,7 @@ import { sectorSvg } from '../src/ui/sector.js';
 import { Rng } from '../src/core/rng.js';
 
 describe('the sector', () => {
-  it('is the same from its seed: columns of derelicts, every one reachable, one boss hulk at the end', () => {
+  it('is the same from its seed: columns of derelicts, every one reachable, one boss hulk at the end, one guard ship midway', () => {
     const s = makeSector('kestrel');
     expect(JSON.stringify(makeSector('kestrel'))).toBe(JSON.stringify(s));
     expect(s.nodes.length).toBe(SECTOR.COLS.reduce((a, b) => a + b, 0));
@@ -22,11 +22,19 @@ describe('the sector', () => {
     expect(bosses[0].contract.kind).toBe('queen');
     expect(bosses[0].mods.boss).toBe(true);
     expect(bosses[0].modifiers).toEqual(['hive']);
+    // One guard ship in the middle column: the queen's praetorian aboard, on its own contract.
+    const guards = s.nodes.filter((n) => n.guard);
+    expect(guards.length).toBe(1);
+    expect(guards[0].col).toBe(Math.floor(s.cols / 2));
+    expect(guards[0].contract.kind).toBe('praetorian');
+    expect(guards[0].mods.boss).toBe('praetorian');
+    expect(guards[0].boss).toBe(false);
     // Every node past the first column has a way in; every node before the last a way out.
     for (const n of s.nodes) {
       if (n.col > 0) expect(s.edges.some(([, b]) => b === n.id)).toBe(true);
       if (n.col < s.cols - 1) expect(s.edges.some(([a]) => a === n.id)).toBe(true);
       expect(n.contract.kind).not.toBe(n.boss ? 'x' : 'queen');
+      if (!n.guard) expect(n.contract.kind).not.toBe('praetorian');
       expect(n.bonuses.length).toBe(2);
       expect(n.seed).toContain('-');
       expect(n.story.key).toBeTruthy();
@@ -94,6 +102,8 @@ describe('the sector', () => {
     expect(svg).toContain('node visited');
     expect(svg).toContain('selected');
     expect(svg).toContain('Brood ship');
+    expect(svg).toContain('node guard');
+    expect(svg).toContain('Guard ship');
   });
 
   it('an offer carries its seed, class, story and twists; a boss offer is a hive ship with the queen', () => {
@@ -107,6 +117,10 @@ describe('the sector', () => {
     expect(b.mods.boss).toBe(true);
     expect(b.modifiers).toEqual(['hive']);
     expect(b.reward).toBeGreaterThan(o.reward - 1);
+    const g = makeOffer(rng, 'freighter', 'AB126', { boss: 'praetorian', twists: 1 });
+    expect(g.mods.boss).toBe('praetorian');
+    expect(g.modifiers).not.toContain('hive');
+    expect(g.mods.nests).toBeUndefined();
     const p = newProfile('kestrel');
     expect(shipOffers(p).length).toBe(3);
   });

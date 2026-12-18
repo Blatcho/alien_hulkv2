@@ -28,8 +28,8 @@ export function generateLevel(seed, opts = {}) {
     const L = buildLayout(new Rng(bare, `layout-${attempt}`), { ...size, cls, hallRng: new Rng(bare, `hall-${attempt}`) });
     if (!L) continue;
     found++;
-    // (A boss hulk wants a hall two decks tall for the queen's nest.)
-    const score = layoutScore(L) + (mods.boss && L.rooms.some((r) => r.tall) ? 50 : 0);
+    // (A boss hulk wants a hall two decks tall for the queen's nest; a guard ship the longest hall it can get for the praetorian's charge.)
+    const score = layoutScore(L) + (mods.boss === 'praetorian' ? Math.max(...L.rooms.map((r) => (r.exterior ? 0 : r.x1 - r.x0))) * 1.5 : mods.boss && L.rooms.some((r) => r.tall) ? 50 : 0);
     if (!best || score > best.score) best = { L, score, attempt };
   }
   if (!best) throw new Error(`no valid layout for seed ${seed}`);
@@ -37,7 +37,7 @@ export function generateLevel(seed, opts = {}) {
   const level = { seed: seedCode(cls, bare), bare, attempt: best.attempt, threat: opts.threat ?? 0, mods, heading: 1, mirror: false, story: storyFor(bare, cls), ...best.L };
   // The job aboard (gen/contracts.js): named by the offer (a sector node) or quick play's roll;
   // the nav-lock when nobody names one (tools, tests, old links).
-  level.contract = contractFor(bare, { want: mods.contract ?? opts.contract ?? 'uplink', boss: !!mods.boss, threat: level.threat });
+  level.contract = contractFor(bare, { want: mods.contract ?? opts.contract ?? 'uplink', boss: mods.boss ?? false, threat: level.threat });
   populate(level, (name) => new Rng(bare, name));
   addDock(level);
   if (HULL_CLASSES[cls].dockSide === 'either' && new Rng(bare, 'mirror').chance(0.5)) mirrorLevel(level);

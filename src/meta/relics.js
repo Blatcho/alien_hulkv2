@@ -1,5 +1,5 @@
 // Relics: squad-wide passives found aboard - in a storeroom's strongbox, a cryo pod's sealed
-// cache, or off the queen - and kept by the campaign (profile.relics) for as long as the squad
+// cache, or off the queen or her guard - and kept by the campaign (profile.relics) for as long as the squad
 // keeps coming home: a wipe loses them all. Each applies to a run as it starts (applyRelics),
 // and the one found applies at once (sim/world.js resolveLoot 'relic').
 import { Rng } from '../core/rng.js';
@@ -15,10 +15,11 @@ export const RELICS = {
   lucky_coin: { label: 'Lucky coin', text: 'Everyone survives one blow that should have killed him.', weight: 2, start: (w) => { for (const m of w.marines) m.escapes = (m.escapes ?? 0) + 1; } },
   hive_scent: { label: 'Hive scent', text: 'Sleepers see the squad from only two thirds as far.', weight: 2 },
   queens_tooth: { label: "Queen's tooth", text: 'Morale never breaks: the squad holds whatever it sees.', weight: 0 },
+  praetorian_crest: { label: "Praetorian's crest", text: 'Claws find less to bite on: a fifth off every strike the squad takes.', weight: 0, claws: 0.8 },
 };
 export const RELIC_KEYS = Object.keys(RELICS);
 
-/** A relic rolled for a seed's cache (never the queen's; none twice in one ship via `taken`). */
+/** A relic rolled for a seed's cache (never a boss's; none twice in one ship via `taken`). */
 export function rollRelic(rng, taken = new Set()) {
   const pool = RELIC_KEYS.filter((k) => RELICS[k].weight > 0 && !taken.has(k));
   if (!pool.length) return null;

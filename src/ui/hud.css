@@ -189,6 +189,16 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color:
 #horde small { font-size: 12px; letter-spacing: 5px; color: #ff9a88; }
 #horde b { font-weight: normal; font-size: 40px; line-height: 1; letter-spacing: 2px; text-shadow: 0 0 14px rgba(255,80,60,.8); }
 @keyframes hordepulse { 50% { box-shadow: 0 0 34px rgba(198,54,42,.85); border-color: #ff6a50; } }
+/* The boss bar (ui/hud.js): the queen's or the praetorian's health, and the plates it has left. Below the horde banner's spot. */
+#bossbar { position: absolute; top: 14px; left: 50%; transform: translateX(-50%) scale(var(--ui, 1)); transform-origin: top center; display: none; width: 440px; max-width: 58vw; text-align: center; text-shadow: 0 2px 0 #000, 0 0 10px #000; }
+#bossbar.show { display: block; }
+#horde.show ~ #bossbar { top: 86px; }
+#bossbar .bname { display: block; font-size: 12px; letter-spacing: 5px; color: #ff9a88; }
+#bossbar .bar { display: block; height: 9px; margin-top: 5px; background: rgba(10,14,14,.85); border: 1px solid var(--danger); box-shadow: 0 0 14px rgba(198,54,42,.4); }
+#bossbar .bar b { display: block; height: 100%; background: var(--danger); transition: width .15s; }
+#bossbar .bar b.open { background: #e0a060; }
+#bossbar .plates { display: block; margin-top: 3px; font-size: 13px; letter-spacing: 5px; color: var(--ink-dim); }
+#bossbar .plates b { color: #e8d8b0; font-weight: normal; }
 #paused { position: absolute; inset: 0; display: none; place-items: center; background: rgba(0,0,0,.45); font-size: calc(40px * var(--ui, 1)); letter-spacing: 12px; }
 #paused.show { display: grid; }
 
@@ -612,6 +622,8 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color:
 .sectormap .node.lost text { fill: #7a4a4a; }
 .sectormap .node.boss rect { stroke: #c890e0; }
 .sectormap .node.boss .nm { fill: #e8c8f8; }
+.sectormap .node.guard rect { stroke: #e0a060; }
+.sectormap .node.guard .nm { fill: #f0d8b0; }
 
 /* ---------- relics, quirks, wounds and Kestrel events (meta/relics.js, meta/quirks.js, meta/events.js) */
 .chip.quirk.good { border-color: #4e6e4a; color: #b8d8a8; }

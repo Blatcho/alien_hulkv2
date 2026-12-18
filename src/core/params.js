@@ -22,7 +22,7 @@ export const params = {
   ctrl: q.get('ctrl') || null,                          // quick play: 'lead' = you walk the first marine (sim/world.js)
   heat: q.get('heat') || null,                          // quick play: the heat on (meta/heat.js), 'lights_out.thin_air'
   daily: q.get('daily') || null,                        // the daily derelict (meta/daily.js): its day, 'YYYY-MM-DD'
-  boss: flag('boss'),         // quick play: a boss hulk - the queen's nest and her contract (gen/populate.js placeBrood)
+  boss: q.get('boss') === 'praetorian' ? 'praetorian' : flag('boss'), // quick play: a boss hulk - the queen's nest and her contract (gen/populate.js placeBrood); =praetorian for the guard ship's
   synthSfx: q.get('sfx') === 'synth',                   // procedural sound only (no recorded effects)
   touch: q.has('touch') ? flag('touch') : null,         // touch controls on/off (core/touch.js); absent: detected
   music: q.has('music') ? flag('music') : true,          // the score (audio/music.js); ?music=0 for the effects alone

@@ -74,8 +74,9 @@ export class GameView {
       if (weapon === 'breacher' || weapon === 'marksman' || weapon === 'pistol') this.camera.shake(0.05);
       this.camera.push(-marine.facing * 0.012, 0);
     });
-    w.on('hit', ({ entity, x, y, dx, fall, spores }) => {
+    w.on('hit', ({ entity, x, y, dx, fall, spores, plated }) => {
       const dir = Math.sign(dx) || 1;
+      if (plated) { this.fx.sparksAt(x, y, -dir, 7); return; } // off the praetorian's plates: sparks, no blood
       if (entity.kind === 'prop' || entity.kind === 'lamp') { this.fx.sparksAt(x, y, -dir, 5); return; }
       if (fall) { this.camera.shake(0.25); this.damageFlash = Math.max(this.damageFlash, 0.5); return; } // a hard landing: no blood
       if (spores) { this.fx.sporesAt(x, y); this.damageFlash = Math.max(this.damageFlash, 0.6); return; } // a lungful of a husk
@@ -92,6 +93,11 @@ export class GameView {
       else { this.camera.shake(0.6); this.onHitStop?.(0.12); }
     });
     w.on('strike', () => this.camera.shake(0.2));
+    // The praetorian: the plates come off in a shower of sparks; the bulkhead it runs into shakes the deck.
+    w.on('plate-cracked', ({ x, y, dx }) => { this.fx.sparksAt(x, y, -(Math.sign(dx) || 1), 18); this.camera.shake(0.12); });
+    w.on('praetorian-charge', () => this.camera.shake(0.15));
+    w.on('praetorian-hit', () => { this.camera.shake(0.45); this.onHitStop?.(0.05); });
+    w.on('praetorian-stunned', ({ x, y, dx }) => { this.fx.sparksAt(x, y, -dx, 24); this.fx.sparksAt(x, y - 0.8, -dx, 12); this.camera.shake(0.55); this.onHitStop?.(0.06); });
     w.on('husk-burst', ({ x, y }) => { this.fx.spores(x, y); this.camera.shake(0.3); this.onHitStop?.(0.06); });
     w.on('equip', ({ marine, item }) => {
       this.actors.refreshLoadout(marine, item.rarity === 'common' ? null : RARITY[item.rarity].color);

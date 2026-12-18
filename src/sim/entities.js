@@ -1,6 +1,6 @@
 // Plain-data entity factories. Entities carry state only; behaviour lives in the systems
 // (squad.js, alien.js, critter.js, combat.js). `prev*` fields feed render interpolation.
-import { SQUAD, LOADOUTS, ALIEN, ALIEN_TYPES, CRITTER } from '../core/config.js';
+import { SQUAD, LOADOUTS, ALIEN, ALIEN_TYPES, CRITTER, PRAETORIAN } from '../core/config.js';
 import { issueWeapon, weaponStats } from './loot.js';
 import { baseStats, statPace, statsToMods } from './stats.js';
 
@@ -81,6 +81,8 @@ export function makeAlien(rng, x, y, room, state = 'dormant', { type = 'drone', 
     prey: null, stalk: null, flee: null, drag: null, shyT: 0, suppressT: 0,
     // The husk (config HUSK): plays dead until it's found out (known) or set off; rise = getting up.
     husk: !!T.husk, known: false, checked: false, rise: null,
+    // The praetorian (config PRAETORIAN): frontal plates left, damage soaked by the current plate, and its charge.
+    guard: !!T.guard, plates: T.guard ? PRAETORIAN.PLATES : 0, plateHurt: 0, charge: null, chargeCool: 0, stun: null,
   };
 }
 

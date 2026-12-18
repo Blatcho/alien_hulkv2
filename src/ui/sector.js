@@ -37,13 +37,13 @@ export function sectorSvg(sector, { reachable = new Set(), selected = null } = {
   for (const n of sector.nodes) {
     const { x, y } = pos(n);
     const lost = n.col <= sector.front && !n.visited;
-    const cls = ['node', n.boss ? 'boss' : '', n.visited ? 'visited' : '', lost ? 'lost' : '', reachable.has(n.id) ? 'open' : '', selected === n.id ? 'selected' : ''].filter(Boolean).join(' ');
+    const cls = ['node', n.boss ? 'boss' : '', n.guard ? 'guard' : '', n.visited ? 'visited' : '', lost ? 'lost' : '', reachable.has(n.id) ? 'open' : '', selected === n.id ? 'selected' : ''].filter(Boolean).join(' ');
     const C = CONTRACTS[n.contract?.kind] ?? CONTRACTS.uplink;
     const mods = (n.modifiers ?? []).length ? n.modifiers.length === 1 ? '1 anomaly' : `${n.modifiers.length} anomalies` : 'no anomalies';
     parts.push(`<g class="${cls}" data-node="${n.id}" transform="translate(${x} ${y})">
       <rect width="${NODE_W}" height="${NODE_H}" rx="3"/>
       <text class="nm" x="8" y="17">${esc(n.name).toUpperCase().slice(0, 24)}</text>
-      <text class="cl" x="8" y="31">${n.boss ? 'Brood ship · ' : ''}${esc(HULL_CLASSES[n.cls]?.label ?? n.cls)} · ${esc(C.label)}</text>
+      <text class="cl" x="8" y="31">${n.boss ? 'Brood ship · ' : n.guard ? 'Guard ship · ' : ''}${esc(HULL_CLASSES[n.cls]?.label ?? n.cls)} · ${esc(C.label)}</text>
       <text class="dg" x="8" y="46">${'▮'.repeat(1 + (n.danger ?? 0))}${'▯'.repeat(Math.max(0, 4 - (n.danger ?? 0)))} · ${esc(mods)}${n.visited ? ' · CLEARED' : lost ? ' · LOST' : ''}</text>
     </g>`);
   }

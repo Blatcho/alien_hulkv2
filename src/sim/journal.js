@@ -55,6 +55,7 @@ export class Journal {
     on('alien-wake', ({ alien }) => {
       if (!alien?.visible) return null;
       if (alien.husk) { this.lastContact = w.time; return ['One of the dead gets up', 'danger']; }
+      if (alien.guard) { this.lastContact = w.time; return ['The praetorian is up: armoured in front, soft behind', 'danger']; }
       if (w.time - this.lastContact < 3) return null;
       this.lastContact = w.time;
       return ['Contact', 'warn'];
@@ -68,6 +69,11 @@ export class Journal {
     on('loot', ({ loot }) => (loot && FINDS[loot.type] ? FINDS[loot.type]({ loot }) : null));
     on('keycard', () => ['Found a keycard: crew access, stores', 'loot']);
     on('brood-dead', ({ bonus }) => [`Brood mother killed: the nest dies with her${bonus ? `, +${bonus} cr` : ''}`, 'good']);
+    on('praetorian-roar', () => ['The praetorian charges', 'danger']);
+    on('praetorian-hit', ({ marine }) => [`${name(marine)} run down by the praetorian`, 'danger']);
+    on('plate-cracked', ({ left }) => [left ? `A plate off the praetorian: ${left} left` : 'The praetorian\'s last plate is off: it\'s open', 'good']);
+    on('praetorian-stunned', () => ['The praetorian stuns itself on the bulkhead', 'good']);
+    on('guard-dead', ({ bonus }) => [`The praetorian is dead${bonus ? `, +${bonus} cr` : ''}`, 'good']);
     on('survivor-found', ({ survivor }) => [`Survivor found: ${name(survivor)}, heading for the Kestrel`, 'good']);
     on('survivor-rescued', ({ survivor }) => [`${name(survivor)} aboard the Kestrel`, 'good']);
     on('survivor-died', ({ friendly }) => [friendly ? 'Friendly fire: a civilian killed' : 'A civilian lost', 'danger']);

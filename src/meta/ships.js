@@ -37,13 +37,15 @@ function draw(rng, entries, n) {
  * One offer: a ship of class `cls` from a bare seed, sized within its class, twisted by
  * `twists` modifiers that suit it (the last run's come up less), with its story. A boss hulk
  * (the sector's last node, meta/sector.js) is a hive ship with the queen aboard (mods.boss:
- * gen/populate.js placeBrood) and pays like one.
+ * gen/populate.js placeBrood) and pays like one; `boss` 'praetorian' makes the guard ship (the
+ * sector's middle column): the queen's guard in its longest hall, twisted like any other ship.
  */
 export function makeOffer(rng, cls, bare, { twists = 0, lastMods = [], boss = false, avoid = null } = {}) {
   const C = HULL_CLASSES[cls];
+  const guard = boss === 'praetorian';
   const cols = boss ? C.cols[1] : rng.int(C.cols[0], C.cols[1]);
-  const decks = boss ? C.decks[1] : rng.int(C.decks[0], C.decks[1]);
-  const keys = boss ? ['hive'] : draw(rng, Object.keys(MODIFIERS).filter((k) => !C.modifiers?.never?.includes(k)).map((k) => [k, (C.modifiers?.bias?.[k] ?? 1) * (lastMods.includes(k) ? 0.4 : 1)]), twists);
+  const decks = boss && !guard ? C.decks[1] : rng.int(C.decks[0], C.decks[1]);
+  const keys = boss && !guard ? ['hive'] : draw(rng, Object.keys(MODIFIERS).filter((k) => !C.modifiers?.never?.includes(k)).map((k) => [k, (C.modifiers?.bias?.[k] ?? 1) * (lastMods.includes(k) ? 0.4 : 1)]), twists);
   const mods = { cls, cols, decks };
   let reward = 1 + C.reward;
   let danger = C.danger;
@@ -52,7 +54,8 @@ export function makeOffer(rng, cls, bare, { twists = 0, lastMods = [], boss = fa
     reward += MODIFIERS[k].reward;
     danger += MODIFIERS[k].danger;
   }
-  if (boss) { mods.boss = true; mods.nests = (mods.nests ?? 1) * 1.3; reward += 0.5; danger += 2; }
+  if (guard) { mods.boss = 'praetorian'; reward += 0.35; danger += 1; }
+  else if (boss) { mods.boss = true; mods.nests = (mods.nests ?? 1) * 1.3; reward += 0.5; danger += 2; }
   const seed = seedCode(cls, bare);
   const story = storyFor(bare, cls);
   // A name not used elsewhere on the map (`avoid`), while the list holds out.

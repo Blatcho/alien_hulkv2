@@ -386,6 +386,16 @@ export class Sfx {
     if (!this.play(key, x, 1, { muffle: muffled, gap: 0.3, jitter: 0.08 })) this.screech(x, muffled);
   }
 
+  /** The praetorian's roar (sim/alien.js 'windup'): a screech dropped an octave over a chest-deep sub tone. */
+  roar(x, muffled = false, pitch = 1) {
+    if (!this.ctx) return;
+    if (!this.play('alien_screech', x, 1.5, { rate: 0.42 * pitch, gap: 0.1, muffle: muffled })) this.screech(x, muffled, 0.5 * pitch);
+    const t = this.ctx.currentTime;
+    const g = this.out(x, muffled ? 0.4 : 0.8, muffled);
+    this.tone(g, t, 0.9, { type: 'sawtooth', freq: 70 * pitch, to: 48 * pitch, vol: 0.5, attack: 0.04 });
+    this.noise(g, t + 0.05, 0.7, { type: 'lowpass', freq: 420, q: 0.8, vol: 0.5, attack: 0.03 });
+  }
+
   alienLeap(x) { if (!this.play('alien_screech', x, 1, { gap: 0.2, jitter: 0.08 })) this.screech(x, false, 1.3); }
 
   alienDeath(x) { if (!this.play('alien_death', x, 1, { gap: 0.1, jitter: 0.08 })) this.screech(x, false, 0.7); }
@@ -531,6 +541,13 @@ export class Sfx {
     on('scream-cut', ({ alien }) => this.play('alien_hit', alien.x, 1.2, { rate: 0.8 }));
     on('birth', ({ alien }) => { this.play('alien_hiss', alien.x, 1.2, { rate: 0.6, gap: 0.2 }); this.splat(alien.x); });
     on('brood-dead', ({ alien }) => this.play('alien_death', alien.x, 1.6, { rate: 0.55 }));
+    // The praetorian (sim/alien.js): the roar before the charge, its feet, a plate cracking, the bulkhead it hits, the kill.
+    on('praetorian-roar', ({ alien }) => this.roar(alien.x, !alien.visible));
+    on('praetorian-charge', ({ alien }) => this.play('alien_growl', alien.x, 1.2, { rate: 0.5, gap: 0.2 }));
+    on('praetorian-hit', ({ marine }) => { this.clang(marine.x, 0.9); this.claw(marine.x); });
+    on('plate-cracked', ({ alien, left }) => { this.clang(alien.x, 1.2); if (!this.play('armor_hit', alien.x, 1.3, { rate: 0.55, gap: 0.05 })) this.ping(alien.x); if (!left) this.roar(alien.x, false, 1.3); });
+    on('praetorian-stunned', ({ alien }) => { this.boom(alien.x); this.clang(alien.x, 1.4); });
+    on('guard-dead', ({ alien }) => this.play('alien_death', alien.x, 1.6, { rate: 0.5 }));
     on('dragged', ({ alien }) => { this.play('alien_growl', alien.x, 1.2, { rate: 0.85, gap: 0.3 }); this.stinger(true); });
     on('taken', ({ alien }) => { this.clang(alien.x); this.play('alien_hiss', alien.x, 1, { rate: 0.8 }); });
     on('alien-flee', ({ alien }) => this.play('alien_hiss', alien.x, 0.9, { rate: 1.3, gap: 0.3 }));
@@ -594,9 +611,9 @@ export class Sfx {
     on('lost', () => { this.alarm(false); this.stinger(true); for (const s of [...this.loops.keys()]) this.endLoop(s); });
     // The score's cues: a fight holds combat for a while after it, a waking holds the tension.
     const fight = () => { this.fightAt = this.ctx.currentTime; };
-    for (const ev of ['shot', 'strike', 'kill', 'alien-leap', 'alien-drop', 'spit', 'melee-hit', 'sentry-shot', 'ambush', 'husk-burst', 'birth', 'downed', 'dragged']) on(ev, fight);
+    for (const ev of ['shot', 'strike', 'kill', 'alien-leap', 'alien-drop', 'spit', 'melee-hit', 'sentry-shot', 'ambush', 'husk-burst', 'birth', 'downed', 'dragged', 'praetorian-charge', 'praetorian-hit', 'plate-cracked']) on(ev, fight);
     on('hit', ({ entity }) => { if (entity.kind !== 'prop') fight(); });
-    for (const ev of ['alien-wake', 'buildup', 'scream', 'wave', 'horde-warning', 'vent-emerge']) on(ev, () => { this.wakeAt = this.ctx.currentTime; });
+    for (const ev of ['alien-wake', 'buildup', 'scream', 'wave', 'horde-warning', 'vent-emerge', 'praetorian-roar']) on(ev, () => { this.wakeAt = this.ctx.currentTime; });
   }
 
   update(dt, camCenter) {

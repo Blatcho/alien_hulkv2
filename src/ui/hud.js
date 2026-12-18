@@ -16,7 +16,7 @@
 // (fitToScreen's floor), the key labels go, the bar's buttons grow into squares (hud.css), and
 // ui/touch.js draws the sticks and the extra buttons.
 import { TOUCH } from '../core/touch.js';
-import { ENERGY, HORDE, MELEE, ROE } from '../core/config.js';
+import { ENERGY, HORDE, MELEE, PRAETORIAN, ROE } from '../core/config.js';
 import { tierOf } from '../meta/ranks.js';
 import { BREAK_TAGS } from '../sim/breakdown.js';
 import { KNOBS, LEAD_KNOBS, isManual, missionOptions } from '../sim/doctrine.js';
@@ -112,6 +112,7 @@ export class Hud {
     this.lootEl = root.appendChild(h('<div id="lootcard" class="panel"><div class="tier"></div><div class="name"></div><div class="info"></div></div>'));
     this.toastEl = root.appendChild(h('<div id="toast"></div>'));
     this.hordeEl = root.appendChild(h('<div id="horde"><small>HORDE INBOUND</small><b></b></div>'));
+    this.bossEl = root.appendChild(h('<div id="bossbar"><small class="bname"></small><i class="bar"><b></b></i><span class="plates"></span></div>'));
     this.fuseEl = root.appendChild(h('<div id="fuse"><small>REACTOR BLOWS IN</small><b></b></div>'));
     this.pausedEl = root.appendChild(h('<div id="paused">PAUSED</div>'));
     this.startEl = root.appendChild(h('<div class="screen title"></div>'));
@@ -340,6 +341,18 @@ export class Hud {
     const left = horde?.phase === 'warn' ? Math.max(1, Math.ceil(horde.left)) : 0;
     this.hordeEl.classList.toggle('show', !!left);
     if (left && this.hordeEl.lastChild.textContent !== String(left)) this.hordeEl.lastChild.textContent = left;
+    // The boss bar (the queen, the praetorian - sim/alien.js): up while one is awake and on the squad, its health and the plates it has left.
+    const boss = w.aliens.find((a) => a.alive && (a.royal || a.guard) && a.state !== 'dormant' && (a.visible || a.room === sq.leader?.room));
+    this.bossEl.classList.toggle('show', !!boss);
+    if (boss) {
+      const nm = boss.guard ? (boss.state === 'stun' ? 'PRAETORIAN · STUNNED' : boss.plates > 0 ? 'PRAETORIAN · ARMOURED' : 'PRAETORIAN · OPEN') : 'THE QUEEN';
+      if (this.bossName !== nm) { this.bossEl.firstChild.textContent = nm; this.bossName = nm; }
+      const bar = this.bossEl.querySelector('.bar b');
+      bar.style.width = `${Math.max(0, Math.min(100, (boss.hp / boss.maxHp) * 100))}%`;
+      bar.classList.toggle('open', boss.guard && (boss.plates <= 0 || boss.state === 'stun'));
+      const plates = boss.guard ? Array.from({ length: PRAETORIAN.PLATES }, (_, i) => (i < boss.plates ? '<b>◆</b>' : '◇')).join('') : '';
+      if (this.bossPlates !== plates) { this.bossEl.lastChild.innerHTML = plates; this.bossPlates = plates; }
+    }
 
     const you = w.lead ? w.player : null;
     if (you) {
