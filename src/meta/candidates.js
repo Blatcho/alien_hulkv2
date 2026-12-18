@@ -8,7 +8,8 @@ import { LOADOUTS, SQUAD, STATS } from '../core/config.js';
 import { Rng } from '../core/rng.js';
 import { issueWeapon } from '../sim/loot.js';
 import { STAT_KEYS, clampStat } from '../sim/stats.js';
-import { rollTier } from './ranks.js';
+import { RANK_TIERS, rollTier } from './ranks.js';
+import { offerSpecs } from './specialities.js';
 
 const S = (str, spd, sta, acc, per, int, nrv, lck) => ({ str, spd, sta, acc, per, int, nrv, lck });
 const L = (helmet, pads, pack, weapon, name) => ({ name, helmet, pads, pack, weapon });
@@ -99,7 +100,21 @@ export function makeCandidate(rng, { archetype = null, name = null, jitter = tru
     stats: { ...core },
     progress: {},
     xp: rank?.xp ?? 0, kills: 0, runs: 0, alive: true,
+    specs: [], served: {}, bond: null, history: [], // meta/specialities.js, meta/bonds.js
   };
+}
+
+/**
+ * A candidate's specialities for his rank (meta/specialities.js): one a rank above Private,
+ * the first of each seeded offer - what a trooper of that rank would have picked up on the
+ * way. From its own stream, so the candidates themselves roll as they always did.
+ */
+export function rankSpecs(t, rng) {
+  const tier = RANK_TIERS.findIndex((r) => r.xp === (t.xp ?? 0));
+  const n = Math.max(0, tier);
+  t.specs = [];
+  for (let i = 0; i < n; i++) { const [k] = offerSpecs(t, rng, 1); if (k) t.specs.push(k); }
+  return t;
 }
 
 /** The original four (fixed names, looks and archetypes) for a fresh campaign. */
@@ -121,6 +136,7 @@ export function starterSquad(seed) {
  */
 export function candidatePool(seed, n = 8, roll = 0) {
   const rng = new Rng(seed, roll ? `candidates-${roll}` : 'candidates');
+  const specs = new Rng(seed, roll ? `specs-${roll}` : 'specs');
   const archs = rng.shuffle(Object.keys(ARCHETYPES)).slice(0, n);
   const used = new Set();
   return archs.map((a, i) => {
@@ -128,7 +144,7 @@ export function candidatePool(seed, n = 8, roll = 0) {
     for (let k = 0; k < 8 && used.has(t.name); k++) t.name = rng.pick(FIRST);
     used.add(t.name);
     t.id = `c${i}`;
-    return t;
+    return rankSpecs(t, specs);
   });
 }
 

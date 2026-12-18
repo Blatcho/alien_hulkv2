@@ -5,6 +5,7 @@
 import { Rng } from '../core/rng.js';
 import { makeCandidate } from './candidates.js';
 import { QUIRKS, QUIRK_KEYS } from './quirks.js';
+import { note } from './bonds.js';
 import { RELICS, rollRelic } from './relics.js';
 import { rollWeapon } from '../sim/loot.js';
 
@@ -92,6 +93,7 @@ export function applyEvent(profile, optionId) {
   switch (`${ev.key}/${o.id}`) {
     case 'stowaway/sign': {
       const t = makeCandidate(rng, { archetype: 'rookie' });
+      note(t, 'Came aboard a stowaway and signed on', profile.runs);
       profile.roster.push(t);
       line = `${t.name} signs on.`;
       break;
@@ -111,7 +113,7 @@ export function applyEvent(profile, optionId) {
     case 'wire/take': profile.boon = { pay: 1.5, danger: 1 }; line = 'Terms taken: the next job pays half again, and bites.'; break;
     case 'row/leave': for (const t of profile.roster) { t.progress ??= {}; t.progress.nrv = Math.min(0.99, (t.progress.nrv ?? 0) + 0.3); } line = 'Three days ashore. Steadier for it.'; break;
     case 'row/fester': {
-      const bad = QUIRK_KEYS.filter((k) => !QUIRKS[k].good);
+      const bad = QUIRK_KEYS.filter((k) => !QUIRKS[k].good && k !== 'grieving'); // (grief comes from a loss, meta/bonds.js)
       const who = profile.roster.filter((t) => t.alive && (t.quirks ?? []).length < 3);
       if (who.length) { const t = who[rng.int(0, who.length - 1)]; const q = bad[rng.int(0, bad.length - 1)]; t.quirks = [...(t.quirks ?? []), q]; line = `${t.name} is ${QUIRKS[q].label.toLowerCase()} now.`; } else line = 'It blows over.';
       break;

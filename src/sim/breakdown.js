@@ -23,6 +23,7 @@ const threatNear = (world, m, r) => world.aliens.some((a) => a.alive && a.state 
 /** Clawed hard (world.damage, a hostile's blow or acid): does he break? */
 export function breakingPoint(world, m) {
   if (m.breakdown || m.broke || m.down || !m.alive || m.hp <= 0 || m.hp >= m.maxHp * BREAK.HP) return;
+  if (m.specs?.has('cool_head')) return; // (meta/specialities.js: never breaks)
   if (m.mode !== 'walk' && m.mode !== 'crouch') return; // not halfway up a ladder
   const sq = world.squad;
   if (sq.task?.m === m || sq.action?.by === m) return; // a job in his hands holds him together

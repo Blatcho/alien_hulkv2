@@ -6,6 +6,7 @@
 //   node tools/shot.mjs index.html --q "seed=X&go=1&autoplay=1" --until "__game.state().status!=='playing'" --timeout 180000
 //
 // Options: --size 1600x900  --wait 500 (ms after ready)  --clip x,y,w,h  --swiftshader (software GL fallback)
+//          --init "<js>" runs before any page script (e.g. seed localStorage with a saved campaign)
 //          --touch (a touchscreen: a phone's viewport, with --dpr 2 for its pixels; add touch=1 to --q for the touch HUD)
 // Browser console errors are echoed; exit code 1 if the page threw.
 import { createServer } from 'vite';
@@ -22,6 +23,7 @@ const query = opt('q', '');
 const out = opt('out', `${page.replace('.html', '')}.png`);
 const [w, h] = opt('size', '1600x900').split('x').map(Number);
 const evalExpr = opt('eval', null);
+const initExpr = opt('init', null);
 const until = opt('until', null);
 const timeout = Number(opt('timeout', 60000));
 const shots = Number(opt('shots', 1));
@@ -59,6 +61,7 @@ try {
   });
   tab.on('pageerror', (e) => { errors++; console.log(`[pageerror] ${e.message}`); });
   console.log('open', url);
+  if (initExpr) await tab.evaluateOnNewDocument(initExpr);
   await tab.goto(url, { waitUntil: 'load' });
   await tab.waitForFunction('window.__viewer?.ready || window.__game?.ready', { timeout });
   if (evalExpr) console.log('eval ->', await tab.evaluate(evalExpr));

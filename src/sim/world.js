@@ -4,7 +4,7 @@
 //
 // Step order: squad movement -> aliens -> critters -> hitboxes + physics -> visibility ->
 //             combat -> director -> win/lose.
-import { ABILITY, BROOD, COVER, DEFEND, DOWN, ENERGY, FLOORS, HOSTILES, HUSK, KIT, PACE, PACK, PRAETORIAN, ROE, SCREAM, SENTRY, SPIT, SQUAD, STANCE, SUPPRESS, DOORS, WALLS } from '../core/config.js';
+import { ABILITY, BROOD, COVER, DEFEND, DOWN, ENERGY, FLOORS, HOSTILES, HUSK, KIT, MORALE, PACE, PACK, PRAETORIAN, ROE, SCREAM, SENTRY, SPEC, SPIT, SQUAD, STANCE, SUPPRESS, DOORS, WALLS } from '../core/config.js';
 import { EventBus } from '../core/events.js';
 import { Rng } from '../core/rng.js';
 import { walkLimits } from '../gen/layout.js';
@@ -120,6 +120,8 @@ export class World {
     this.marines = Array.from({ length: troopers ? troopers.length : SQUAD.SIZE },
       (_, i) => makeMarine(i, spawn.x, y0, spawn.room, troopers?.[i], { hpBonus: 10 * this.upgrades.armor }));
     this.stims += this.upgrades.stims;
+    // A Pack mule (meta/specialities.js) carries a grenade and a flare over issue.
+    for (const m of this.marines) if (m.specs?.has('pack_mule')) { this.kit.grenades += SPEC.PACK; this.kit.flares += SPEC.PACK; }
     this.staminaMax = PACE.STAMINA_MAX * (1 + 0.2 * this.upgrades.cooling) * (level.mods?.breath ?? 1); // (thin air, meta/heat.js)
     this.stamina = this.staminaMax; // the squad's breath = its most winded man (updateMeters)
     for (const m of this.marines) { m.staminaMax = this.staminaMax * m.mods.stamina; m.stamina = m.staminaMax; m.facing = level.heading ?? 1; }
@@ -207,6 +209,15 @@ export class World {
     this.on('loot', ({ marine }) => { if (marine) marine.searches = (marine.searches ?? 0) + 1; });
     this.on('birth', ({ alien }) => { if (alien.visible) this.flags.brood = true; });
     this.on('horde-over', () => { for (const m of this.marines) if (m.alive && m.hp < m.maxHp * 0.3) m.lowAfterHorde = true; });
+    // A squad-mate down: an Avenger, and his bond-mate, fight harder for a while (config SPEC.AVENGE).
+    this.on('downed', ({ marine }) => {
+      for (const m of this.marines) {
+        if (m === marine || !m.alive || m.down || !(m.specs?.has('avenger') || (m.bond && m.bond === marine.trooperId))) continue;
+        m.avengeT = SPEC.AVENGE.T;
+        this.barks.later(0.5, m, 'avenge', 0.9, { name: marine.name });
+        this.emit('avenge', { marine: m, down: marine });
+      }
+    });
     this.on('horde-warning', () => this.barks.say(lead(), 'horde_warn'));
     this.on('horde', () => this.barks.later(0.8, lead(), 'horde_on'));
     this.on('horde-over', () => this.barks.say(lead(), 'horde_over'));
@@ -506,7 +517,9 @@ export class World {
       e.hitT = Math.max(0, e.hitT - dt);
       if (e.barkT > 0) e.barkT -= dt;
       if (e.panicT > 0) e.panicT -= dt;
+      if (e.avengeT > 0) e.avengeT -= dt;
     }
+    this.updateSecondWind(dt);
 
     this.updateMeters(dt);
     updateBreakdowns(this, dt);
@@ -671,6 +684,23 @@ export class World {
   }
 
   /**
+   * Second wind (meta/specialities.js, config SPEC.SECOND_WIND): a man with it, down for T
+   * seconds with nobody working on him, gets himself up - once a run, with the wound that goes
+   * with getting up.
+   */
+  updateSecondWind(dt) {
+    for (const m of this.marines) {
+      if (!m.alive || !m.down || m.dragged) { m.downT = 0; continue; }
+      m.downT += dt;
+      if (m.secondWinds <= 0 || m.downT < SPEC.SECOND_WIND.T || this.squad.action?.type === 'revive' && this.squad.action.target === m) continue;
+      m.secondWinds--;
+      this.revive(m, null);
+      this.emit('second-wind', { marine: m });
+      this.barks.say(m, 'second_wind', 1);
+    }
+  }
+
+  /**
    * A lethal blow puts a trooper down instead of killing him: he drops out of the line (the
    * squad closes up) and lies there - no clock - until someone gets him up (revive) or something
    * finishes him off (another strike, a blast).
@@ -764,6 +794,9 @@ export class World {
       e.down = false;
       this.squad.remove(e);
       this.emit('marine-died', { marine: e });
+      // His bond-mate (meta/bonds.js) sees it: the squad takes it harder, and he carries it home.
+      const mate = e.bond ? this.marines.find((m) => m.trooperId === e.bond && m.alive) : null;
+      if (mate) { mate.grief = true; this.morale.add(MORALE.LOST * 0.5); this.barks.later(0.8, mate, 'bond_lost', 1, { name: e.name }); this.emit('bond-lost', { marine: mate, lost: e }); }
       if (e.taken && this.squad.order[0]) this.barks.say(this.squad.order[0], 'taken', 1, { name: e.name });
       else if (finished && this.squad.order[0]) this.barks.say(this.squad.order[0], 'finished', 1, { name: e.name });
       this.tactics.alertUntil = this.time + STANCE.ALERT_AFTER * 1.5;
@@ -1404,9 +1437,12 @@ export class World {
    * together. Troopers with nerve 5+ never panic, so the baseline is unchanged.
    */
   nerveCheck(m) {
+    if (m.specs?.has('cool_head')) return; // (meta/specialities.js: never panics)
     const p = 0.1 * (5 - (m.stats?.nrv ?? 5)) + this.morale.mods.nerve; // shaken, even the steady can crack
     if (p <= 0 || m.panicT > 0) return;
-    const steady = this.squad.order.find((o) => o !== m && o.alive && (o.stats?.nrv ?? 5) >= 8 && Math.hypot(o.x - m.x, o.y - m.y) < 4);
+    // A steady man close by - or his bond-mate (meta/bonds.js), a little further off - holds him together.
+    const near = (o, r) => Math.hypot(o.x - m.x, o.y - m.y) < r;
+    const steady = this.squad.order.find((o) => o !== m && o.alive && (((o.stats?.nrv ?? 5) >= 8 && near(o, 4)) || (m.bond && o.trooperId === m.bond && near(o, SPEC.BOND_R))));
     if (this.nerve.chance(steady ? p * 0.4 : p)) {
       m.panicT = 2.2;
       this.barks.say(m, 'panic');
@@ -1424,7 +1460,7 @@ export class World {
       credits: this.credits, salvage: this.salvage.reduce((s, t) => s + t.value, 0), salvageItems: this.salvage,
       rescued: this.survivors.filter((s) => s.state === 'rescued').length, cleared: this.cleared,
       stash: this.stash, rewardMult: this.rewardMult,
-      troopers: this.marines.map((m) => ({ id: m.trooperId, name: m.name, alive: m.alive, wound: m.wound ?? null, kills: m.kills, weaponItem: m.weaponItem, usage: { ...m.use }, downs: m.downs ?? 0, dragged: m.draggedN ?? 0, escapesUsed: m.escapesUsed ?? 0, searches: m.searches ?? 0, lowAfterHorde: !!m.lowAfterHorde })),
+      troopers: this.marines.map((m) => ({ id: m.trooperId, name: m.name, alive: m.alive, wound: m.wound ?? null, kills: m.kills, weaponItem: m.weaponItem, usage: { ...m.use }, downs: m.downs ?? 0, dragged: m.draggedN ?? 0, escapesUsed: m.escapesUsed ?? 0, searches: m.searches ?? 0, lowAfterHorde: !!m.lowAfterHorde, grief: !!m.grief })),
       flags: { ...this.flags, horde: (this.director.hordesCalled ?? 0) > 0 }, relics: [...this.relicsFound], fieldMods: [...this.fieldMods],
       heat: [...(this.level.mods?.heat ?? [])], // the conditions the run was played under (meta/heat.js)
       journal: this.journal?.entries ?? [], // the ship's log, for the debrief's timeline (sim/journal.js)

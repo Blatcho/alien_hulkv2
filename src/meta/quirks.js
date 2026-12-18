@@ -15,6 +15,8 @@ export const QUIRKS = {
   claustrophobic: { label: 'Claustrophobic', good: false, text: 'Survived a horde by a thread: high alert burns him 20% faster.', mods: { focus: 1.2 } },
   nightmares: { label: 'Nightmares', good: false, text: 'Saw the brood: wild aim when it matters (+10% spread).', mods: { spread: 1.1 } },
   flinch: { label: 'Flinch', good: false, text: 'Dragged off once: aura shrinks a metre.', mods: { aura: -1 } },
+  // Not earned by earnQuirk: a bonded mate killed leaves it (meta/bonds.js breakBond).
+  grieving: { label: 'Grieving', good: false, text: 'Lost a bonded mate: slow to react (+15%), wild with it (+8% spread).', mods: { acquire: 1.15, spread: 1.08 } },
 };
 export const QUIRK_KEYS = Object.keys(QUIRKS);
 

@@ -33,6 +33,9 @@ export function makeMarine(index, x, y, room, t = null, { hpBonus = 0 } = {}) {
     index, rank: t?.rank ?? defRank, name: t?.name ?? defName, tint: t?.tint ?? SQUAD.TINTS[index % SQUAD.TINTS.length],
     trooperId: t?.id ?? null, archetype: t?.archetype ?? null, role: t?.archetype ?? ROLE_OF[loadout.weapon] ?? null,
     stats, mods, escapes: mods.escapes ?? 0, shoveCool: 0, bashT: 0,
+    // Specialities and his bond-mate (meta/specialities.js, meta/bonds.js; config SPEC): a Second
+    // wind to spend, the seconds he's been down, the fury of a mate down, a bond-mate lost.
+    specs: new Set(t?.specs ?? []), bond: t?.bond ?? null, secondWinds: t?.specs?.includes('second_wind') ? 1 : 0, downT: 0, avengeT: 0, grief: false,
     use: {}, // practice per stat this run (sim/stats.js practice -> meta/growth.js)
     panicT: 0, offX: 0,
     stamina: 0, staminaMax: 0, // set by World (depends on ship upgrades)

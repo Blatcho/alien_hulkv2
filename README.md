@@ -113,7 +113,7 @@ Open doors, obstacles to vault or duck under and the outer lock are taken in you
 ## The campaign (roguelike layer)
 
 - **Launch** (aboard the Kestrel, between runs): one screen and one DEPLOY. The three derelicts on offer across the top; the troopers below as compact cards (rank, archetype, weapon, and the stats that stand out as chips - **CHIPS / BARS** switches to all eight); and beside them the **contract card** (the ship, its story, anomalies, what matters here, the objective and the pay), the **line-up** (the order you pick is the line: slot 1 walks point, slot 4 is the rear guard; click a slot or drag a card to move up) with who will be the tech and medic, who has the sharpest eyes, who sets the pace and who tires first, the **COMMAND** choice (Squad or Lead), and the run's **settings** folded into one line of chips (the standing orders and the difficulty, remembered from last time; CHANGE unfolds them). Quick play is the same screen with a hull picker instead of offers, and **Randomize troopers** for a fresh set of eight candidates, each of a rolled rank.
-  - The **KESTREL** tab is the shopping, out of the way of launching: the whole roster with their records, **recruiting** (one of three volunteers), the **armoury** (equip weapons you brought home: click a weapon, then a trooper), the **upgrades** (armour plating, stims, suit cooling, neural link, tracker boost, salvage crew, the medbay), the **relics** and the **memorial**.
+  - The **KESTREL** tab is the shopping, out of the way of launching: the whole roster with their records (click a trooper for his [dossier](#squad-progression)), **recruiting** (one of three volunteers), the **armoury** (equip weapons you brought home: click a weapon, then a trooper), the **upgrades** (armour plating, stims, suit cooling, neural link, tracker boost, salvage crew, the medbay), the **relics** and the **memorial**.
   - **Difficulty** (remembered for next time):
     - **Enemies:** few, normal, many or swarm (0.6x to 1.9x the hostiles aboard).
     - **Strength:** weak, normal, tough or brutal (0.7x to 1.8x their health, 0.7x to 1.5x their damage).
@@ -127,6 +127,7 @@ Open doors, obstacles to vault or duck under and the outer lock are taken in you
 - **Relics:** squad-wide passives found aboard - in a locked storeroom's strongbox, a cryo pod's sealed cache, or off the queen - and kept by the campaign for as long as the squad keeps coming home: a wipe loses them all. A scrubbed tracker that tells vermin from hostiles, the dead captain's keycard, a ship's cat nobody shoots vermin over, a surgeon's bag (+2 stims a run), breaching charges and a flare rack (+2 each), salvaged plating (+15 health), a lucky coin (everyone survives one killing blow), hive scent (sleepers see the squad from two thirds as far), the queen's tooth (morale never breaks) and the praetorian's crest (a fifth off every claw the squad takes). The one found applies at once; the Kestrel tab lists them.
 - **Quirks:** what a run leaves on a trooper, for better or worse, up to three, on his card: steady hands after fifteen kills, a grudge after seeing a mate dragged off, lucky after walking away from a killing blow, a scrounger after searching the ship bare, hardened after three runs on his feet - and shaky after going down, claustrophobic after a horde survived by a thread, nightmares after the brood, a flinch after being dragged off. They read straight into his modifiers; a bad one is treated at the Kestrel for 60 credits.
 - **Wounds carried home:** a trooper who comes back with a bad leg or arm sits the next run out (his card says so) unless the Kestrel has a **medbay** (an upgrade): then wounds heal on the way home.
+- **Specialities, bonds and dossiers:** see [Squad progression](#squad-progression) - a promotion offers a speciality to choose, two troopers who keep coming home together bond, and every trooper carries his history.
 - **Aboard the Kestrel:** now and then something happens between runs - a stowaway who wants to sign on, a dealer on the band with a weapon or a sealed case, an underwriter's terms for the next job (pay x1.5, a nastier ship), a row in the mess, a salvage auction, a supply drop - one card on the launch screen, answered before launching.
 - **Field mods:** a field workshop aboard most ships (engineering, the holds, a magazine): the squad stops and fits one of three modifications - scopes, drum magazines, bipods, hollow points, quick-release mags, suppressors - to every weapon for the rest of the run. Left to its orders, a quiet squad takes the suppressors and a loud one hits harder. Nothing goes home.
 - **Board:** the squad walks from the docked Kestrel through the boarding tube into the airlock. The lock cycles behind them.
@@ -134,7 +135,7 @@ Open doors, obstacles to vault or duck under and the outer lock are taken in you
   - **Relics found, quirks picked up, wounds carried home** - and what happens aboard the Kestrel next.
   - **Payout:** recovered credits, sold salvage, the contract's pay (only done; the harder jobs pay more), the bonuses earned and rescue bounties. A wipe keeps only 25% insurance.
   - **Timeline:** the notable lines of the ship's log, timed - who went down and when, what was found, what woke up.
-  - **XP and rank:** from kills, survival and the objective. Promotions run Private, Corporal, Sergeant, Lieutenant, Captain.
+  - **XP and rank:** from kills, survival and the objective. Promotions run Private, Corporal, Sergeant, Lieutenant, Captain - and each one offers a **speciality**, chosen at the Kestrel before the next launch. New **bonds** are announced, and a trooper **grieving** for a bonded mate.
   - **Permadeath:** the dead go to the memorial.
   - **Threat:** every extraction raises the threat level, which brings more hostiles, better loot and better pay.
 - **Saving:** the campaign is saved in the browser. Reloading mid-run abandons the operation; there is no save-scumming.
@@ -202,7 +203,7 @@ Every trooper has eight stats rated 1–10. A 5 is the baseline.
 | Lieutenant | purple | +12 points; about 1 in 9 |
 | Captain | orange | +16 points (an average of 7.5); about 1 in 20 |
 
-A candidate's extra points go mostly into what his archetype is already good at. In the campaign, troopers earn their rank with XP.
+A candidate's extra points go mostly into what his archetype is already good at, and he carries one speciality a rank above Private (below). In the campaign, troopers earn their rank with XP.
 
 | Stat | Effect |
 |---|---|
@@ -230,6 +231,32 @@ Power-weapon blows land a moment into the swing; Strength makes them hit harder 
 Stats also decide who does what:
 - **Jobs:** the squad's best mind searches crates, works locks and runs the uplink. If that isn't the point man, he steps out of the line and walks up to do it while the others cover.
 - **Pace:** the slowest man sets the squad's walking pace.
+
+### Squad progression
+
+Stats grow on their own and quirks happen to a trooper; a promotion is the one choice the campaign gives about who he becomes.
+
+- **Specialities.** Each rank earned, Corporal to Captain, offers three (seeded, so a reload offers the same three; his archetype's favourites come up three times as often) on a card at the top of the launch screen; pick one and it's his for good, up to four. Quick-play and daily candidates come with one a rank already. They either read into his modifiers or change how the simulation treats him:
+
+| Speciality | Effect |
+|---|---|
+| **Cool head** | Never panics, never breaks. |
+| **Second wind** | Down with nobody working on him for six seconds, he gets himself up (with the wound that goes with it) - once a run. |
+| **Avenger** | A squad-mate down: his rounds (and blows) hit a fifth harder for twenty seconds. |
+| **Ambusher** | A round into anything that hasn't noticed the squad hits for 1.6x (a marksman's 2.5x still wins). |
+| **Rallying voice** | While he stands, squad morale never breaks - shaken at worst, like a veteran's. |
+| **Pack mule** | A grenade and a flare over issue for the squad. |
+| **Field surgeon** | His stims heal a quarter more; he gets a man up a quarter quicker. |
+| **Quick hands** | Reloads 15% faster, searches 20% faster. |
+| **Point man** | Two metres more torch, a metre more awareness. |
+| **Iron lungs** | A third more breath; running costs a fifth less of it. |
+| **Hard target** | A tenth less from every claw, ten more health. |
+| **Charmed** | One more killing blow walked away from, a run. |
+| **Scavenger** | Finds come up a grade better 8% more often; searches 10% quicker. |
+| **Sure feet** | Ladders and stairs 30% quicker. |
+
+- **Bonds.** Two troopers who come home together twice are bonded (one bond each; the pair that has served together longest first). Aboard, a bonded mate within five metres steadies a man's nerve like a Nerve-8 veteran at his shoulder; a bonded mate down sends the other into an Avenger's fury; a bonded mate killed hits the squad's morale again, and the survivor comes home **grieving** - a bad quirk (slow to react, wild with it) treated at the Kestrel like any other - with the bond gone. The debrief announces new bonds; cards carry a ◆ chip with the mate's name.
+- **The dossier.** Click a trooper on the Kestrel tab: rank and level, his record (kills, ops, times down), his specialities and quirks spelled out, his bond, and the last sixteen lines of his history - signing on, promotions, specialities, bonds, bosses killed, big runs, wounds and downs, a mate lost - each with the ship it happened aboard. The memorial remembers who a fallen trooper was bonded with.
 - **Breath:** the least fit man decides how long the squad can run.
 - **Nerve:** a badly hurt trooper with shaky nerve may panic for a moment (firing wild, slow to react), unless a steady squad-mate is beside him.
 - **Breaking point:** clawed below a third of his health, a trooper breaks, once until he's patched up past half. His stats weigh which way: low nerve **freezes** (hunkers down, won't fire or move, and the squad won't leave him), quick feet **bolt** (to the back of the line and back the way they came, hiding until it's over), strength and steady nerves go **berserk** (faster, wilder fire at every hostile in sight, shoving whatever gets close). It passes once it's quiet around him for a few seconds, or as soon as a stim or a dressing gets him past half.

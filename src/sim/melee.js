@@ -20,7 +20,7 @@
 //   tech      a cutting torch: welds doors and vents shut without a charge (encounters.js)
 //   medic     field dressings (DRESSINGS a mission): patches up a hurt man nearby in a lull (here)
 //   rookie    green - but born lucky (his Luck)
-import { ABILITY, BREAK, MELEE, SHOVE } from '../core/config.js';
+import { ABILITY, BREAK, MELEE, SHOVE, SPEC } from '../core/config.js';
 import { walkLimits } from '../gen/layout.js';
 import { bodyPoint } from '../vis/sight.js';
 import { practice } from './stats.js';
@@ -82,7 +82,7 @@ function land(world, m, M) {
     const c = bodyPoint(a, 0.5);
     if (Math.hypot(c.x - m.x, c.y - (m.y + 1.1)) > M.reach + 0.8) continue; // it got away
     const [lo, hi] = M.damage;
-    let dmg = world.melee.float(lo, hi) * (1 + MELEE.STR * ((m.stats?.str ?? 5) - 5)) * (world.stimT > 0 ? 1.15 : 1);
+    let dmg = world.melee.float(lo, hi) * (1 + MELEE.STR * ((m.stats?.str ?? 5) - 5)) * (world.stimT > 0 ? 1.15 : 1) * (m.avengeT > 0 ? SPEC.AVENGE.DMG : 1);
     if (m.mods?.crit > 0 && world.luck.chance(m.mods.crit)) dmg *= 1.8;
     world.damage(a, dmg, m, { x: c.x, y: c.y, dx: dir, dy: 0, stagger: M.stagger });
     hits++;
