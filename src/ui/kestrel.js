@@ -7,14 +7,17 @@ import { RARITY, affixText } from '../sim/loot.js';
 import { esc, trooperCard } from './cards.js';
 import { RELICS } from '../meta/relics.js';
 import { QUIRKS, TREAT_COST } from '../meta/quirks.js';
+import { bondName } from '../meta/bonds.js';
+import { dossierHtml } from './dossier.js';
 
 /**
  * The tab's HTML. `s`: portraits (Map id -> url), armed (stash index waiting for a trooper, or
- * null), offersOpen, recruitPool (the volunteers while open), bars (full stat bars on the cards).
+ * null), offersOpen, recruitPool (the volunteers while open), bars (full stat bars on the cards),
+ * dossier (the trooper whose dossier is open, ui/dossier.js - a click on a card).
  */
 export function kestrelHtml(p, s) {
-  const card = (t, cls) => trooperCard(withRank(t), {
-    slot: -1, img: s.portraits?.get(t.id), bars: s.bars, level: levelFor(t.xp), cls: `in ${cls} ${s.armed !== null && cls === 'crew' ? 'armable' : ''}`,
+  const card = (t, cls) => trooperCard(withRank({ ...t, bondName: cls === 'crew' ? bondName(p.roster, t) : null }), {
+    slot: -1, img: s.portraits?.get(t.id), bars: s.bars, level: levelFor(t.xp), cls: `in ${cls} ${s.armed !== null && cls === 'crew' ? 'armable' : ''} ${s.dossier === t.id ? 'sel' : ''}`,
     extra: `<div class="st">${t.kills} kills · ${t.runs} ops</div>${cls === 'crew' ? treat(t) : ''}`,
   });
   // A bad quirk treated for credits (meta/quirks.js).
@@ -30,11 +33,13 @@ export function kestrelHtml(p, s) {
     return `<div class="up"><div><b>${u.label}</b> <span class="tier">${'■'.repeat(tier)}${'□'.repeat(u.costs.length - tier)}</span><small>${u.text}</small></div>
       <button data-up="${k}" ${cost === null || p.credits < cost ? 'disabled' : ''}>${cost === null ? 'MAX' : `${cost} cr`}</button></div>`;
   }).join('');
-  const memorial = p.memorial.slice(-8).reverse().map((m) => `<li><span style="color:${tierOf(m.rank).color}">${m.rank} ${esc(m.name)}</span> <small>${m.kills} kills · ${m.runs} ops · threat ${m.threat}</small></li>`).join('');
+  const memorial = p.memorial.slice(-8).reverse().map((m) => `<li><span style="color:${tierOf(m.rank).color}">${m.rank} ${esc(m.name)}</span> <small>${m.kills} kills · ${m.runs} ops · threat ${m.threat}${m.bond ? ` · bonded with ${esc(m.bond)}` : ''}</small></li>`).join('');
+  const dossier = s.dossier ? p.roster.find((t) => t.id === s.dossier) : null;
   return `<div class="cols kestrel">
     <div class="col">
-      <h2>ROSTER <small>${s.armed !== null ? 'now click a trooper to equip' : `everyone aboard the Kestrel · ${p.wins}/${p.runs} extractions · ${p.totals.kills} kills`}</small></h2>
+      <h2>ROSTER <small>${s.armed !== null ? 'now click a trooper to equip' : `everyone aboard the Kestrel · ${p.wins}/${p.runs} extractions · ${p.totals.kills} kills · click a trooper for the dossier`}</small></h2>
       <div class="roster">${p.roster.map((t) => card(t, 'crew')).join('')}</div>
+      ${dossier ? dossierHtml(p, dossier) : ''}
       <div class="row2"><button class="recruit">${s.offersOpen ? 'CLOSE' : 'RECRUIT TROOPER'} · ${p.roster.length < 4 ? 'FREE' : `${recruitCost(p)} cr`}</button></div>
       ${s.offersOpen ? `<h2>VOLUNTEERS <small>pick one to sign on</small></h2><div class="roster recruits">${(s.recruitPool ?? []).map((t) => card(t, 'volunteer')).join('')}</div>` : ''}
     </div>

@@ -81,6 +81,9 @@ export class Journal {
     on('distress-answered', ({ survivor }) => [`Distress call answered: ${name(survivor)} found`, 'good']);
     on('downed', ({ marine }) => [`${name(marine)} down`, 'danger']);
     on('revived', ({ marine, by, stim }) => [`${name(marine)} back on his feet${by ? `, ${name(by)}'s work` : ''}${stim ? ' (stim)' : ''}`, 'good']);
+    on('second-wind', ({ marine }) => [`${name(marine)} gets himself up`, 'good']);
+    on('avenge', ({ marine, down }) => [`${name(marine)} goes after them for ${name(down)}`, 'warn']);
+    on('bond-lost', ({ marine, lost }) => [`${name(marine)} saw ${name(lost)} die`, 'danger']);
     on('mended', ({ marine }) => [`${name(marine)}'s wound mended`, 'good']);
     on('marine-died', ({ marine }) => [`${name(marine)} killed in action`, 'danger']);
     on('dragged', ({ marine }) => [`${name(marine)} dragged off`, 'danger']);

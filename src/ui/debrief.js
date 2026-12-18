@@ -43,7 +43,8 @@ export class DebriefScreen {
       const hi = LEVELS[lvl] ?? lo + 1;
       const frac = Math.min(1, (tr.xp - lo) / (hi - lo));
       const grew = Object.entries(t.gains ?? {}).map(([k, n]) => `<li><b>${STATS.LABEL[k]} ${tr.stats[k] - n} → ${tr.stats[k]}</b> <small>${EARNED_BY[k]}</small></li>`).join('');
-      return `<div class="dt"><b style="color:${tierForLevel(lvl).color}">${rankFor(lvl)} ${esc(t.name)}</b> ${archetypeChip(tr)}<span>+${t.xp} XP${t.after > t.before ? ` · <em>PROMOTED to LV ${t.after}</em>` : ''}</span>
+      const grief = d.grieving?.find((g) => g.id === t.id);
+      return `<div class="dt"><b style="color:${tierForLevel(lvl).color}">${rankFor(lvl)} ${esc(t.name)}</b> ${archetypeChip(tr)}<span>+${t.xp} XP${t.promoted ? ` · <em>PROMOTED to ${esc(t.promoted).toUpperCase()}</em>${t.offer ? ' · a speciality to choose at the Kestrel' : ''}` : t.after > t.before ? ` · <em>LV ${t.after}</em>` : ''}${grief ? ` · <em class="grief">GRIEVING for ${esc(grief.lost)}</em>` : ''}</span>
         <div class="xp"><i style="width:${frac * 100}%"></i></div>
         ${statBars(tr, { gains: t.gains })}
         ${grew ? `<ul class="grew">${grew}</ul>` : ''}${learning(tr, t.gains)}</div>`;
@@ -71,6 +72,7 @@ export class DebriefScreen {
         <div class="col">
           <h2>SQUAD</h2>
           <div class="dts">${troopers}</div>
+          ${d.bonds?.length ? `<h2>BONDS <small>two who keep coming home together</small></h2><ul class="bonds">${d.bonds.map(([a, b]) => `<li><b>${esc(a)}</b> and <b>${esc(b)}</b> are bonded: each steadies the other close by, fights harder when the other goes down - and grieves if the other dies.</li>`).join('')}</ul>` : ''}
           <button class="deploy">RETURN TO THE KESTREL ▶</button>
         </div>
       </div>

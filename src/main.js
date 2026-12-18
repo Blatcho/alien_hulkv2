@@ -292,7 +292,7 @@ class Game {
   debriefRun() {
     const result = this.world.results();
     const run = this.campaignRun ?? {};
-    const debrief = applyRun(this.profile, result, { node: run.node, bonuses: run.bonuses });
+    const debrief = applyRun(this.profile, result, { node: run.node, bonuses: run.bonuses, ship: run.name ?? null });
     saveProfile(this.profile);
     saveRun(null);
     // The service record (meta/record.js) takes the run too, and may unlock something.

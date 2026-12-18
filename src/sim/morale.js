@@ -37,9 +37,9 @@ export class Morale {
     this.check();
   }
 
-  /** A veteran standing: shaken at worst, never breaking. */
+  /** A veteran standing - or a rallying voice (meta/specialities.js): shaken at worst, never breaking. */
   floor() {
-    return this.world.squad.order.some((m) => m.role === 'veteran') ? MORALE.VETERAN : 0;
+    return this.world.squad.order.some((m) => m.role === 'veteran' || m.specs?.has('rally')) ? MORALE.VETERAN : 0;
   }
 
   update(dt) {

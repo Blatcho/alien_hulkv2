@@ -13,7 +13,10 @@ import { HULL_CLASSES } from '../gen/classes.js';
 import { BONUSES, CONTRACTS, contractText } from '../gen/contracts.js';
 import { DIFFICULTY, fitDifficulty } from '../meta/difficulty.js';
 import { HEAT, HEAT_KEYS, fitHeat, heatDanger, heatPay, heatPayText, heatSquad } from '../meta/heat.js';
-import { buyUpgrade, deployable, equipFromStash, fit, levelFor, rankFor, recruit, recruitOffers, saveProfile, treatQuirk } from '../meta/profile.js';
+import { buyUpgrade, chooseSpec, deployable, equipFromStash, fit, levelFor, pendingPromotions, rankFor, recruit, recruitOffers, saveProfile, treatQuirk } from '../meta/profile.js';
+import { SPECS, SPEC_MAX } from '../meta/specialities.js';
+import { bondName } from '../meta/bonds.js';
+import { tierOf } from '../meta/ranks.js';
 import { EVENTS, applyEvent, eventOptions } from '../meta/events.js';
 import { MODIFIERS } from '../meta/ships.js';
 import { portraitMap } from '../render/portraits.js';
@@ -88,7 +91,18 @@ export class LaunchScreen {
   /** The derelict this launch is for. */
   get ship() { return this.campaign ? this.offers[this.pick] : this.o.ship; }
 
-  rosterPool() { return this.profile.roster.filter((t) => t.alive).map((t) => ({ ...t, rank: rankFor(levelFor(t.xp)) })); }
+  rosterPool() { return this.profile.roster.filter((t) => t.alive).map((t) => ({ ...t, rank: rankFor(levelFor(t.xp)), bondName: bondName(this.profile.roster, t) })); }
+
+  /** Promotions since the last run (meta/specialities.js): one card each, a speciality to choose from three. */
+  promoHtml() {
+    return pendingPromotions(this.profile).map(({ trooper: t, rank, offer }) => {
+      const tier = tierOf(rank);
+      const n = (t.specs ?? []).length;
+      return `<div class="kevent promo" style="--rank:${tier.color}"><h2>PROMOTION <small>${esc(tier.abbr)} ${esc(t.name)} · ${esc(tier.name)} · choose a speciality</small></h2>
+        <p>${esc(t.name)} made ${esc(tier.name)}. The rank lets ${esc(t.name)} learn one of three things, for good${n ? ` (${n}/${SPEC_MAX} so far)` : ''}.</p>
+        <div class="evopts perks">${offer.filter((k) => SPECS[k]).map((k) => `<button data-spec="${k}" data-who="${t.id}"><b>${esc(SPECS[k].label)}</b><small>${esc(SPECS[k].text)}</small></button>`).join('')}</div></div>`;
+    }).join('');
+  }
 
   /** Something happened aboard since the last run (meta/events.js): one card, answered before launching. */
   eventHtml() {
@@ -233,7 +247,7 @@ export class LaunchScreen {
     const slots = this.lead ? LEAD_SLOTS : SLOTS;
     const cards = this.pool.map((t) => trooperCard(t, { slot: this.selected.indexOf(t.id), slots, lead: this.lead, img: this.portraits.get(t.id), bars: this.bars, cls: `pick ${fit(t) ? '' : 'unfit'}`, drag: true })).join('');
     const command = Object.entries(COMMAND).map(([k, c]) => `<button data-control="${k}" class="${this.control === k ? 'on' : ''}" title="${esc(c.text)}">${c.label}</button>`).join('');
-    const launch = `${this.campaign ? this.eventHtml() + this.offersHtml() : ''}
+    const launch = `${this.campaign ? this.promoHtml() + this.eventHtml() + this.offersHtml() : ''}
       <div class="cols">
         <div class="col">
           <h2>TROOPERS <small>${this.say(this.lead ? 'click to add or remove · the first you pick is you, up to three more follow' : 'click to add or remove · the order you pick is the line')}</small>
@@ -251,7 +265,7 @@ export class LaunchScreen {
           <button class="deploy" ${ready ? '' : 'disabled'}>${deployText}</button>
         </div>
       </div>`;
-    const kestrel = this.campaign && this.tab === 'kestrel' ? kestrelHtml(p, { portraits: this.portraits, armed: this.armed, offersOpen: this.offersOpen, recruitPool: this.recruitPool, bars: true }) : '';
+    const kestrel = this.campaign && this.tab === 'kestrel' ? kestrelHtml(p, { portraits: this.portraits, armed: this.armed, offersOpen: this.offersOpen, recruitPool: this.recruitPool, bars: true, dossier: this.dossier ?? null }) : '';
     this.el.innerHTML = `<div class="cmd panel">
       <div class="top"><h1>${esc(o.heading ?? (this.campaign ? 'KESTREL 21 · LAUNCH' : 'BRIEFING'))}</h1><div class="stats">${stats}</div>${tabs}<span class="help-slot"></span>
         <button class="quit">${esc(o.backLabel ?? 'BACK')}</button></div>
@@ -282,6 +296,7 @@ export class LaunchScreen {
     el.querySelectorAll('[data-hull]').forEach((b) => b.addEventListener('click', () => this.o.onHull?.(b.dataset.hull || null)));
     el.querySelectorAll('[data-job]').forEach((b) => b.addEventListener('click', () => this.o.onJob?.(b.dataset.job || null)));
     el.querySelectorAll('[data-ev]').forEach((b) => b.addEventListener('click', () => { const r = applyEvent(this.profile, b.dataset.ev); if (r) { this.eventLine = r.line; this.save(); this.renderPortraits(); } this.render(); }));
+    el.querySelectorAll('[data-spec]').forEach((b) => b.addEventListener('click', () => { if (chooseSpec(this.profile, b.dataset.who, b.dataset.spec)) this.save(); this.render(); }));
     el.querySelector('.barsmode').addEventListener('click', () => { this.bars = !this.bars; try { localStorage.setItem(BARS_KEY, this.bars ? 'on' : 'off'); } catch { /* private mode */ } this.render(); });
     el.querySelector('.change')?.addEventListener('click', () => { this.settingsOpen = !this.settingsOpen; this.render(); });
     el.querySelectorAll('[data-heat]').forEach((b) => b.addEventListener('click', () => {
@@ -312,7 +327,10 @@ export class LaunchScreen {
   bindKestrel() {
     const p = this.profile;
     bindKestrel(this.el, {
-      onTrooper: (id) => { if (this.armed === null) return; equipFromStash(p, id, this.armed); this.armed = null; this.save(); this.render(); },
+      onTrooper: (id) => {
+        if (this.armed === null) { this.dossier = this.dossier === id ? null : id; this.render(); return; } // his dossier (ui/dossier.js)
+        equipFromStash(p, id, this.armed); this.armed = null; this.save(); this.render();
+      },
       onStash: (i) => { this.armed = this.armed === i ? null : i; this.render(); },
       onUpgrade: (k) => { if (buyUpgrade(p, k)) { this.save(); this.render(); } },
       onTreat: (id, key) => { if (treatQuirk(p, id, key)) { this.save(); this.render(); } },

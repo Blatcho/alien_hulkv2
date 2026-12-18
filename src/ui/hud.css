@@ -629,6 +629,27 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color:
 .chip.quirk.good { border-color: #4e6e4a; color: #b8d8a8; }
 .chip.quirk.bad { border-color: #6a3a6a; color: #d8a0d8; }
 .chip.wound { border-color: #a06040; color: #e0a080; }
+/* Specialities, bonds, promotions and the dossier (meta/specialities.js, meta/bonds.js, ui/dossier.js) */
+.chip.spec { border-color: #6a5a2a; color: #e0c070; }
+.chip.bond { border-color: #3a6a7a; color: #9fd0e8; }
+.kevent.promo { border-color: var(--rank); background: linear-gradient(100deg, color-mix(in srgb, var(--rank) 12%, transparent), transparent 60%), rgba(10,14,14,.7); }
+.kevent.promo h2 small { color: var(--rank); }
+.kevent.promo .perks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.kevent.promo .perks button { min-width: 0; }
+.kevent.promo .perks button b { color: var(--rank); }
+.kevent.promo .perks button:hover { border-color: var(--rank); box-shadow: 0 0 10px color-mix(in srgb, var(--rank) 40%, transparent); }
+.dossier { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--rank, var(--edge)); background: linear-gradient(100deg, color-mix(in srgb, var(--rank) 10%, transparent), transparent 50%), rgba(10,14,14,.8); }
+.dossier h2 { margin: 0 0 6px; color: var(--rank); }
+.dossier .drow { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-dim); margin-bottom: 8px; }
+.dossier .drow .bond { color: #9fd0e8; } .dossier .drow .wound { color: #e0a080; }
+.dossier .dcols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dossier h3 { margin: 6px 0 4px; font-size: 11px; letter-spacing: 2px; color: var(--ink-dim); } .dossier h3:first-child { margin-top: 0; }
+.dossier ul { list-style: none; padding: 0; margin: 0; font-size: 12px; }
+.dossier li { padding: 2px 0; } .dossier li b { font-weight: normal; color: #e0c070; } .dossier li small { display: block; color: var(--ink-dim); font-size: 11px; }
+.dossier li.good b { color: #b8d8a8; } .dossier li.bad b { color: #d8a0d8; } .dossier li.empty { color: var(--ink-dim); }
+.dossier .hist li span { display: inline-block; min-width: 44px; color: var(--ink-dim); font-size: 10px; letter-spacing: 1px; }
+.debrief .bonds { list-style: none; padding: 0; margin: 0; font-size: 12px; color: var(--ink-dim); } .debrief .bonds b { color: #9fd0e8; font-weight: normal; }
+.debrief .dt em.grief { color: #d8a0d8; }
 .rt.unfit { opacity: .45; cursor: not-allowed; }
 .rt.unfit:hover { opacity: .5; }
 .relics { display: grid; gap: 6px; }

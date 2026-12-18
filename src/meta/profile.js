@@ -3,11 +3,14 @@
 //
 // Loop: Command (spend, recruit, equip, pick a derelict) -> run -> Debrief (credits, XP and
 // rank, stats grown by learning by doing, permadeath) -> Command. Extraction raises the threat.
-// Troopers and their stats live in meta/candidates.js.
+// Troopers and their stats live in meta/candidates.js; what a promotion lets them learn in
+// meta/specialities.js; bonds between them and their dossiers in meta/bonds.js.
 import { Rng } from '../core/rng.js';
 import { ARCHETYPES, makeCandidate, normStats, starterSquad } from './candidates.js';
 import { grow } from './growth.js';
 import { tierForLevel } from './ranks.js';
+import { SPECS, canLearn, offerSpecs, specMods } from './specialities.js';
+import { breakBond, note, serveTogether } from './bonds.js';
 import { statsToMods } from '../sim/stats.js';
 import { evaluateBonuses } from '../gen/contracts.js';
 import { advanceSector, makeSector, sectorCleared } from './sector.js';
@@ -51,7 +54,7 @@ export function rankFor(level) { return tierForLevel(level).abbr; }
 export const makeTrooper = (rng, opts) => makeCandidate(rng, opts);
 
 /** Simulation modifiers for a roster entry (sim/stats.js). */
-export const trooperMods = (t) => quirkMods(statsToMods(t.stats, t.loadout?.weapon), t.quirks ?? []);
+export const trooperMods = (t) => specMods(quirkMods(statsToMods(t.stats, t.loadout?.weapon), t.quirks ?? []), t.specs ?? []);
 
 // ------------------------------------------------------------------ profile
 
@@ -61,9 +64,11 @@ export const trooperMods = (t) => quirkMods(statsToMods(t.stats, t.loadout?.weap
  */
 export function newProfile(seed = Date.now().toString(36), { issue = [] } = {}) {
   const q = new Rng(seed, 'quartermaster');
+  const roster = starterSquad(seed);
+  for (const t of roster) note(t, 'Signed on with the Kestrel', 0);
   return {
     version: PROFILE_VERSION, seed, credits: 150, threat: 0, runs: 0, wins: 0, bestThreat: 0,
-    roster: starterSquad(seed), squad: null, memorial: [], stash: issue.map((w) => rollWeapon(q, { cls: w.cls, rarity: w.rarity })),
+    roster, squad: null, memorial: [], stash: issue.map((w) => rollWeapon(q, { cls: w.cls, rarity: w.rarity })),
     upgrades: { armor: 0, stims: 0, cooling: 0, neural: 0, tracker: 0, salvage: 0, medbay: 0 },
     totals: { kills: 0, rescued: 0, salvage: 0, credits: 0 }, seedCounter: 0,
     sector: makeSector(seed, 0), sectors: 0, // the map (meta/sector.js), and sectors cleared
@@ -106,6 +111,7 @@ export function recruit(profile, pick) {
   if (!free && profile.credits < cost) return null;
   if (!free) profile.credits -= cost;
   const t = typeof pick?.next === 'function' ? makeCandidate(pick) : pick;
+  note(t, `Signed on at threat ${profile.threat}`, profile.runs);
   profile.roster.push(t);
   profile.recruits = (profile.recruits ?? 0) + 1;
   return t;
@@ -137,11 +143,14 @@ export function equipFromStash(profile, trooperId, stashIndex) {
 }
 
 /**
- * Fold a finished run into the profile. `result` comes from World.results().
- * Returns a debrief: credit lines, per-trooper XP/level changes, deaths.
+ * Fold a finished run into the profile. `result` comes from World.results(); `options`: node
+ * (the sector node), bonuses, ship (its name, for the dossiers).
+ * Returns a debrief: credit lines, per-trooper XP/level changes (a promotion, with a speciality
+ * to choose), deaths, the bonds made, the grieving.
  */
 export function applyRun(profile, result, options = {}) {
   const won = result.status === 'won';
+  const ship = options.ship ? ` aboard ${options.ship}` : '';
   const lines = [];
   const add = (label, value) => { if (value) lines.push({ label, value: Math.round(value) }); };
   const mult = result.rewardMult ?? 1;
@@ -189,6 +198,8 @@ export function applyRun(profile, result, options = {}) {
   for (const t of profile.roster) if (t.rest > 0 && !result.troopers.some((r) => r.id === t.id)) { t.rest--; if (t.rest <= 0) { t.rest = 0; t.wound = null; } }
   const quirkRng = new Rng(`${profile.seed}/${profile.runs}`, 'quirks');
   const troopers = [];
+  const grieving = [];
+  const boss = won && result.contract?.done !== false && (result.contract?.kind === 'queen' || result.contract?.kind === 'praetorian') ? result.contract.kind : null;
   for (const r of result.troopers) {
     const t = profile.roster.find((q) => q.id === r.id);
     if (!t) continue;
@@ -200,27 +211,60 @@ export function applyRun(profile, result, options = {}) {
     t.runs++;
     if (!r.alive) {
       t.alive = false;
-      profile.memorial.push({ name: t.name, rank: rankFor(before), kills: t.kills, runs: t.runs, threat: profile.threat - (won ? 1 : 0), cause: r.cause ?? 'KIA' });
+      // His bond-mate (meta/bonds.js) grieves - a bad quirk - and the bond is gone.
+      const mate = breakBond(profile.roster, t, { grief: true, run: profile.runs });
+      if (mate) grieving.push({ id: mate.id, name: mate.name, lost: t.name });
+      profile.memorial.push({ name: t.name, rank: rankFor(before), kills: t.kills, runs: t.runs, threat: profile.threat - (won ? 1 : 0), cause: r.cause ?? 'KIA', specs: [...(t.specs ?? [])], bond: mate?.name ?? null });
       troopers.push({ id: t.id, name: t.name, died: true, xp: 0 });
       continue;
     }
     t.xp += xp;
+    // The dossier (meta/bonds.js note): what this run was for him.
+    if (boss) note(t, `Killed the ${boss === 'queen' ? 'queen' : 'praetorian'}${ship}`, profile.runs);
+    else if (r.kills >= 10) note(t, `${r.kills} kills${ship}`, profile.runs);
+    if (r.downs > 0) note(t, `Down${r.downs > 1 ? ` ${r.downs} times` : ''}${ship}${won ? ', came home' : ''}`, profile.runs);
     if (won && r.weaponItem) t.weaponItem = r.weaponItem; // keep what they carried home
     if (r.downs > 0) t.downsEver = (t.downsEver ?? 0) + r.downs;
     // A wound carried home: healed by the Kestrel's medbay, else he sits the next run out.
     let wound = null;
-    if (won && r.wound) { if (profile.upgrades.medbay > 0) wound = 'healed'; else { t.wound = r.wound; t.rest = 1; wound = r.wound; } }
+    if (won && r.wound) { if (profile.upgrades.medbay > 0) wound = 'healed'; else { t.wound = r.wound; t.rest = 1; wound = r.wound; note(t, `Wounded (bad ${r.wound})${ship}`, profile.runs); } }
     const after = levelFor(t.xp);
     const gains = grow(t, r.usage);               // learning by doing (meta/growth.js)
     const quirk = won ? earnQuirk(t, r, result.flags ?? {}, quirkRng) : null; // (meta/quirks.js)
     if (quirk) t.quirks = [...(t.quirks ?? []), quirk];
-    troopers.push({ id: t.id, name: t.name, xp, before, after, gains, usage: r.usage ?? {}, wound, quirk });
+    // A new rank (meta/ranks.js): a speciality to choose at the Kestrel (meta/specialities.js),
+    // three on offer, seeded so a reload offers the same three.
+    const tier = tierForLevel(after);
+    let promoted = null;
+    if (tier !== tierForLevel(before)) {
+      promoted = tier.name;
+      note(t, `Promoted to ${tier.name}${ship}`, profile.runs);
+      if (canLearn(t)) { t.promos = [...(t.promos ?? []), { rank: tier.key, offer: offerSpecs(t, new Rng(`${profile.seed}/${t.id}/${tier.key}`, 'speciality')) }]; }
+    }
+    troopers.push({ id: t.id, name: t.name, xp, before, after, gains, usage: r.usage ?? {}, wound, quirk, promoted, offer: promoted && t.promos?.length ? t.promos[t.promos.length - 1].offer : null });
   }
+  // Everyone who came home together (meta/bonds.js): the pairs that have served long enough bond.
+  const home = won ? result.troopers.filter((r) => r.alive).map((r) => profile.roster.find((q) => q.id === r.id)).filter((t) => t?.alive) : [];
+  const bonds = serveTogether(home, profile.runs).map(([a, b]) => [a.name, b.name]);
   // Something may happen aboard the Kestrel before the next launch (meta/events.js).
   profile.pendingEvent = rollEvent(profile);
   profile.boon = null;
   profile.roster = profile.roster.filter((t) => t.alive);
-  return { won, lines, earned, troopers, contract, sector, relics: won ? result.relics ?? [] : [], event: profile.pendingEvent };
+  return { won, lines, earned, troopers, contract, sector, relics: won ? result.relics ?? [] : [], event: profile.pendingEvent, bonds, grieving };
+}
+
+/** The promotions waiting on a choice: [{trooper, rank, offer}] (meta/specialities.js). */
+export const pendingPromotions = (profile) => profile.roster.filter((t) => t.alive && t.promos?.length).map((t) => ({ trooper: t, ...t.promos[0] }));
+
+/** Pick a speciality for a promoted trooper: one of the three on offer. */
+export function chooseSpec(profile, trooperId, key) {
+  const t = profile.roster.find((q) => q.id === trooperId);
+  const promo = t?.promos?.[0];
+  if (!promo || !promo.offer.includes(key) || !SPECS[key] || (t.specs ?? []).includes(key) || !canLearn(t)) return false;
+  t.specs = [...(t.specs ?? []), key];
+  t.promos = t.promos.slice(1);
+  note(t, `Speciality: ${SPECS[key].label}`, profile.runs);
+  return true;
 }
 
 /** Treat a bad quirk at the Kestrel (meta/quirks.js): it costs, and it's gone. */
@@ -278,6 +322,8 @@ export function migrate(p) {
     p.lastEvent ??= null;
     p.boon ??= null;
     p.heat ??= [];
+    // Specialities, bonds and dossiers (meta/specialities.js, meta/bonds.js).
+    for (const t of p.roster ?? []) { t.specs ??= []; t.promos ??= []; t.served ??= {}; t.bond ??= null; t.history ??= []; }
   }
   return p.version === PROFILE_VERSION ? p : null;
 }

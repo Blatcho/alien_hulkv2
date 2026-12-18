@@ -401,6 +401,14 @@ export const ABILITY = {
   DRESSINGS: 3, DRESSING: 22, HURT: 0.5, REACH: 4.5, DRESS_EVERY: 6,
 };
 
+// Specialities and bonds (meta/specialities.js, meta/bonds.js) as the simulation reads them:
+// AVENGE a squad-mate (or a bond-mate) down puts an Avenger's rounds up DMG x for T seconds;
+// SECOND_WIND a man with the speciality, down for T seconds with nobody working on him, gets
+// himself up on HP of his health, once a run; AMBUSH an Ambusher's round into anything that
+// hasn't noticed the squad; PACK what a Pack mule carries over issue; BOND_R how close a
+// bond-mate must stand to steady a man's nerve.
+export const SPEC = { AVENGE: { T: 20, DMG: 1.2 }, SECOND_WIND: { T: 6, HP: 0.2 }, AMBUSH: 1.6, PACK: 1, BOND_R: 5 };
+
 // Squad morale (sim/morale.js): START, settling to REST at DRIFT a second out of a fight; what
 // moves it; the floor a veteran on his feet holds it at (shaken, never breaking); and what each
 // level does to their aim (spread x), reactions (acquire x) and nerve (added panic chance).

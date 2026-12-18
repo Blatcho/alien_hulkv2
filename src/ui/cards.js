@@ -8,6 +8,7 @@ import { RARITY } from '../sim/loot.js';
 import { portrait } from './icons.js';
 import { archetypeChip, meleeSuffix, statBars } from './statbars.js';
 import { quirkChips } from '../meta/quirks.js';
+import { specChips } from '../meta/specialities.js';
 
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -50,11 +51,17 @@ export function trooperCard(t, o = {}) {
   </div>`;
 }
 
-/** A wound he's resting, and the quirks he carries (meta/quirks.js). */
+/**
+ * A wound he's resting, the specialities his promotions taught him (meta/specialities.js), his
+ * bond-mate (meta/bonds.js; `t.bondName`, filled in by the screen that has the roster) and the
+ * quirks he carries (meta/quirks.js).
+ */
 export function traitChips(t) {
+  const specs = specChips(t).map((q) => `<span class="chip spec" title="${esc(q.text)}">${esc(q.label)}</span>`).join('');
+  const bond = t.bondName ? `<span class="chip bond" title="Bonded: steadies him when close, fights harder when ${esc(t.bondName)} goes down - and grieves if ${esc(t.bondName)} dies">◆ ${esc(t.bondName)}</span>` : '';
   const quirks = quirkChips(t).map((q) => `<span class="chip quirk ${q.good ? 'good' : 'bad'}" title="${esc(q.text)}">${esc(q.label)}</span>`).join('');
   const wound = t.rest > 0 && t.wound ? `<span class="chip wound" title="Resting a wound: sits this run out (a Kestrel medbay heals them on the way home)">${t.wound === 'leg' ? 'LEG WOUND' : 'ARM WOUND'} · RESTING</span>` : '';
-  return quirks || wound ? `<div class="chips traits">${wound}${quirks}</div>` : '';
+  return specs || bond || quirks || wound ? `<div class="chips traits">${wound}${specs}${bond}${quirks}</div>` : '';
 }
 
 /**

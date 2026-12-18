@@ -8,7 +8,7 @@
 // the right stick aims, the trigger fires; a hostile close to his line of aim draws the rounds
 // in (assist), so a thumb-stick is enough against something skittering along a ceiling.
 import { practice } from './stats.js';
-import { ABILITY, BREAK, DRILL, ROE, DOORS } from '../core/config.js';
+import { ABILITY, BREAK, DRILL, ROE, DOORS, SPEC } from '../core/config.js';
 import { G } from '../physics/physics.js';
 import { bodyPoint, canSee } from '../vis/sight.js';
 import { barrelValue, blastSafe, lampOnRay } from './hazards.js';
@@ -149,12 +149,12 @@ function fire(world, m, t, aim = null) {
       continue;
     }
     if (!r.entity) continue;
-    let dmg = world.rng.int(W.damage[0], W.damage[1]) * (world.stimT > 0 ? 1.15 : 1) * m.mods.damage;
+    let dmg = world.rng.int(W.damage[0], W.damage[1]) * (world.stimT > 0 ? 1.15 : 1) * m.mods.damage * (m.avengeT > 0 ? SPEC.AVENGE.DMG : 1); // (a mate down: an Avenger's fury)
     if (m.mods.crit > 0 && world.luck.chance(m.mods.crit)) { dmg *= 1.8; practice(m, 'lck', 0.15); } // Luck
     if (r.entity.kind === 'alien') practice(m, 'acc', 1 / (W.pellets ?? 1));
     if (W.falloff) dmg *= Math.min(1, Math.max(0.25, 1.25 - r.dist / W.range));
-    // The marksman: a round into one that hasn't noticed the squad (asleep, or shadowing it).
-    if (m.role === 'marksman' && r.entity.kind === 'alien' && (r.entity.state === 'dormant' || r.entity.stalk)) dmg *= ABILITY.SNIPE;
+    // The marksman - or an Ambusher (meta/specialities.js): a round into one that hasn't noticed the squad (asleep, or shadowing it).
+    if (r.entity.kind === 'alien' && (r.entity.state === 'dormant' || r.entity.stalk)) { if (m.role === 'marksman') dmg *= ABILITY.SNIPE; else if (m.specs?.has('ambusher')) dmg *= SPEC.AMBUSH; }
     world.damage(r.entity, dmg, m, { x: r.x1, y: r.y1, dx: r.dx, dy: r.dy, stagger: m.mods.stagger === 1 ? W.stagger : (W.stagger ?? 0.12) * m.mods.stagger });
   }
 }
