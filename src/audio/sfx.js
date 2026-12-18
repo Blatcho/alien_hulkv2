@@ -524,6 +524,7 @@ export class Sfx {
     on('buildup', () => this.distant('alien_growl', 2.2));
     on('wave', () => this.distant('alien_screech'));
     on('explosion', ({ x }) => this.boom(x));
+    on('dust-flash', ({ x0, x1 }) => this.boom((x0 + x1) / 2)); // (the hold's air going up: one long boom under the charges)
     on('prop-destroyed', ({ entity }) => { if (!entity.explosive) this.clang(entity.x); });
     on('door-work', ({ portal }) => this.play('ambience_beep', portal.x, 2.5, { gap: 0.5 })); // the door panel
     on('door', ({ portal, open }) => this.door(portal.x, open));

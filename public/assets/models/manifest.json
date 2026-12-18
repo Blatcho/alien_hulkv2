@@ -1,5 +1,5 @@
 {
-  "built": 1797604419978,
+  "built": 1797618849871,
   "models": {
     "alien": {
       "name": "alien",
@@ -597,7 +597,14 @@
         "gas_cylinder",
         "fuse_box",
         "fuse_box_broken",
-        "rubble"
+        "rubble",
+        "ore_hopper",
+        "ore_spill",
+        "drill",
+        "conveyor",
+        "smelter",
+        "ore_cart",
+        "charge_crate"
       ],
       "pieces": {
         "crate": {
@@ -794,6 +801,41 @@
           "w": 1.319,
           "h": 0.373,
           "tris": 454
+        },
+        "ore_hopper": {
+          "w": 2.4,
+          "h": 2.851,
+          "tris": 1214
+        },
+        "ore_spill": {
+          "w": 2.322,
+          "h": 0.868,
+          "tris": 634
+        },
+        "drill": {
+          "w": 2.62,
+          "h": 2.1,
+          "tris": 1134
+        },
+        "conveyor": {
+          "w": 3.08,
+          "h": 1.007,
+          "tris": 1115
+        },
+        "smelter": {
+          "w": 3.122,
+          "h": 2.52,
+          "tris": 1134
+        },
+        "ore_cart": {
+          "w": 1.7,
+          "h": 1.26,
+          "tris": 945
+        },
+        "charge_crate": {
+          "w": 1.215,
+          "h": 1.01,
+          "tris": 925
         }
       },
       "bounds": {
@@ -879,6 +921,7 @@
         "wall_cargo",
         "wall_rack",
         "wall_promenade",
+        "wall_ore",
         "floor_trim",
         "ceiling_pipes",
         "ceiling_lamp",
@@ -962,6 +1005,11 @@
           "w": 2,
           "h": 4.5,
           "tris": 1343
+        },
+        "wall_ore": {
+          "w": 2,
+          "h": 4.5,
+          "tris": 1769
         },
         "floor_trim": {
           "w": 2,

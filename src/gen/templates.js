@@ -48,6 +48,16 @@ export const PROPS = {
   lab_bench:    { w: 2.2, z: -1.0, h: 1.3, hp: 26, wreck: 'rubble' },
   galley_counter:{ w: 2.2, z: -1.2, h: 1.4, hp: 30, wreck: 'rubble' },
   kiosk:        { w: 1.4, z: -1.5, h: 2.3, hp: 34, wreck: 'rubble' },
+  // An ore barge's kit (gen/classes.js barge): hoppers that spill their ore when shot, the drill
+  // heads, a conveyor, the smelter, an ore cart on the walking line - and crated mining charges,
+  // the biggest blast aboard any ship (sim/hazards.js).
+  ore_hopper:   { w: 2.4, z: -1.3, h: 2.6, hp: 45, wreck: 'ore_spill' },
+  ore_spill:    { w: 2.2, z: -1.1, h: 0.7 },
+  drill:        { w: 2.6, z: -1.0, h: 2.1, hp: 60, wreck: 'rubble' },
+  conveyor:     { w: 3.0, z: -1.2, h: 1.0, hp: 40, wreck: 'rubble' },
+  smelter:      { w: 3.0, z: -1.1, h: 2.5, hp: 70, wreck: 'rubble' },
+  ore_cart:     { w: 1.6, z: 0, h: 1.1, obstacle: 'jump' },
+  charge_crate: { w: 1.1, z: -1.1, h: 0.9, hp: 16, explosive: true, blast: { r: 5.6, damage: 150, noise: 60 }, wreck: 'rubble' },
   // Hazards (sim/hazards.js): a gas cylinder's smaller blast; a fuse box that takes the room's lights with it.
   gas_cylinder: { w: 0.6, z: -1.1, h: 1.5, hp: 14, explosive: true, blast: { r: 3.0, damage: 70, noise: 32 }, wreck: 'barrel_wreck' },
   fuse_box:     { w: 0.8, z: -1.6, h: 2.1, hp: 15, wall: true, fuse: true, wreck: 'fuse_box_broken' },
@@ -61,6 +71,9 @@ export const PROPS = {
 // props: [kind, weight]; density: expected props per 10 m of floor.
 // only: the hull classes (gen/classes.js) that have the room at all; the classes also weight the
 // types they have (types) and cap them (quotas).
+// dust: the air hangs with ore dust - the first blast in the room lights all of it (sim/hazards.js
+// igniteDust): everyone in the room is scorched, every charge and drum in it goes up, the deck
+// burns end to end. Once; then the dust is burnt out.
 export const ROOM_TYPES = {
   airlock:     { weight: 0, label: 'Airlock', backdrop: { plain: 2, hazard: 3 }, props: [], density: 0, light: 'red' },
   cockpit:     { weight: 0, label: 'Command deck', backdrop: { screen: 3, window: 4 }, props: [['console', 1]], density: 0, light: 'normal' },
@@ -75,11 +88,14 @@ export const ROOM_TYPES = {
   // Class rooms.
   magazine:    { weight: 1.5, minCells: 3, only: ['corvette'], label: 'Missile magazine', backdrop: { hazard: 2, rack: 2, plain: 1 }, props: [['missile', 3], ['barrel_explosive', 2], ['bigcrate', 1], ['ammo_rack', 1.5], ['crate', 1]], density: 2.8, light: 'red' },
   barracks:    { weight: 2, only: ['corvette'], label: 'Barracks', backdrop: { rack: 2, plain: 2, shelves: 1 }, props: [['bunk', 4], ['locker', 3], ['ammo_rack', 1], ['chest', 1.5], ['fuse_box', 0.4]], density: 3.4, light: 'dim' },
-  galley:      { weight: 1.5, only: ['liner', 'station', 'corvette'], label: 'Galley', backdrop: { cabin: 2, shelves: 2, plain: 1 }, props: [['galley_counter', 3], ['table', 3], ['shelf', 1.5], ['cabinet', 0.8], ['crate', 1], ['barrel', 1], ['gas_cylinder', 1.2]], density: 3.0, light: 'normal' },
+  galley:      { weight: 1.5, only: ['liner', 'station', 'corvette', 'barge'], label: 'Galley', backdrop: { cabin: 2, shelves: 2, plain: 1 }, props: [['galley_counter', 3], ['table', 3], ['shelf', 1.5], ['cabinet', 0.8], ['crate', 1], ['barrel', 1], ['gas_cylinder', 1.2]], density: 3.0, light: 'normal' },
   hydroponics: { weight: 1.5, minCells: 3, only: ['liner', 'research', 'station'], label: 'Hydroponics', backdrop: { window: 3, lab: 1, plain: 1 }, props: [['planter', 4], ['shelf', 2], ['barrel', 1.5], ['table', 1], ['crate', 1], ['gas_cylinder', 0.8]], density: 3.0, light: 'normal' },
   lab:         { weight: 2, only: ['research'], label: 'Laboratory', backdrop: { lab: 3, screen: 2 }, props: [['lab_bench', 3], ['console', 2], ['cabinet', 2], ['specimen_tank', 1], ['medbed', 0.8], ['safe', 0.4], ['gas_cylinder', 0.6]], density: 3.0, light: 'normal' },
   specimens:   { weight: 1.5, minCells: 3, only: ['research'], label: 'Specimen bay', backdrop: { lab: 2, hazard: 1, screen: 1 }, props: [['specimen_tank', 3], ['medbed', 1.5], ['cabinet', 1], ['console', 1], ['barrel', 1], ['barrel_explosive', 0.4]], density: 2.6, light: 'flicker' },
   promenade:   { weight: 2, minCells: 3, only: ['station'], label: 'Promenade', backdrop: { promenade: 3, window: 3, plain: 1 }, props: [['kiosk', 2.5], ['table', 2], ['shelf', 1], ['crate', 1], ['debris', 1], ['barrel', 1], ['fuse_box', 0.5]], density: 2.2, light: 'dim' },
+  ore_hold:    { weight: 2, minCells: 3, only: ['barge'], dust: true, label: 'Ore hold', backdrop: { ore: 3, hazard: 1, cargo: 1 }, props: [['ore_hopper', 3], ['conveyor', 1.5], ['ore_cart', 1.2], ['charge_crate', 0.8], ['bigcrate', 1], ['barrel', 1], ['debris', 0.8], ['fuse_box', 0.4]], density: 2.6, light: 'dim' },
+  drill_bay:   { weight: 1.5, minCells: 3, only: ['barge'], dust: true, label: 'Drill bay', backdrop: { ore: 2, pipes: 2, hazard: 2 }, props: [['drill', 3], ['charge_crate', 2], ['gas_cylinder', 1], ['ore_cart', 1], ['crate', 1], ['debris', 1], ['beam', 0.6], ['console', 0.8]], density: 2.6, light: 'flicker' },
+  refinery:    { weight: 1.5, minCells: 3, only: ['barge'], label: 'Refinery', backdrop: { pipes: 3, hazard: 2, ore: 1, screen: 1 }, props: [['smelter', 3], ['conveyor', 2], ['console', 1.5], ['barrel', 1.5], ['barrel_explosive', 0.8], ['gas_cylinder', 0.8], ['fuse_box', 0.8], ['crate', 0.6]], density: 2.4, light: 'normal' },
 };
 
 // Loot tables: [outcome, weight]. Containers roll once.

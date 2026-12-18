@@ -48,6 +48,15 @@ export const STORIES = {
     nests: 1.3, survivors: -1, events: { power: 1.5 }, oddities: { cryopod: 0.9, pods: { cache: 2 } },
     husks: [1, 2],
   },
+  // Only where a class asks for it (weight 0 by default: the classes that told stories before this
+  // one existed still tell the same ones from the same seeds).
+  blowout: {
+    title: 'Blowout', weight: 0,
+    blurb: 'A charge went off in the wrong hold. What the blast did not kill, the dark did.',
+    bodies: [3, 5], bodyRooms: ['drill_bay', 'ore_hold', 'refinery', 'engineering', 'corridor'], bodyLoot: ['ammo', 'credits', 'treasure'],
+    nests: 1.1, survivors: 0, events: { fire: 2.5, power: 1.5 }, oddities: { storeroom: 0.8, turret: 0.5 },
+    husks: [0, 1],
+  },
 };
 
 export const STORY_KEYS = Object.keys(STORIES);
@@ -56,6 +65,6 @@ export const STORY_KEYS = Object.keys(STORIES);
 export function storyFor(bare, cls) {
   const rng = new Rng(bare, 'story');
   const weights = HULL_CLASSES[cls]?.stories ?? {};
-  const key = rng.weighted(STORY_KEYS.map((k) => [k, weights[k] ?? 1]));
+  const key = rng.weighted(STORY_KEYS.map((k) => [k, weights[k] ?? STORIES[k].weight ?? 1]));
   return { key, ...STORIES[key] };
 }

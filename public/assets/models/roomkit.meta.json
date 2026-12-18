@@ -14,6 +14,7 @@
     "wall_cargo",
     "wall_rack",
     "wall_promenade",
+    "wall_ore",
     "floor_trim",
     "ceiling_pipes",
     "ceiling_lamp",
@@ -97,6 +98,11 @@
       "w": 2.0,
       "h": 4.5,
       "tris": 1343
+    },
+    "wall_ore": {
+      "w": 2.0,
+      "h": 4.5,
+      "tris": 1769
     },
     "floor_trim": {
       "w": 2.0,

@@ -10,7 +10,9 @@
 // what tends to be in it, a locked storeroom). stories: which derelict stories the class tells
 // (gen/stories.js), as weights.
 //
-// A seed code names its class: 'CRV-A1B2C3' is corvette A1B2C3; a bare seed rolls one.
+// A seed code names its class: 'CRV-A1B2C3' is corvette A1B2C3; a bare seed rolls one (by weight,
+// or by `bare` where a class sets it: an ore barge never comes of a bare seed, so every seed that
+// ever rolled still makes the ship it made - the sector offers barges, and the picker once earned).
 import { Rng } from '../core/rng.js';
 
 export const HULL_CLASSES = {
@@ -84,6 +86,20 @@ export const HULL_CLASSES = {
     look: { tint: [1, 1, 1], jitter: 0.08, wear: 0.55, rust: 0.3, lamp: 0xcfe8ff, sky: 0x7a8898, exterior: 'station',
       backdrops: { storage: { cargo: 2, shelves: 2 }, quarters: { cabin: 2, plain: 2 }, corridor: { plain: 2, pipes: 2, promenade: 1, cargo: 0.5 } } },
   },
+  barge: {
+    label: 'Ore barge', code: 'ORB', weight: 0.9, bare: 0,
+    blurb: 'A mining barge: a long keel deck under the hoppers, the drill bays forward, a refinery aft. The holds hang with ore dust, and the charges are still crated. One spark takes a hold with it.',
+    decks: [2, 3], cols: [24, 30], silhouette: 'barge', dockDeck: 'bottom', dockSide: 'either', bridge: 'far-top', minPath: 9,
+    types: { ore_hold: 2.5, drill_bay: 1.8, refinery: 1.8, cargo: 0.8, storage: 1, galley: 0.7, quarters: 0.8, armory: 0.4, medbay: 0.8 },
+    quotas: { ore_hold: 3, drill_bay: 2, refinery: 2, medbay: 1, armory: 1, reactor: 1, galley: 1 },
+    zones: { aft: { engineering: 3, reactor: 2, refinery: 3 }, mid: { ore_hold: 3, storage: 1.5, cargo: 1.5 }, fore: { drill_bay: 3, quarters: 1.5, medbay: 1.5 }, low: { ore_hold: 2, refinery: 1.5, drill_bay: 1.5 }, high: { quarters: 2, galley: 1.5, medbay: 1 } },
+    reward: 0.15, danger: 1, modifiers: { bias: { volatile: 2.5, treasure: 1.4, blackout: 1.2 }, never: ['refugees', 'armory'] },
+    hints: ['sta', 'per'],
+    oddities: { turret: 0.4, cryopod: 0.3, storeroom: 0.9, workbench: 0.9, pods: { cache: 2 } },
+    stories: { blowout: 3, salvage: 2, mutiny: 1, silence: 1, evacuation: 0.5, quarantine: 0.3, outbreak: 0.2 },
+    look: { tint: [1.05, 0.98, 0.86], wear: 0.85, rust: 0.6, lamp: 0xffc080, sky: 0x7a6e5c, exterior: 'barge',
+      backdrops: { corridor: { pipes: 3, hazard: 2, ore: 1, plain: 1 }, storage: { cargo: 2, ore: 2, shelves: 1 }, cargo: { ore: 3, cargo: 2, hazard: 1 }, quarters: { plain: 3, rack: 1 }, engineering: { pipes: 4, ore: 1, hazard: 1 } } },
+  },
 };
 
 export const CLASS_KEYS = Object.keys(HULL_CLASSES);
@@ -103,7 +119,7 @@ export const seedCode = (cls, seed) => `${HULL_CLASSES[cls].code}-${String(seed)
 /** The class a bare seed becomes: the one asked for, else one rolled from the seed (its own stream). */
 export function classFor(seed, cls = null) {
   if (cls && HULL_CLASSES[cls]) return cls;
-  return new Rng(seed, 'class').weighted(CLASS_KEYS.map((k) => [k, HULL_CLASSES[k].weight ?? 1]));
+  return new Rng(seed, 'class').weighted(CLASS_KEYS.map((k) => [k, HULL_CLASSES[k].bare ?? HULL_CLASSES[k].weight ?? 1]));
 }
 
 // The difficulty's ship-size knob (meta/difficulty.js), applied to a class's own length and decks.
@@ -155,6 +171,10 @@ export function deckSpans(cls, rng, cols, decks, dockDeck) {
       case 'spindle': // the waist deck (the dock's) longest; the decks above and below pulled in
         c0 = k * 2 + (k ? rng.int(0, 1) : 0);
         c1 = cols - 1 - k;
+        break;
+      case 'barge':   // a long keel deck under the hoppers; the decks above stop short of the bow (the drill rig is open frame there)
+        c0 = d === 0 ? 0 : 1 + rng.int(0, 1);
+        c1 = cols - 1 - (d === 0 ? 0 : 2 + d + rng.int(0, 1));
         break;
       default:        // 'stepped': rear-left to bow-right
         c0 = Math.round(t * 4) + rng.int(0, 1);

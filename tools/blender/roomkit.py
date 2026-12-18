@@ -533,6 +533,50 @@ def wall_promenade():
     return g.build("wall_promenade", grime=wall_grime(12, stain=0.2))
 
 
+def wall_ore():
+    """Ore barge holds, drill bays and refineries: heavy riveted plating caked with ore dust, a
+    hopper chute coming down the wall to its gate, the dust it spilt streaked beneath and heaped
+    at the foot, the hold's number and the blast warning."""
+    g = Geo(seed=23)
+    dusty, dust_dk, ore = "#4a4236", "#3a332b", "#2a2520"
+    wall_frame(g, 13, upper=False, lower=False, kick_slots=False)
+    g.add(plate(-0.9, 0.9, 0.36, 1.45, 1.84, 1.95, steps=[(0.04, -0.012)], bevel=0.008), dusty, cull=[BACK], jitter=0.03)
+    g.add(studs(row(-0.8, 0.8, 7, 1.838, 0.44) + row(-0.8, 0.8, 7, 1.838, 1.37), s=0.02, h=0.014), C["steel"])
+    shadow(g, -0.9, 0.9, 1.45, 0.16, 1.836, dusty)
+    for i, (z0, z1) in enumerate(((1.6, 2.4), (2.35, 3.1), (3.05, 3.75))):   # heavy overlapping plates
+        yf = 1.85 - i * 0.02
+        g.add(plate(-0.9, 0.9, z0, z1, yf, 1.95, steps=[(0.03, -0.01)], bevel=0.015), C["panel2"], cull=[BACK], jitter=0.03)
+        g.add(studs(row(-0.82, 0.82, 6, yf, z0 + 0.06), s=0.02, h=0.014, cap=0), C["steel"])
+        if i < 2:
+            shadow(g, -0.9, 0.9, z1 - 0.05, 0.1, yf - 0.002, C["panel2"], k=0.6)
+    shadow(g, -0.9, 0.9, 3.75, 0.2, 1.806, C["panel2"], k=0.55)
+    # the chute: down from the cornice, narrowing to its gate over the rail
+    g.add(poly_prism([(-0.5, 4.1), (0.5, 4.1), (0.3, 2.75), (-0.3, 2.75)], 1.62, 1.95), C["panel3"], cull=[BACK], jitter=0.04)
+    for z in (3.0, 3.4, 3.8):   # its bands
+        w = 0.3 + (z - 2.75) / (4.1 - 2.75) * 0.2
+        g.add(bx(-w - 0.02, w + 0.02, 1.6, 1.96, z, z + 0.06), C["steel"], cull=[BACK])
+    g.add(bx(-0.36, 0.36, 1.58, 1.66, 2.55, 2.78), C["steel"], cull=[BACK])                 # the gate housing
+    g.add(bx(-0.3, 0.3, 1.575, 1.58, 2.58, 2.7), C["void"], jitter=0.0)
+    g.add(bx(0.36, 0.46, 1.6, 1.64, 2.5, 2.9), C["steel_lt"])                                # the gate lever
+    g.glow(bx(-0.44, -0.4, 1.598, 1.6, 2.6, 2.64), "amber")
+    for x, L, w in ((-0.18, 1.0, 0.07), (0.05, 1.3, 0.05), (0.22, 0.8, 0.06)):   # the dust it spilt
+        streak(g, x, 2.55, L, w, 1.838, 131 + int(x * 100), dust_dk, C["panel2"])
+    g.add(lump((-0.1, 1.85, 0.0), 0.42, seed=5, seg=7, rings=4, rough=0.15, scale=(1.4, 0.3, 0.45), cut="bottom"), ore, jitter=0.12)
+    rnd = random.Random(23)
+    for i in range(4):
+        g.add(lump((rnd.uniform(-0.6, 0.6), 1.8 + rnd.uniform(0.0, 0.06), 0.0), rnd.uniform(0.05, 0.08), seed=10 + i, seg=6,
+                   rings=4, rough=0.3, cut="bottom"), rnd.choice((ore, dust_dk, "#4a4238")), jitter=0.15)
+    g.add(stencil("HOLD 2", -0.84, 1.1, 1.835, px=0.026), C["stencil"], jitter=0.0)
+    g.add(stencil("ORE DUST - NO NAKED FLAME", -0.84, 0.88, 1.835, px=0.011), C["stencil_y"], jitter=0.0)
+    g.add(stripes(0.5, 0.86, 0.42, 0.7, 1.835, width=0.08, slant=0.8), C["haz"], jitter=0.1)
+    g.add(poly_prism([(0.62, 0.78), (0.86, 0.78), (0.74, 1.0)], 1.83, 1.84), C["haz"], cull=[BACK], jitter=0.05)
+    g.add(bx(0.73, 0.75, 1.826, 1.83, 0.84, 0.93), C["haz_dk"], jitter=0.0)
+    rust(g, -0.6, 3.4, 0.16, 0.14, 1.808, 171, two=False, fade=C["panel2"])
+    rust(g, 0.7, 1.9, 0.12, 0.12, 1.828, 173, fade=C["panel2"])
+    streak(g, 0.78, 3.75, 0.5, 0.04, 1.804, 175, C["grime"], C["panel2"])
+    return g.build("wall_ore", grime=wall_grime(13, stain=0.26))
+
+
 # ================================================================ floor / ceiling
 
 def floor_trim():
@@ -1191,7 +1235,7 @@ PIECES = [
     ("wall_plain", wall_plain), ("wall_pipes", wall_pipes), ("wall_vent", wall_vent),
     ("wall_window", wall_window), ("wall_screen", wall_screen), ("wall_shelves", wall_shelves),
     ("wall_hazard", wall_hazard), ("wall_cabin", wall_cabin), ("wall_lab", wall_lab), ("wall_cargo", wall_cargo),
-    ("wall_rack", wall_rack), ("wall_promenade", wall_promenade), ("floor_trim", floor_trim), ("ceiling_pipes", ceiling_pipes),
+    ("wall_rack", wall_rack), ("wall_promenade", wall_promenade), ("wall_ore", wall_ore), ("floor_trim", floor_trim), ("ceiling_pipes", ceiling_pipes),
     ("ceiling_lamp", ceiling_lamp), ("bulkhead_door", bulkhead_door), ("bulkhead_solid", bulkhead_solid),
     ("bulkhead_weak", bulkhead_weak), ("bulkhead_breach", bulkhead_breach),
     ("door_panel", door_panel), ("door_wreck", door_wreck), ("hull_end", hull_end), ("hull_airlock", hull_airlock), ("ladder", ladder),
@@ -1204,7 +1248,7 @@ PIECES = [
 WALL = dict(x=(-1, 1), y=(1.55, 2.0), z=(0, 4.5))
 CONTRACT = {
     **{w: WALL for w in ("wall_plain", "wall_pipes", "wall_vent", "wall_window", "wall_screen", "wall_shelves",
-                         "wall_hazard", "wall_cabin", "wall_lab", "wall_cargo", "wall_rack", "wall_promenade")},
+                         "wall_hazard", "wall_cabin", "wall_lab", "wall_cargo", "wall_rack", "wall_promenade", "wall_ore")},
     "floor_trim": dict(x=(-1, 1), y=(-1.0, -0.9), z=(-0.5, 0)),
     "ceiling_pipes": dict(x=(-1, 1), y=(0.2, 2.0), z=(3.7, 4.5)),
     "ceiling_lamp": dict(x=(-1, 1), y=(0.2, 2.0), z=(3.7, 4.5)),

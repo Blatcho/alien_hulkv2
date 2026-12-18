@@ -1,6 +1,6 @@
 // Exterior dressing: the derelict seen from outside, by hull class (gen/classes.js look.exterior).
-// Drives, cargo pods, a bridge house, fins, a dish, a boom, solar arrays and running lights beyond
-// the hull - all box geometry with vertex colours (render/batch.js boxGeo), so no art has to be
+// Drives, cargo pods, a bridge house, fins, a dish, a boom, solar arrays, ore hoppers, a drill rig
+// and running lights beyond the hull - all box geometry with vertex colours (render/batch.js boxGeo), so no art has to be
 // built for a class to have its own silhouette against the stars. Lit parts are emissive boxes
 // (the bloom picks them up). The fog-of-war treats everything outside the hull as space, so the
 // whole silhouette is seen from the start.
@@ -17,7 +17,7 @@ const FACE = WORLD.FRONT_Z - 0.5;     // the plating's front face (levelView.js 
 // A shade lighter than the plating (0x1d2024): seen against space, under the fill light only.
 const C = {
   plating: 0x2a2f35, hull: 0x30363c, steel: 0x4a5056, dark: 0x1c2024, nacelle: 0x383e45, burner: 0x101214,
-  container: 0x5e3024, olive: 0x4c5440, solar: 0x1c2c4a, dish: 0x565d64,
+  container: 0x5e3024, olive: 0x4c5440, solar: 0x1c2c4a, dish: 0x565d64, ochre: 0x4e4330, ore: 0x2a2520,
 };
 export const GLOW = { blue: 0x3d7cff, orange: 0xff7a2a, warm: 0xc9955a, cold: 0x5ff0d8, red: 0xff3a22, green: 0x3aff6a, white: 0xd8e8ff };
 
@@ -148,6 +148,39 @@ export function exteriorPieces(level) {
       beacon(at(dk, len(dk) + 5.3), d1 - 0.4, GLOW.green);
       beacon(at(top, 0.5), roof + 0.3, GLOW.white);
       beacon(at(top, len(top) - 0.5), roof + 0.3, GLOW.white);
+      break;
+    }
+    case 'barge': {
+      drive(top, 4.6, GLOW.orange);
+      drive(top - 1, 3.8, GLOW.orange);
+      // Ore hoppers along the roof: squat bins on a trestle, each with its chute and a floodlight.
+      const L = len(top);
+      for (let s = L * 0.12, i = 0; s + 5 <= L * 0.8; s += 8.5, i++) {
+        box(at(top, s + 0.6), at(top, s + 4.4), roof, roof + 0.6, C.steel);
+        box(at(top, s), at(top, s + 5), roof + 0.6, roof + 3.0, i % 2 ? C.ochre : C.plating);
+        box(at(top, s + 0.4), at(top, s + 4.6), roof + 3.0, roof + 3.3, C.dark);
+        box(at(top, s + 2.1), at(top, s + 2.9), roof + 3.3, roof + 3.9, C.ore);
+        lit(at(top, s + 4.2), at(top, s + 4.8), roof + 2.2, roof + 2.5, GLOW.warm);
+      }
+      // The drill rig forward of the bow: a gantry frame on the keel deck's roofline, the boom out
+      // beyond it, and the drill head - a cone of narrowing plates with a lamp at its tip.
+      const [b0, b1] = band(0);
+      const my = (b0 + b1) / 2;
+      const D0 = len(0);
+      box(at(0, D0 - 3.5), at(0, D0 - 3.0), DECK_H + 0.05, roof + 2.4, C.steel); // (from the keel deck's bare roof slab: the decks above stop short of the bow)
+      box(at(0, D0 - 3.5), at(0, D0 + 1.5), roof + 2.1, roof + 2.4, C.steel);
+      box(fore(0), at(0, D0 + 6.5), my - 0.35, my + 0.35, C.steel);
+      for (let i = 0; i < 3; i++) box(at(0, D0 + 6.5 + i * 1.1), at(0, D0 + 7.6 + i * 1.1), my - 1.3 + i * 0.4, my + 1.3 - i * 0.4, i ? C.dark : C.plating);
+      box(at(0, D0 + 1.2), at(0, D0 + 1.5), my + 0.35, roof + 2.1, C.steel);
+      beacon(at(0, D0 + 9.9), my, GLOW.red);
+      // The ore conveyor under the keel, aft to the drill, on its struts; a lamp every so often.
+      box(at(0, 1.5), at(0, D0 - 1), keel - 1.1, keel - 0.5, C.dark);
+      box(at(0, 1.5), at(0, D0 - 1), keel - 0.5, keel - 0.3, C.steel);
+      for (let s = 3; s + 0.4 <= D0 - 2; s += 5.5) {
+        box(at(0, s), at(0, s + 0.4), keel - 0.3, keel, C.steel);
+        lit(at(0, s + 1.6), at(0, s + 2.0), keel + 0.6, keel + 0.9, GLOW.warm);
+      }
+      beacon(at(top, 0.5), roof + 0.3, GLOW.white);
       break;
     }
     default:

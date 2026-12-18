@@ -5,11 +5,14 @@
 // delicate don't (loot by force). A blast against a weak bulkhead (gen/populate.js
 // placeBreaches) opens it; enough blasts bring any bulkhead between rooms down (config WALLS).
 // The lamps along the walls are targets too (makeLamps): shot out one by one in lead mode, or
-// all at once by a blast - and a room with every lamp gone is dark.
+// all at once by a blast - and a room with every lamp gone is dark. An ore barge's holds hang
+// with ore dust (gen/templates.js ROOM_TYPES dust): the first blast in one lights the air itself
+// (igniteDust) - everyone in the room scorched, every charge in it going up, the deck burning
+// end to end - and its crated mining charges (charge_crate) are the biggest blast aboard.
 //
 // Barrels are only hit by rounds that MISS their target (stray fire) or on purpose: a
 // trooper takes the shot when hostiles bunch up next to a barrel and no friendly is close.
-import { LAMPS, WALLS, WORLD } from '../core/config.js';
+import { DUST, LAMPS, WALLS, WORLD } from '../core/config.js';
 import { Rng } from '../core/rng.js';
 import { roomAt } from '../gen/level.js';
 import { G } from '../physics/physics.js';
@@ -98,9 +101,19 @@ export function blastSafe(world, barrel) {
   return true;
 }
 
-/** Is blowing this barrel up worth it right now? Returns hostiles in blast range (0 = no). */
+/** A room whose ore dust a blast would light (gen/templates.js ROOM_TYPES dust), with a friendly in it. */
+export function dustRisk(world, roomId) {
+  const room = world.level.rooms[roomId];
+  if (!room?.dust || room.dustBurnt) return false;
+  return world.squad.order.some((m) => m.room === roomId) || (world.survivors ?? []).some((s) => s.alive && s.identified && s.room === roomId);
+}
+
+/**
+ * Is blowing this barrel up worth it right now? Returns hostiles in blast range (0 = no). Never
+ * in a dusty hold the squad is standing in: the whole room would go with it.
+ */
 export function barrelValue(world, barrel) {
-  if (!barrel.explosive || !barrel.alive || !blastSafe(world, barrel)) return 0;
+  if (!barrel.explosive || !barrel.alive || !blastSafe(world, barrel) || dustRisk(world, barrel.prop.room)) return 0;
   const cx = barrel.x;
   const cy = barrel.y + 0.6;
   const R = (PROPS[barrel.prop.kind].blast?.r ?? BLAST.RADIUS) * 0.75;
@@ -272,6 +285,7 @@ export class Hazards {
     }
     const rid = room ?? roomAt(w.level, x, y);
     if (fire && rid >= 0) this.light(x, w.level.rooms[rid].y0, rid, R / BLAST.RADIUS);
+    if (rid >= 0) this.igniteDust(rid, x, source);
     for (const b of w.level.breaches ?? []) {
       if (b.open) continue;
       const ra = w.level.rooms[b.a];
@@ -300,6 +314,42 @@ export class Hazards {
       if (!w.physics.los(x, y, px, f.y + 0.3)) continue;
       w.damageFloor(f, damage * Math.pow(1 - d / R, 1.2), source, { x: px, y: f.y });
     }
+  }
+
+  /**
+   * Ore dust lit (config DUST): the first blast in a dusty room burns the air out of it. Everyone
+   * in the room is scorched and staggered (sleepers wake), every charge and drum in it goes up in
+   * turn, nearest the blast first, and the deck burns end to end. Once per room.
+   */
+  igniteDust(rid, x, source = null) {
+    const w = this.world;
+    const room = w.level.rooms[rid];
+    if (!room?.dust || room.dustBurnt) return;
+    room.dustBurnt = true;
+    const mid = (room.x0 + room.x1) / 2;
+    w.emit('dust-flash', { room, x0: room.x0, x1: room.x1, x, y: room.y0, source });
+    w.noise(mid, room.y0 + 1, DUST.NOISE);
+    const here = (v) => v.alive && (v.room ?? roomAt(w.level, v.x, v.y + 0.5)) === rid;
+    for (const v of [...w.marines, ...w.aliens, ...w.critters, ...(w.survivors ?? [])]) {
+      if (!here(v)) continue;
+      if (v.kind === 'marine' && w.params.god) continue;
+      const dir = Math.sign(v.x - x) || 1;
+      if (v.kind === 'alien') {
+        if (v.state === 'dormant') wake(w, v, 'explosion');
+        v.staggerT = 0.6;
+      }
+      w.damage(v, v.kind === 'alien' ? DUST.ALIEN : DUST.DAMAGE, source, { x: v.x, y: v.y + (v.height ?? 1) * 0.5, dx: dir, dy: 0.3, explosion: true, stagger: 0.6 });
+    }
+    for (const p of w.props) {
+      if (!p.alive || !p.explosive || p.prop.room !== rid) continue;
+      p.lastHitBy = source;
+      this.destroy(p, source, BLAST.CHAIN_DELAY + Math.abs(p.x - x) * DUST.DELAY);
+    }
+    const [l, r] = [room.x0 + 1, room.x1 - 1];
+    const n = Math.max(1, Math.round((r - l) / DUST.SPACING));
+    for (let i = 0; i < n; i++) this.light(l + ((i + 0.5) * (r - l)) / n, room.y0, rid, 0.8);
+    const voice = w.marines.find((m) => m.alive && m.room === rid) ?? w.marines.find((m) => m.alive);
+    if (voice) w.barks?.say(voice, 'dust', 0.9);
   }
 
   /** A fire where a blast was: FIRE.TIME seconds of burning deck (less for a small blast). */

@@ -66,7 +66,7 @@ describe('the silhouette beyond the hull', () => {
         expect(overlaps(p, kestrel), `${seed} ${L.cls}: piece ${JSON.stringify(p)} is where the Kestrel docks`).toBe(false);
       }
     }
-    expect([...kinds].sort()).toEqual(['hauler', 'liner', 'research', 'station', 'warship']);
+    expect([...kinds].sort()).toEqual(['barge', 'hauler', 'liner', 'research', 'station', 'warship']);
   });
 
   it('a starboard dock mirrors the silhouette', () => {
@@ -78,7 +78,7 @@ describe('the silhouette beyond the hull', () => {
       if (!L.mirror) continue;
       seen++;
       const pieces = exteriorPieces(L);
-      const burner = pieces.find((p) => p.glow === GLOW.blue || p.glow === GLOW.orange || p.glow === GLOW.white || p.glow === GLOW.cold);
+      const burner = pieces.find((p) => (p.glow === GLOW.blue || p.glow === GLOW.orange || p.glow === GLOW.white || p.glow === GLOW.cold) && p.z0 < WORLD.FRONT_Z - 0.5 - 1e-6); // (a burner, not a window on the plating)
       if (!burner) continue; // stations have no drives
       expect(burner.x0).toBeGreaterThan(L.cols * WORLD.CELL_W / 2); // aft is to the right on a mirrored ship
     }

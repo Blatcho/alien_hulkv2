@@ -33,6 +33,7 @@ export const UNLOCKS = {
   // Hulls: the quick-play picker (the auto roll and a named seed code always work).
   research: { kind: 'hull', key: 'research', label: HULL_CLASSES.research.label, text: 'On the quick-play hull picker', deed: 'extract from a liner', when: (r) => (r.hulls.liner ?? 0) >= 1 },
   station:  { kind: 'hull', key: 'station', label: HULL_CLASSES.station.label, text: 'On the quick-play hull picker', deed: 'extract from a corvette and a freighter', when: (r) => (r.hulls.corvette ?? 0) >= 1 && (r.hulls.freighter ?? 0) >= 1 },
+  barge:    { kind: 'hull', key: 'barge', label: HULL_CLASSES.barge.label, text: 'On the quick-play hull picker', deed: 'extract from two freighters', when: (r) => (r.hulls.freighter ?? 0) >= 2 },
 };
 export const UNLOCK_KEYS = Object.keys(UNLOCKS);
 export const GATED_ARCHETYPES = UNLOCK_KEYS.filter((k) => UNLOCKS[k].kind === 'archetype').map((k) => UNLOCKS[k].key);

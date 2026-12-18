@@ -109,6 +109,19 @@ export class GameView {
       this.onHitStop?.(0.06);
       this.damageFlash = Math.max(this.damageFlash, 0.35);
     });
+    // Ore dust lit (sim/hazards.js igniteDust): a sheet of flame the length of the room, smoke off the deck.
+    w.on('dust-flash', ({ x0, x1, x, y }) => {
+      const n = Math.max(2, Math.round((x1 - x0) / 3));
+      for (let i = 0; i < n; i++) {
+        const fx = x0 + ((i + 0.5) * (x1 - x0)) / n;
+        this.fx.bigFlash(fx, y + 1.6, 4.5, 0.16);
+        this.fx.plume(fx, y, 1.6);
+      }
+      this.lights.explosion(x, y + 0.5);
+      this.camera.shake(0.9);
+      this.onHitStop?.(0.08);
+      this.damageFlash = Math.max(this.damageFlash, 0.5);
+    });
     w.on('prop-destroyed', ({ entity, prop }) => {
       this.level.destroyProp(prop);
       const def = PROPS[prop.kind] ?? {};

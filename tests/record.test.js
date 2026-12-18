@@ -19,13 +19,13 @@ describe('the service record', () => {
   it('starts empty: the gated archetypes and hulls locked, nothing issued', () => {
     const r = newRecord();
     expect(GATED_ARCHETYPES).toEqual(['medic', 'gunner', 'duelist', 'brawler']);
-    expect(GATED_HULLS).toEqual(['research', 'station']);
+    expect(GATED_HULLS).toEqual(['research', 'station', 'barge']);
     const archs = unlockedArchetypes(r);
     for (const a of GATED_ARCHETYPES) expect(archs).not.toContain(a);
     for (const a of ['veteran', 'heavy', 'breacher', 'marksman', 'scout', 'tech', 'rookie']) expect(archs).toContain(a);
     expect(archs.length + GATED_ARCHETYPES.length).toBe(Object.keys(ARCHETYPES).length);
     expect(unlockedHulls(r)).toEqual(['corvette', 'freighter', 'liner']);
-    expect(Object.keys(lockedHulls(r))).toEqual(['research', 'station']);
+    expect(Object.keys(lockedHulls(r))).toEqual(['research', 'station', 'barge']);
     expect(lockedHulls(r).station).toBe(UNLOCKS.station.deed);
     expect(issueWeapons(r)).toEqual([]);
     expect(recordSummary(r)).toBe('No runs on record yet.');
@@ -60,8 +60,10 @@ describe('the service record', () => {
     expect(r.queens).toBe(1);
     expect(recordRun(r, won(), { cls: 'corvette' })).toEqual([]);
     expect(recordRun(r, won(), { cls: 'freighter' })).toEqual(['station']);
-    expect(r.unlocked.length).toBe(UNLOCK_KEYS.length - 1); // (the research vessel: no liner yet)
+    expect(r.unlocked.length).toBe(UNLOCK_KEYS.length - 2); // (the research vessel: no liner yet; the barge: one freighter)
     expect(unlockedHulls(r)).toEqual(['corvette', 'freighter', 'liner', 'station']);
+    expect(recordRun(r, won(), { cls: 'freighter' })).toEqual(['barge']);
+    expect(unlockedHulls(r)).toEqual(['corvette', 'freighter', 'liner', 'station', 'barge']);
     // A loss with the deed done doesn't count it.
     expect(recordRun(newRecord(), won({ status: 'lost', cleared: true, rescued: 9 }))).toEqual([]);
   });

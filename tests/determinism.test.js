@@ -34,6 +34,7 @@ describe('determinism', () => {
     ['FRT-A1', 240, { autoplay: true, god: true }, '11eb3465'],
     ['LNR-A1', 240, { autoplay: true, god: true }, 'b4535b05'],
     ['STN-A1', 240, { autoplay: true, god: true }, '661972ce'],
+    ['ORB-A1', 240, { autoplay: true, god: true }, 'a7992e8f'],
   ])('golden digest: %s', (seed, seconds, params, golden) => {
     const h = hashString(digest(play(seed, seconds, params))).toString(16);
     expect(h).toBe(golden);

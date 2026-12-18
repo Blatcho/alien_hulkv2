@@ -333,6 +333,13 @@ export const LAMPS = { HP: 12, BLAST: 0.75, W: 0.7, H: 0.6, Y: 3.3 };
 // marine, at SPEED m/s), the squad can drop through on purpose, and the aliens climb it either way.
 export const FLOORS = { HP: 150, W: 2.4, FALL: 8, NOISE: 40, SPEED: 7.5 };
 
+// Ore dust (gen/templates.js ROOM_TYPES dust: an ore barge's holds and drill bays; sim/hazards.js
+// igniteDust): the first blast in such a room lights the air itself. Everyone in the room takes
+// DAMAGE (hostiles ALIEN) and a stagger, every charge and drum in it goes up in turn (DELAY
+// seconds more per metre from the blast), the deck burns in fires SPACING metres apart, and the
+// whole ship hears it (NOISE). Once per room: then the dust is burnt out.
+export const DUST = { DAMAGE: 28, ALIEN: 45, NOISE: 60, DELAY: 0.06, SPACING: 4 };
+
 // The Defend kit (sim/world.js deployDefence): two sentry guns set down either side of the squad,
 // GAP metres beyond the outermost man on each side, Z back from the walking line. They stay where
 // they're put and keep firing whoever is near: each at hostiles within RANGE, RATE rounds a second
