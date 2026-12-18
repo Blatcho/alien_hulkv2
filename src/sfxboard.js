@@ -3,8 +3,10 @@
 import '@fontsource/share-tech-mono';
 import { WEAPONS } from './core/config.js';
 import { MIX, Sfx } from './audio/sfx.js';
+import { Score } from './audio/music.js';
 
 const sfx = new Sfx();
+window.__Score = Score; // tools/dev/score-render.mjs renders the states offline
 const handlers = {};
 const world = { on: (type, fn) => { (handlers[type] ??= []).push(fn); }, squad: { leader: { x: 0 }, order: [], pace: 'normal' } };
 sfx.bind(world);
@@ -37,6 +39,8 @@ const burst = (weapon) => {
 };
 const steps = () => { for (let i = 0; i < 8; i++) setTimeout(() => sfx.footstep(X()), i * 420); };
 let siren = false;
+/** The score's state, by hand (the board's world has no hostiles, so nothing moves it on). */
+const score = (state, k = 0.6, opts) => sfx.score?.set(state, k, sfx.ctx.currentTime, opts);
 
 const EVENTS = {
   SHIP: [
@@ -83,6 +87,17 @@ const EVENTS = {
     ['Ship clear', () => emit('ship-clear')],
     ['Marine down', () => emit('kill', { entity: { kind: 'marine', x: X() } })],
     ['Won', () => emit('won')],
+  ],
+  SCORE: [
+    ['Calm', () => score('calm', 0.2)],
+    ['Tense', () => score('tense', 0.5)],
+    ['Combat', () => score('combat', 0.6)],
+    ['Combat, all in', () => score('combat', 1)],
+    ['Boss', () => score('boss', 0.8)],
+    ['Horde riser', () => score(sfx.score?.state === 'off' ? 'tense' : sfx.score?.state, sfx.score?.k ?? 0.6, { horde: true })],
+    ['Won', () => score('won', 0.5)],
+    ['Lost', () => score('lost', 0.5)],
+    ['Score off', () => score('off', 0)],
   ],
 };
 $('#events').innerHTML = Object.entries(EVENTS).map(([group, list], g) => `<h2${g ? '' : ' style="margin-top:0"'}>${group}</h2><div class="events">${

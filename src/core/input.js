@@ -17,14 +17,14 @@ export const KEYS = {
   KeyC: 'cover', KeyT: 'turn', Digit1: 'option1', Digit2: 'option2', Digit3: 'option3',
   KeyQ: 'grenade', KeyE: 'flare', KeyD: 'defend',
   KeyR: 'cycle:route', KeyF: 'cycle:roe', KeyG: 'cycle:pace', KeyL: 'cycle:loot', KeyH: 'cycle:stims', KeyV: 'cycle:light', KeyK: 'cycle:kit',
-  Space: 'pause', Escape: 'pause', Tab: 'map', KeyP: 'retro', KeyM: 'mute', Backquote: 'debug',
+  Space: 'pause', Escape: 'pause', Tab: 'map', KeyP: 'retro', KeyM: 'mute', KeyN: 'music', Backquote: 'debug',
 };
 
 export const LEAD_KEYS = {
   KeyE: 'use', KeyR: 'reload', KeyT: 'hold', KeyC: 'cover', Digit1: 'option1', Digit2: 'option2', Digit3: 'option3',
   KeyQ: 'grenade', KeyF: 'flare', KeyG: 'defend',
   KeyX: 'cycle:roe', KeyH: 'cycle:stims', KeyV: 'cycle:light', KeyK: 'cycle:kit',
-  Space: 'pause', Escape: 'pause', Tab: 'map', KeyP: 'retro', KeyM: 'mute', Backquote: 'debug',
+  Space: 'pause', Escape: 'pause', Tab: 'map', KeyP: 'retro', KeyM: 'mute', KeyN: 'music', Backquote: 'debug',
 };
 
 // Held down in lead mode: walking and crouching.

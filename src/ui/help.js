@@ -10,7 +10,7 @@ export const SQUAD_CONTROLS = [
   ['R · F · G', 'route, fire discipline, pace'], ['L · H · V', 'loot, stims, flashlights'],
   ['1 - 3', 'choose at an encounter'], ['Tab', 'the ship map'],
   ['Click', 'point the squad at a door, ladder, crate, terminal, survivor or barrel'],
-  ['Space', 'pause'], ['P', 'pixel mode on / off'], ['+ −', 'zoom (or the wheel)'], ['M', 'mute'],
+  ['Space', 'pause'], ['P', 'pixel mode on / off'], ['+ −', 'zoom (or the wheel)'], ['M · N', 'mute · the score on / off'],
 ];
 
 export const LEAD_CONTROLS = [
@@ -22,7 +22,7 @@ export const LEAD_CONTROLS = [
   ['X · Y · LB', 'grenade, flare, defend'], ['RB', 'reload'],
   ['D-pad', 'the followers\' orders · an encounter\'s options (A picks)'],
   ['Back', 'the ship map'], ['Start', 'pause'],
-  ['Keyboard', 'WASD walk · mouse aims · click fires · Shift cover · E use · R reload · T hold · Q F G kit · Tab map'],
+  ['Keyboard', 'WASD walk · mouse aims · click fires · Shift cover · E use · R reload · T hold · Q F G kit · Tab map · M mute · N score'],
 ];
 
 export const TOUCH_CONTROLS = [

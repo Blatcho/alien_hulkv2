@@ -25,4 +25,5 @@ export const params = {
   boss: flag('boss'),         // quick play: a boss hulk - the queen's nest and her contract (gen/populate.js placeBrood)
   synthSfx: q.get('sfx') === 'synth',                   // procedural sound only (no recorded effects)
   touch: q.has('touch') ? flag('touch') : null,         // touch controls on/off (core/touch.js); absent: detected
+  music: q.has('music') ? flag('music') : true,          // the score (audio/music.js); ?music=0 for the effects alone
 };

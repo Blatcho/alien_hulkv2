@@ -3,8 +3,10 @@
 // has loaded, stands in for anything missing, and is all you hear with ?sfx=synth.
 // Everything is panned by world x relative to the camera and attenuated by distance.
 // The AudioContext is created on the first user gesture (browser autoplay rules).
+// The score (./music.js) rides the same master: it reads the world each frame and plays to it.
 import { WEAPONS } from '../core/config.js';
 import { Samples } from './samples.js';
+import { MUSIC, Score, intensity, musicState, snapshot } from './music.js';
 
 // Shot samples for guns without recordings of their own (sfx.gunshot).
 export const SHOT_ALIAS = {
@@ -29,10 +31,14 @@ export const MIX = {
 };
 
 export class Sfx {
-  constructor({ synthOnly = false } = {}) {
+  constructor({ synthOnly = false, music = true } = {}) {
     this.ctx = null;
     this.muted = false;
     this.synthOnly = synthOnly;
+    this.musicOn = music;  // the score (?music=0, or the N key)
+    this.score = null;     // ./music.js, from the first gesture
+    this.fightAt = -Infinity; // ctx time of the last shot or strike: combat holds a while after it
+    this.wakeAt = -Infinity;  // ctx time of the last waking or far-off scream: tension holds after it
     this.cx = 0;
     this.stepT = 0;
     this.shotBudget = {}; // weapon -> recent shots: each gun has its own, so none drowns the others out
@@ -62,6 +68,7 @@ export class Sfx {
     const d = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     this.ambient();
+    if (this.musicOn) this.score = new Score(this.ctx, this.master);
     if (this.synthOnly) return;
     this.samples = new Samples(this.ctx);
     this.samples.ready.then(() => this.ambience());
@@ -70,6 +77,14 @@ export class Sfx {
   toggleMute() {
     this.muted = !this.muted;
     if (this.master) this.master.gain.value = this.muted ? 0 : 0.55;
+  }
+
+  /** The score on or off; the effects stay. @returns {boolean} on */
+  toggleMusic() {
+    this.musicOn = !this.musicOn;
+    if (this.ctx && this.musicOn && !this.score) this.score = new Score(this.ctx, this.master);
+    if (!this.musicOn) this.score?.set('off', 0);
+    return this.musicOn;
   }
 
   // ------------------------------------------------------------------ building blocks
@@ -577,12 +592,26 @@ export class Sfx {
     on('ship-clear', () => this.play('ui_ok'));
     on('won', () => { this.alarm(false); this.stinger(); for (const s of [...this.loops.keys()]) this.endLoop(s); });
     on('lost', () => { this.alarm(false); this.stinger(true); for (const s of [...this.loops.keys()]) this.endLoop(s); });
+    // The score's cues: a fight holds combat for a while after it, a waking holds the tension.
+    const fight = () => { this.fightAt = this.ctx.currentTime; };
+    for (const ev of ['shot', 'strike', 'kill', 'alien-leap', 'alien-drop', 'spit', 'melee-hit', 'sentry-shot', 'ambush', 'husk-burst', 'birth', 'downed', 'dragged']) on(ev, fight);
+    on('hit', ({ entity }) => { if (entity.kind !== 'prop') fight(); });
+    for (const ev of ['alien-wake', 'buildup', 'scream', 'wave', 'horde-warning', 'vent-emerge']) on(ev, () => { this.wakeAt = this.ctx.currentTime; });
   }
 
   update(dt, camCenter) {
     this.cx = camCenter.x;
     for (const w in this.shotBudget) this.shotBudget[w] = Math.max(0, this.shotBudget[w] - dt * 20);
     if (!this.ctx || this.muted) return;
+    // The score: the state from the ship (a fake world, as the sound board's, leaves it where it was set).
+    if (this.score && this.musicOn) {
+      const now = this.ctx.currentTime;
+      if (this.world?.aliens) {
+        const s = snapshot(this.world, { fightAt: this.fightAt, wakeAt: this.wakeAt, now });
+        this.score.set(musicState(s), intensity(s), now, { horde: s.horde });
+      }
+      this.score.scheduleUntil(now + MUSIC.LOOK);
+    }
     this.ambienceTick(dt);
     this.crackle(dt);
     // Fire loops: along with their shooters, and over once the rounds stop.

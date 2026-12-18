@@ -51,6 +51,7 @@ Useful URL parameters:
 | `&god=1` | Makes the squad invulnerable. |
 | `&boss=1` | Quick play boards a boss hulk: the queen in her nest, and her contract. |
 | `&sfx=synth` | Procedural sound only (no recorded effects). |
+| `&music=0` | No score (the adaptive music, see [The score](#the-score)); `N` toggles it in play. |
 
 ## Controls
 
@@ -380,13 +381,31 @@ Every recording in `public/assets/audio` is **CC0** (public domain) except where
 
 All 33 sounds come to 2.6 MB of MP3 (about 3 variations each, never the same one twice running). They load after the first click, key or stick input. Until a sound has loaded, and for any that is missing, the old procedural version plays. The stingers and the stim are still synthesised.
 
-- **Hear them:** `/sfx.html` plays each game event exactly as a run does. It switches between recorded and synth, and lists every take with its source.
+- **Hear them:** `/sfx.html` plays each game event exactly as a run does. It switches between recorded and synth, lists every take with its source, and plays the score's states by hand (SCORE).
 - **Mix:** `MIX` in `src/audio/sfx.js` sets the level of each sound. `node tools/dev/sfx-levels.mjs` measures them against the synth versions. `node tools/dev/sfx-audit.mjs` plays a ship in real time and accounts for every sound: events, sounds played, drops, and each gun's level in the mix.
 - **Change the set:**
   1. `node tools/audio/fetch-sfx.mjs` downloads the candidates into `tools/out/sfx-src`. It checks every Freesound page for the CC0 licence first.
   2. `node tools/audio/analyze-sfx.mjs` finds the separate events in each file (single shots, steps, hisses).
   3. Edit `SELECTION` in `tools/audio/build-sfx.mjs`, which sets the takes, cut points and loudness.
   4. `node tools/audio/build-sfx.mjs` cuts, mixes to mono, matches loudness, crossfades the loops and writes the MP3s, `manifest.json` and `CREDITS.md`. `--only fire_carbine,fire_carbine_tail` rebuilds just those and keeps the rest of the set (a sound cut from `tools/audio/src` needs nothing fetched). `CHROME=/path/to/chrome` picks the browser it decodes in.
+
+### The score
+
+The music is synthesised in WebAudio (`src/audio/music.js`, no recordings) and plays to the ship. Each frame the sound reads it - the nearest awake hostile, how many are within reach, whether the queen is up, the seconds since the last shot or strike, a horde or the uplink under way, the squad's wounds, the director's heat - and the score picks a state and how hard to play it:
+
+| State | When | What plays |
+|---|---|---|
+| **Calm** | the squad is alone | a dark pad in D minor (i · VI · iv · i) and, every other bar, a lone motif into a long delay |
+| **Tense** | something is awake within 32 m, a waking or a far-off scream in the last 12 s, the ship listening (heat), a horde warning or the uplink hold | a heartbeat, a grinding minor second, the pad on the flat second; a horde's warning adds a riser |
+| **Combat** | a hostile within 16 m, or a shot, strike or kill in the last 7 s | drums at 132, a bass ostinato, brass stabs on the chord (i · i · VI · bII) |
+| **Boss** | the queen is up and near | the same at 144 in half time: war drums, a choir an octave up, the Phrygian flat second, a fill every fourth bar |
+| **Won** | the run is won | the drums stop, the chords lift (VI · iv · I, the major at last) and hold quietly under the debrief |
+| **Lost** | the squad is lost | the whole sound sinks through a closing filter, the heart slows on a bare fifth and fades |
+
+The layers (pad, pulse, drums, bass, stab, motif, cluster, choir) run all the time; a state sets each one's level, the ramps make the transition, and the patterns and the tempo change on the next beat, so the music never cuts. Intensity (the numbers on the squad, how close, how hurt) opens the pad's filter and brings the drums, bass and stabs up. The patterns are a pure function of the bar number - the sim's rng never hears the music, so the determinism goldens hold - and the score schedules its notes half a second ahead of the clock, so a dropped frame never reaches the groove.
+
+- **N** turns the score off and on (the effects stay); `?music=0` starts without it.
+- `node tools/dev/score-render.mjs` renders each state offline to WAV in `tools/out/score/` (`--tour` walks calm → tense → combat → boss → won in one file, `--lost` ends a fight the other way) and prints each file's peak and RMS, to balance the states against each other (`MUSIC.LEVEL`, `LEVELS`).
 
 ## Art pipeline
 

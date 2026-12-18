@@ -48,7 +48,7 @@ class Game {
   constructor() {
     this.stage = document.getElementById('stage');
     this.hud = new Hud(document.getElementById('hud'), this);
-    this.sfx = new Sfx({ synthOnly: params.synthSfx });
+    this.sfx = new Sfx({ synthOnly: params.synthSfx, music: params.music });
     this.paused = false;
     this.input = new Input((a) => this.command(a), { stage: this.stage });
     this.interact = new Interact(this.stage, this.hud.root, this);
@@ -417,6 +417,7 @@ class Game {
       case 'zoomOut': this.view.camera.zoom(ZOOM_STEP); break;
       case 'retro': this.view.setRetro(!this.view.renderer.retro); savePixelMode(this.view.renderer.retro); break;
       case 'mute': this.sfx.toggleMute(); break;
+      case 'music': this.hud.toast(this.sfx.toggleMusic() ? 'SCORE ON' : 'SCORE OFF', 1.2); break;
       case 'debug': if (this.debugEl) this.debugEl.hidden = !this.debugEl.hidden; break;
       default:
         // Order hotkeys: the next option of that standing order.
