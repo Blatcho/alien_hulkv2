@@ -135,14 +135,14 @@ describe('the settings chips', () => {
     expect(settingsChips({ ...PRESETS.recon.doctrine, light: 'on', loot: 'all' }, DEFAULT_DIFFICULTY)[0].value).toBe('Custom');
   });
 
-  it('lead mode shows the followers\' four orders instead of a preset', () => {
+  it('lead mode shows the followers\' five orders instead of a preset', () => {
     const chips = settingsChips({ ...PRESETS.standard.doctrine, roe: 'alert' }, DEFAULT_DIFFICULTY, 'lead');
-    expect(chips.slice(0, 4).map((c) => c.k)).toEqual(['roe', 'stims', 'light', 'kit']);
+    expect(chips.slice(0, 5).map((c) => c.k)).toEqual(['roe', 'stims', 'light', 'kit', 'abilities']);
     expect(chips[0]).toMatchObject({ label: 'Fire', value: 'High alert', changed: true });
     expect(chips[1].changed).toBe(false);
     expect(presetOf(PRESETS.recon.doctrine)).toBe('recon');
     expect(presetOf({ ...PRESETS.recon.doctrine, kit: 'save' })).toBe(null);
-    expect(ORDER_TILES.map((t) => t.knob)).toEqual(['route', 'roe', 'pace', 'loot', 'stims', 'light', 'kit']);
+    expect(ORDER_TILES.map((t) => t.knob)).toEqual(['route', 'roe', 'pace', 'loot', 'stims', 'light', 'kit', 'abilities']);
     expect(tileOf('roe').short.alert).toBe('High alert');
   });
 });

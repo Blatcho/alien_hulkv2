@@ -8,7 +8,8 @@
 // the right stick aims, the trigger fires; a hostile close to his line of aim draws the rounds
 // in (assist), so a thumb-stick is enough against something skittering along a ceiling.
 import { practice } from './stats.js';
-import { ABILITY, BREAK, DRILL, ROE, DOORS, SPEC } from '../core/config.js';
+import { ABILITY, ACTIVE, BREAK, DRILL, ROE, DOORS, SPEC } from '../core/config.js';
+import { active } from './abilities.js';
 import { G } from '../physics/physics.js';
 import { bodyPoint, canSee } from '../vis/sight.js';
 import { barrelValue, blastSafe, lampOnRay } from './hazards.js';
@@ -110,6 +111,10 @@ function fire(world, m, t, aim = null) {
   if (world.stimT > 0) spread *= 0.75;
   if (t?.moving && W.pellets === 1) spread *= t.state === 'leap' || t.state === 'drop' || t.state === 'spring' ? 2.4 : 1.7; // skittering targets are hard to track
   if (aim !== null) spread *= 1 + HELD_SPREAD * Math.min(1, (m.fireT ?? 0) / 2); // the longer he leans on the trigger, the wilder
+  if (world.rallyT > 0) spread *= ACTIVE.rally.spread; // a veteran's Rally: steady hands all round
+  // Squad abilities (sim/abilities.js): the marksman's Called shot goes exactly where he means it.
+  const called = active(m, 'called') && m.ability.shots > 0 && t?.kind === 'alien';
+  if (called) spread = 0;
   const base = Math.atan2(ty - o.y, tx - o.x);
   const rays = [];
   for (let p = 0; p < W.pellets; p++) {
@@ -135,6 +140,7 @@ function fire(world, m, t, aim = null) {
     rays.push({ x1, y1, entity: hit?.entity ?? null, wall: !!hit && !hit.entity, door: hit && !hit.entity ? hit.door : null, dx, dy, dist: hit ? hit.dist : W.range });
   }
   m.mag--;
+  if (active(m, 'sustained') && m.reserve > 0) { m.reserve--; m.mag++; } // the gunner's Sustained fire: belt-fed from the pack
   m.shots++;
   world.stats.shots++;
   world.noise(m.x, m.y, W.noise);
@@ -150,7 +156,9 @@ function fire(world, m, t, aim = null) {
     }
     if (!r.entity) continue;
     let dmg = world.rng.int(W.damage[0], W.damage[1]) * (world.stimT > 0 ? 1.15 : 1) * m.mods.damage * (m.avengeT > 0 ? SPEC.AVENGE.DMG : 1); // (a mate down: an Avenger's fury)
-    if (m.mods.crit > 0 && world.luck.chance(m.mods.crit)) { dmg *= 1.8; practice(m, 'lck', 0.15); } // Luck
+    const crit = m.mods.crit + (active(m, 'luck') ? ACTIVE.luck.crit : 0); // (+ the rookie's Beginner's luck)
+    if (crit > 0 && world.luck.chance(crit)) { dmg *= 1.8; practice(m, 'lck', 0.15); } // Luck
+    if (called && r.entity.kind === 'alien') { dmg *= ACTIVE.called.dmg; m.ability.shots--; m.ability.activeT = 0; world.emit('called-shot', { marine: m, alien: r.entity, x: r.x1, y: r.y1 }); }
     if (r.entity.kind === 'alien') practice(m, 'acc', 1 / (W.pellets ?? 1));
     if (W.falloff) dmg *= Math.min(1, Math.max(0.25, 1.25 - r.dist / W.range));
     // The marksman - or an Ambusher (meta/specialities.js): a round into one that hasn't noticed the squad (asleep, or shadowing it).
@@ -158,6 +166,9 @@ function fire(world, m, t, aim = null) {
     world.damage(r.entity, dmg, m, { x: r.x1, y: r.y1, dx: r.dx, dy: r.dy, stagger: m.mods.stagger === 1 ? W.stagger : (W.stagger ?? 0.12) * m.mods.stagger });
   }
 }
+
+/** Squad abilities (sim/abilities.js): the heavy's Suppressing fire and the gunner's Sustained fire run the gun faster. */
+const abilityRate = (m) => (active(m, 'suppress') ? ACTIVE.suppress.rate : active(m, 'sustained') ? ACTIVE.sustained.rate : 1);
 
 /** Someone else in his room already changing mags? */
 const reloading = (world, m) => world.squad.order.some((o) => o !== m && o.reloadT > 0 && o.room === m.room);
@@ -207,7 +218,7 @@ export function updateMarineCombat(world, m, dt) {
     m.targetT = 0.2 + world.rng.float(0, 0.1);
     const next = canShoot(m) || m.reloadT > 0 ? pickTarget(world, m) : null;
     // Snap to a new target before firing; weapons already up (engaged stance) react faster.
-    if (next && next !== m.target) m.acquireT = (next.kind === 'prop' ? 0.12 : world.settings.roe === ROE.ALERT ? 0.2 : m.stance === 'engaged' ? 0.32 : m.stance === 'alert' ? 0.42 : 0.62) * m.mods.acquire * (m.panicT > 0 ? 1.6 : 1) * world.morale.mods.acquire * berserk(m, 'ACQUIRE');
+    if (next && next !== m.target) m.acquireT = (next.kind === 'prop' ? 0.12 : world.settings.roe === ROE.ALERT ? 0.2 : m.stance === 'engaged' ? 0.32 : m.stance === 'alert' ? 0.42 : 0.62) * m.mods.acquire * (m.panicT > 0 ? 1.6 : 1) * world.morale.mods.acquire * berserk(m, 'ACQUIRE') * (world.rallyT > 0 ? ACTIVE.rally.acquire : 1);
     m.target = next;
   }
   if (m.acquireT > 0) { m.acquireT -= dt; if (m.target) m.facing = Math.sign(m.target.x - m.x) || m.facing; return; }
@@ -215,7 +226,7 @@ export function updateMarineCombat(world, m, dt) {
   // The minigun spins up before it fires (and winds down with nothing to shoot at).
   if (W.spin) {
     const was = m.spin ?? 0;
-    m.spin = t ? Math.min(1, was + dt / W.spin) : Math.max(0, was - dt / (W.spin * 2));
+    m.spin = active(m, 'sustained') ? 1 : t ? Math.min(1, was + dt / W.spin) : Math.max(0, was - dt / (W.spin * 2)); // (Sustained fire: already turning)
     if (t && was === 0) world.emit('spin-up', { marine: m });
     if (t && m.spin < 1) { m.pauseT = Math.max(0, (m.pauseT ?? 0) - dt); return; } // (both at once)
   }
@@ -251,7 +262,7 @@ export function updateMarineCombat(world, m, dt) {
     m.burst = world.rng.int(W.burst[0], W.burst[1]);
     m.shotT = 0;
   }
-  const rate = W.rate * (world.stimT > 0 ? 1.2 : 1) * (world.settings.roe === ROE.ALERT ? 1.1 : 1) * (m.role === 'heavy' && world.squad.cover ? ABILITY.HOLD.rate : 1) * berserk(m, 'RATE');
+  const rate = W.rate * (world.stimT > 0 ? 1.2 : 1) * (world.settings.roe === ROE.ALERT ? 1.1 : 1) * (m.role === 'heavy' && world.squad.cover ? ABILITY.HOLD.rate : 1) * berserk(m, 'RATE') * abilityRate(m);
   m.shotT -= dt;
   while (m.shotT <= 0 && m.burst > 0 && m.mag > 0) {
     fire(world, m, t);
@@ -259,7 +270,7 @@ export function updateMarineCombat(world, m, dt) {
     m.shotT += 1 / rate;
     if (!t.alive) break;
   }
-  if (m.burst <= 0 || !t.alive) { m.burst = 0; m.pauseT = W.pause * world.rng.float(0.7, 1.4) * (covering(world, m) ? DRILL.COVER : 1); }
+  if (m.burst <= 0 || !t.alive) { m.burst = 0; m.pauseT = abilityRate(m) > 1 ? 0 : W.pause * world.rng.float(0.7, 1.4) * (covering(world, m) ? DRILL.COVER : 1); } // (Suppressing / Sustained fire: no let-up)
 }
 
 /** Lead: the hostile nearest the player's line of aim (within the assist cone) with a clear shot. */
@@ -321,7 +332,7 @@ function updatePlayerCombat(world, m, dt) {
   // The minigun spins up while the trigger is held, and winds down off it.
   if (W.spin) {
     const was = m.spin ?? 0;
-    m.spin = pad.fire ? Math.min(1, was + dt / W.spin) : Math.max(0, was - dt / (W.spin * 2));
+    m.spin = active(m, 'sustained') ? 1 : pad.fire ? Math.min(1, was + dt / W.spin) : Math.max(0, was - dt / (W.spin * 2));
     if (pad.fire && was === 0) world.emit('spin-up', { marine: m });
   }
   m.shotT -= dt;
@@ -335,7 +346,7 @@ function updatePlayerCombat(world, m, dt) {
   }
   m.fireT = (m.fireT ?? 0) + dt;
   m.burst = 1;
-  const rate = W.rate * (world.stimT > 0 ? 1.2 : 1) * (m.role === 'heavy' && world.squad.cover ? ABILITY.HOLD.rate : 1) * berserk(m, 'RATE');
+  const rate = W.rate * (world.stimT > 0 ? 1.2 : 1) * (m.role === 'heavy' && world.squad.cover ? ABILITY.HOLD.rate : 1) * berserk(m, 'RATE') * abilityRate(m);
   while (m.shotT <= 0 && m.mag > 0) {
     if (m.target && !m.target.alive) m.target = null;
     fire(world, m, m.target, angle);

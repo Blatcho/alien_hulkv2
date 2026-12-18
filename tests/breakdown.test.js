@@ -6,6 +6,7 @@ import { walkLimits } from '../src/gen/layout.js';
 import { generateLevel } from '../src/gen/level.js';
 import { initPhysics } from '../src/physics/physics.js';
 import { makeAlien } from '../src/sim/entities.js';
+import { parseDoctrine } from '../src/sim/doctrine.js';
 import { World } from '../src/sim/world.js';
 
 const STEP = 1 / 60;
@@ -17,12 +18,13 @@ const run = (w, s) => { for (let i = 0; i < s * 60 && w.status === 'playing'; i+
  * (a stim or a dressing past half his health ends a breakdown at once: tested on its own).
  */
 function calm(opts = {}) {
-  const w = new World(generateLevel('A1'), { params: {}, ...opts });
+  // (and no veteran's Rally ending one early: sim/abilities.js, tested in abilities.test.js)
+  const w = new World(generateLevel('A1'), { params: {}, doctrine: { ...parseDoctrine(null), abilities: 'call' }, ...opts });
   for (const a of w.aliens) { a.alive = false; w.physics.removeHitbox(a); }
   w.reserve = 0;
   w.director.hordeSize = 0;
   w.stims = 0;
-  w.abilities.dressings = 0;
+  w.medkit.dressings = 0;
   run(w, 40);
   return w;
 }

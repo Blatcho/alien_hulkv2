@@ -32,6 +32,7 @@ import { breakingPoint, updateBreakdowns } from './breakdown.js';
 import { Hazards, makeDestructibles, makeLamps } from './hazards.js';
 import { Kit } from './kit.js';
 import { updateMedic, updateMelee } from './melee.js';
+import { Abilities, active } from './abilities.js';
 import { Contract } from './contract.js';
 import { Journal } from './journal.js';
 import { Morale } from './morale.js';
@@ -101,7 +102,7 @@ export class World {
     this.attackedAt = -99;
     this.noises = [];
     this.uplink = null;
-    this.stats = { kills: 0, critters: 0, shots: 0, loot: 0, rooms: 0, civilians: 0, rescued: 0 };
+    this.stats = { kills: 0, critters: 0, shots: 0, loot: 0, rooms: 0, civilians: 0, rescued: 0, abilities: 0 };
     this.commands = []; // player input, applied at the start of the next step (replayable)
     this.control = control === 'lead' ? 'lead' : 'squad';
     // Lead: the controller's state, read by the sim each step (sticks -1..1, buttons held).
@@ -167,7 +168,10 @@ export class World {
     this.doctrine = new Doctrine(this, doctrine ?? params.doctrine);
     this.gear = new Kit(this);         // grenades and flares in use (the counts are this.kit)
     this.morale = new Morale(this);
-    this.abilities = { dressings: this.marines.some((m) => m.role === 'medic') ? ABILITY.DRESSINGS : 0, dressT: 0 };
+    this.medkit = { dressings: this.marines.some((m) => m.role === 'medic') ? ABILITY.DRESSINGS : 0, dressT: 0 };
+    this.abilities = new Abilities(this); // each man's active ability (sim/abilities.js)
+    this.rallyT = 0;    // a veteran's Rally running: steadier aim all round (combat.js)
+    this.recon = null;  // the scout's last tracker pulse, for the minimap: { x, y, r, t }
     this.on('enter-room', ({ first }) => { if (first) this.stats.rooms++; });
     // The squad calls out what the hive is up to.
     const lead = () => this.squad.order[0];
@@ -549,6 +553,7 @@ export class World {
     updateSentries(this, dt);
     updateMelee(this, dt);
     updateMedic(this, dt);
+    this.abilities.update(dt);
     this.gear.update(dt);
     this.morale.update(dt);
     this.tactics.update(dt);
@@ -616,6 +621,8 @@ export class World {
     if (e.kind === 'marine' && source?.kind === 'alien') { practice(e, 'sta', dmg / 30); practice(e, 'nrv', 0.3); }
     if (e.kind === 'marine' && source?.kind === 'alien' && e.hp > 0 && e.hp < e.maxHp * 0.5) this.nerveCheck(e);
     if (e.kind === 'marine' && source?.kind === 'alien') breakingPoint(this, e);
+    // Beginner's luck (sim/abilities.js): for a while nothing quite finishes the rookie.
+    if (e.kind === 'marine' && e.hp <= 0 && !e.down && active(e, 'luck')) { e.hp = 1; this.emit('lucky', { marine: e, ability: true }); }
     if (e.kind === 'marine' && e.hp <= 0 && e.escapes > 0 && !e.down) {
       e.escapes--;
       e.hp = 1;
@@ -630,7 +637,7 @@ export class World {
       // A breacher blast knocks a crawler off the ceiling or the bulkhead.
       else if (e.surface !== 'floor' && e.state === 'hunt' && (hit?.stagger ?? 0) >= 0.3 && e.hp > 0) startDrop(this, e);
       // Rounds coming in pin it down (a heavy's twice as hard).
-      if (source?.kind === 'marine' && !e.husk && !e.guard) e.suppressT = Math.min(SUPPRESS.MAX, e.suppressT + SUPPRESS.HIT * (source.weapon?.heavy || source.weaponKey === 'heavy' ? 2 : 1)); // (a husk doesn't care)
+      if (source?.kind === 'marine' && !e.husk && !e.guard) e.suppressT = active(source, 'suppress') ? SUPPRESS.MAX : Math.min(SUPPRESS.MAX, e.suppressT + SUPPRESS.HIT * (source.weapon?.heavy || source.weaponKey === 'heavy' ? 2 : 1)); // (a husk doesn't care; Suppressing fire pins outright)
       // Shot hard enough while it drags a man off: it lets go of him.
       if (e.drag && (e.drag.hurt += dmg) >= PACK.DRAG.DROP) letGo(this, e);
       // A heavy hit - or enough lead - cuts a scream off.
@@ -818,6 +825,8 @@ export class World {
     }
     if (m.kind === 'survivor') { this.damage(m, this.rng.int(a.damage[0], a.damage[1]), a, { x: m.x, y: m.y + 1.2, dx: a.facing, dy: 0 }); return; }
     this.attackedAt = this.time;
+    // Riposte (sim/abilities.js): the duelist's blade is up - its claw is turned and answered.
+    if (active(m, 'riposte') && (m.mode === 'walk' || m.mode === 'crouch')) { this.emit('strike', { alien: a, marine: m, parried: true }); this.abilities.riposteHit(a, m); return; }
     // (Power fists block some of it: config WEAPONS.fists ARMOR.)
     const dmg = this.rng.int(a.damage[0], a.damage[1]) * (this.squad.cover ? 0.75 : 1) * (m.mods?.armor ?? 1) * (m.weapon?.armor ?? 1) * (this.relics?.has('praetorian_crest') ? RELICS.praetorian_crest.claws : 1);
     this.emit('strike', { alien: a, marine: m });
@@ -1118,6 +1127,9 @@ export class World {
 
   /** The kit buttons: a grenade, a flare, the Defend guns (queued: applied on the next step). */
   useKit(item) { this.commands.push({ kind: 'kit', item }); }
+
+  /** The chip on a man's card (keys 1-4): his ability, by his place in the squad list (queued). */
+  useAbility(index) { this.commands.push({ kind: 'ability', index }); }
 
   // ------------------------------------------------------------------ lead mode (the controller)
 
@@ -1429,6 +1441,10 @@ export class World {
       if (spot) this.doctrine.moveTo(spot.room, spot.x);
     } else if (c.kind === 'order') this.doctrine.setOrder(c.knob, c.value);
     else if (c.kind === 'kit' && !this.kitNow(c.item)) this.emit('kit-refused', { item: c.item });
+    else if (c.kind === 'ability') {
+      const m = this.marines[c.index] ?? null;
+      if (m) this.abilities.use(m, false); else this.emit('ability-refused', { marine: null, why: 'none' });
+    }
   }
 
   /**
@@ -1458,7 +1474,7 @@ export class World {
     return {
       status: this.status, time: this.time, kills: this.stats.kills,
       credits: this.credits, salvage: this.salvage.reduce((s, t) => s + t.value, 0), salvageItems: this.salvage,
-      rescued: this.survivors.filter((s) => s.state === 'rescued').length, cleared: this.cleared,
+      rescued: this.survivors.filter((s) => s.state === 'rescued').length, cleared: this.cleared, abilities: this.stats.abilities ?? 0,
       stash: this.stash, rewardMult: this.rewardMult,
       troopers: this.marines.map((m) => ({ id: m.trooperId, name: m.name, alive: m.alive, wound: m.wound ?? null, kills: m.kills, weaponItem: m.weaponItem, usage: { ...m.use }, downs: m.downs ?? 0, dragged: m.draggedN ?? 0, escapesUsed: m.escapesUsed ?? 0, searches: m.searches ?? 0, lowAfterHorde: !!m.lowAfterHorde, grief: !!m.grief })),
       flags: { ...this.flags, horde: (this.director.hordesCalled ?? 0) > 0 }, relics: [...this.relicsFound], fieldMods: [...this.fieldMods],

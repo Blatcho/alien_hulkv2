@@ -602,6 +602,15 @@ export class Sfx {
     on('grenade', ({ marine }) => this.clang(marine.x, 0.25));
     on('flare', ({ x }) => { this.play('spark', x, 1.6, { rate: 0.55, gap: 0.2 }); this.play('spark', x, 1.2, { rate: 0.8 }); });
     on('shove', ({ alien }) => { this.play('armor_hit', alien.x, 1.1, { rate: 0.8, gap: 0.1 }); this.play('alien_hit', alien.x, 0.8, { rate: 1.2 }); });
+    // Squad abilities (sim/abilities.js): a confirm for the call, and the big ones' own noise.
+    on('ability', ({ marine, key, x }) => {
+      this.play('ui_ok', marine.x, 0.6, { rate: 1.15 });
+      if (key === 'breach' || key === 'pound') { this.boom(x ?? marine.x); this.duck(0.25, 0.6); }
+      else if (key === 'overload') { this.play('spark', marine.x, 1.6, { rate: 0.6, gap: 0.1 }); this.clang(marine.x, 0.6); }
+      else if (key === 'recon') this.chime();
+      else if (key === 'triage') this.stim();
+      else if (key === 'sustained' || key === 'suppress') this.clang(marine.x, 0.4);
+    });
     // Power weapons: the swing hums through the air, the blow lands with a crack of the field.
     on('melee-swing', ({ marine, weapon }) => this.whoosh(marine.x, weapon === 'fists' ? 0.7 : 1));
     on('melee-hit', ({ x, weapon }) => {

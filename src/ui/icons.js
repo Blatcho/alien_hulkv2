@@ -10,6 +10,20 @@ export const ICONS = {
   flashlight: svg('<path d="M8 25l10-10 7 7-10 10zM18 15l4-4 7 7-4 4M25 11l4-4M29 15l5-2M27 9l2-5"/>'),
   stim: svg('<path d="M9 31l13-13M18 14l8 8M22 10l8 8M26 14l6-6M29 6l5 5M12 28l-5 5M14 22l4 4"/>'),
   turn: svg('<path d="M28 32V16a8 8 0 0 0-16 0v6M12 22l-5-5M12 22l5-5"/>'),
+  // Squad abilities (sim/abilities.js), one each: the veteran's flag, the heavy's wall of rounds, the
+  // breacher's door and burst, the marksman's mark, the scout's sweep, the tech's bolt, the medic's
+  // cross, the rookie's dice, the duelist's crossed blades, the brawler's fist, the gunner's belt.
+  rally: svg('<path d="M14 36V6M14 7h16l-4 5 4 5H14M9 36h10"/>'),
+  suppress: svg('<path d="M5 13h17M5 20h21M5 27h17"/><path d="M24 9l6 4-6 4M28 16l6 4-6 4M24 23l6 4-6 4"/>'),
+  breach: svg('<path d="M8 34V6h11v28M8 34h11"/><path d="M24 20h9M25 11l5-4M25 29l5 4M28 15l3-2M28 25l3 2"/>'),
+  called: svg('<circle cx="20" cy="20" r="10"/><path d="M20 5v5M20 30v5M5 20h5M30 20h5"/><circle cx="20" cy="20" r="2.4"/><path d="M27 13l7-7"/>'),
+  recon: svg('<path d="M20 36A16 16 0 0 1 4 20A16 16 0 0 1 20 4"/><path d="M20 30A10 10 0 0 1 10 20"/><path d="M20 20l12-12"/><circle cx="20" cy="20" r="2"/><path d="M31 15l3 2M33 22l3 1"/>'),
+  overload: svg('<path d="M23 4L9 22h9l-3 14 15-20h-9z"/>'),
+  triage: svg('<circle cx="20" cy="20" r="14"/><path d="M20 12v16M12 20h16"/>'),
+  luck: svg('<rect x="7" y="7" width="26" height="26" rx="5"/><circle cx="13.5" cy="13.5" r="1.8"/><circle cx="26.5" cy="13.5" r="1.8"/><circle cx="20" cy="20" r="1.8"/><circle cx="13.5" cy="26.5" r="1.8"/><circle cx="26.5" cy="26.5" r="1.8"/>'),
+  riposte: svg('<path d="M7 33L31 9M31 9l4-3M7 33l-3 3M33 33L9 9M9 9L5 6M33 33l3 3M12 28l4 4M28 28l-4 4"/>'),
+  pound: svg('<path d="M13 5h14v12a7 7 0 0 1-14 0zM20 24v4"/><path d="M5 34h30M9 30l-3-4M31 30l3-4"/>'),
+  sustained: svg('<path d="M4 25c6-9 26-9 32 0"/><path d="M8 23v6M14 19v6M20 17.5v6M26 19v6M32 23v6"/>'),
   grenade: svg('<ellipse cx="19" cy="25" rx="9" ry="10"/><path d="M15 15v-4h8v4M23 11l7 5M11 25h16M19 15v20"/><circle cx="12" cy="9" r="3"/>'),
   flare: svg('<path d="M9 33l13-13 4 4-13 13zM27 16l3-3M30 21l4-1M24 12l1-4M29 11l3-3"/>'),
   // Two sentry guns on tripods, one each side.

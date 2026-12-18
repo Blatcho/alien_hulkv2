@@ -146,6 +146,18 @@ export class GameView {
     // Kit: flares light a room for good; grenades are drawn from the sim each frame.
     w.on('flare', ({ room, x, y }) => { this.level.addFlareLight(room, x, y); this.fx.addFlare(room.id, x, y); });
     w.on('shove', ({ alien }) => { this.fx.shove(alien.x, alien.y + 1); this.camera.shake(0.12); });
+    // Squad abilities (sim/abilities.js): a flash on the man for the call; the big ones shake the deck.
+    w.on('ability', ({ marine, key, x, y, r }) => {
+      this.lights.flash(marine.x, marine.y + 1.4, 0.6, 0);
+      if (key === 'breach') { this.fx.explosion(x, y, r * 0.6, { grenade: true }); this.lights.explosion(x, y); this.camera.shake(0.55); }
+      else if (key === 'overload') {
+        this.fx.bigFlash(x, y + 0.6, 3.2, 0.22);
+        for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; this.fx.sparksAt(x + Math.cos(a) * r * 0.5, y + 0.4 + Math.abs(Math.sin(a)) * 1.6, Math.cos(a), 4); }
+        this.camera.shake(0.3);
+      } else if (key === 'pound') { this.fx.plume(x, y, 3); this.fx.shove(x - 1.4, y + 0.5); this.fx.shove(x + 1.4, y + 0.5); this.camera.shake(0.5); }
+      else if (key === 'rally' || key === 'triage') this.fx.bigFlash(marine.x, marine.y + 1.2, 1.6, 0.16);
+    });
+    w.on('called-shot', ({ x, y }) => this.fx.bigFlash(x, y, 1.2, 0.12));
     // Power weapons landing (sim/melee.js): the field discharges.
     w.on('melee-hit', ({ x, y, dir, weapon }) => {
       this.fx.power(x, y, dir, weapon);

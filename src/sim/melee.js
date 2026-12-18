@@ -141,7 +141,7 @@ export function updateMelee(world, dt) {
  * health) gets patched up - DRESSING hp, DRESSINGS of them a mission.
  */
 export function updateMedic(world, dt) {
-  const k = world.abilities;
+  const k = world.medkit;
   k.dressT -= dt;
   if (k.dressings <= 0 || k.dressT > 0 || world.squad.engaged) return;
   const medic = specialist(world, 'medic');

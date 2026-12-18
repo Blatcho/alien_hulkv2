@@ -23,6 +23,9 @@ export const ORDER_TILES = [
   { knob: 'kit', label: 'Kit', key: 'K', pad: '▼', lkey: 'K', icon: 'grenade',
     short: { use: 'Use it', save: 'Save it' },
     detail: { use: 'Grenades into packs, flares into dark rooms - by themselves', save: 'Grenades and flares only on your call' } },
+  { knob: 'abilities', label: 'Abilities', key: 'U', lkey: 'U', icon: 'overload',
+    short: { auto: 'Their call', call: 'Your call' },
+    detail: { auto: 'Each man uses his ability when the moment fits', call: 'Abilities only on the keys (1-4, the chips on the cards)' } },
 ];
 
 export const tileOf = (knob) => ORDER_TILES.find((t) => t.knob === knob);

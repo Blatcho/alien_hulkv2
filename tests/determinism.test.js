@@ -26,15 +26,16 @@ describe('determinism', () => {
   });
 
   // One per hull class (gen/classes.js), plus the two bare seeds (which roll a research vessel
-  // and a mirrored freighter). The hull classes changed every ship once, deliberately.
+  // and a mirrored freighter). The hull classes changed every ship once, deliberately. So did the
+  // squad abilities (sim/abilities.js): under the default orders the men spend them themselves.
   it.each([
-    ['A1', 240, { autoplay: true, god: true }, '137b82cd'],
-    ['G7', 240, { autoplay: true }, '2f1e21d3'],
-    ['CRV-A1', 240, { autoplay: true, god: true }, '371a6224'],
-    ['FRT-A1', 240, { autoplay: true, god: true }, '11eb3465'],
-    ['LNR-A1', 240, { autoplay: true, god: true }, 'b4535b05'],
-    ['STN-A1', 240, { autoplay: true, god: true }, '661972ce'],
-    ['ORB-A1', 240, { autoplay: true, god: true }, 'a7992e8f'],
+    ['A1', 240, { autoplay: true, god: true }, '2fabc067'],
+    ['G7', 240, { autoplay: true }, '9ca6e119'],
+    ['CRV-A1', 240, { autoplay: true, god: true }, '80286a84'],
+    ['FRT-A1', 240, { autoplay: true, god: true }, 'cc8e56cc'],
+    ['LNR-A1', 240, { autoplay: true, god: true }, '5535d4a5'],
+    ['STN-A1', 240, { autoplay: true, god: true }, 'e6da8335'],
+    ['ORB-A1', 240, { autoplay: true, god: true }, '57f66499'],
   ])('golden digest: %s', (seed, seconds, params, golden) => {
     const h = hashString(digest(play(seed, seconds, params))).toString(16);
     expect(h).toBe(golden);
