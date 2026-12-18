@@ -42,6 +42,7 @@ export const LINES = {
   avenge: ['{name}! You BASTARDS!', 'Get off him! GET OFF HIM!', 'Come on then! COME ON!'],
   second_wind: ["I'm up. I'm up...", 'Not done yet.', 'On your feet, soldier... on your feet.'],
   bond_lost: ['No... no, no, {name}...', '{name}! NO!', 'Not him. Not HIM.'],
+  dust: ['The dust! DOWN!', "Whole hold's going up!", 'Flash fire! Out, out, OUT!'],
   in_position: ['In position.', 'Holding here.', 'Set. Awaiting orders.'],
   medic: ['{name} is down! Medic!', 'Man down - get him up!', '{name}! Stay with me!'],
   reviving: ['On it - cover me!', 'Got you, got you...', 'Hold still. This\'ll hurt.'],
@@ -101,7 +102,7 @@ const COOLDOWN = {
   reload: 1.5, contact: 6, winded: 6, no_energy: 3, medic: 2, reviving: 3, going_back: 4, eat: 8, order_ack: 3, ceiling: 10, entry: 25, sleeper: 20, motion: 12, rear: 30, door_stack: 20, ladder_cover: 12, ladder_top: 12, quiet: 60, nest: 30, clear: 4, clear_ack: 4,
   nudge: 2, nudge_barrel: 2, in_position: 6, panic: 4, steady: 8, bound: 20, six: 25, check_vent: 20, check_body: 20, behind: 15, above: 15, below: 15, noise: 12,
   flank: 12, stalker: 10, flee: 8, dragged: 3, dropped: 4, screamer: 8, screamed: 10, scream_cut: 6, birth: 30, shy: 20,
-  avenge: 10, second_wind: 5, bond_lost: 10, took_point: 2, hold_ack: 0.5, follow_ack: 0.5, husk: 5, husk_spotted: 10, spores: 6, guard_seen: 60, guard_roar: 3, guard_plate: 4, guard_open: 8, guard_stun: 3, guard_dead: 5,
+  avenge: 10, second_wind: 5, bond_lost: 10, dust: 10, took_point: 2, hold_ack: 0.5, follow_ack: 0.5, husk: 5, husk_spotted: 10, spores: 6, guard_seen: 60, guard_roar: 3, guard_plate: 4, guard_open: 8, guard_stun: 3, guard_dead: 5,
   grenade: 1, flare: 2, defend: 2, break_freeze: 2, break_flee: 2, break_berserk: 2, break_over: 3, break_wait: 6, horde_warn: 5, horde_on: 5, horde_over: 5, covering: 6, topup: 15, shove: 4, melee: 6, dressing: 3, spotted: 10, shaken: 30, rallied: 30, steady_squad: 45,
 };
 

@@ -17,7 +17,7 @@ export const MODIFIERS = {
   volatile: { label: 'Fuel leak', text: 'Fuel drums everywhere', mods: { barrels: 2.2 }, reward: 0.1, danger: 1 },
 };
 
-const PREFIX = { corvette: ['UMS', 'CSS', 'FTR'], freighter: ['MCV', 'ISV', 'FTR'], liner: ['ISV', 'CSS', 'MCV'], research: ['ISV', 'UMS', 'RSV'], station: ['OSP', 'ISV', 'CSS'] };
+const PREFIX = { corvette: ['UMS', 'CSS', 'FTR'], freighter: ['MCV', 'ISV', 'FTR'], liner: ['ISV', 'CSS', 'MCV'], research: ['ISV', 'UMS', 'RSV'], station: ['OSP', 'ISV', 'CSS'], barge: ['MMV', 'MCV', 'ISV'] };
 const NAMES = ["Morrow's Lament", 'Quiet Meridian', 'Cold Harvest', 'Saint Adair', 'Long Dark', 'Veritas Drift', 'Iron Orison', 'Pale Lantern', 'Hollow Crown', 'Kepler Widow', 'Ninth Ember', 'Grace Under Ice',
   'Anselm Reach', 'Tollan Spire', 'Deep Furrow', 'Caldera Station', 'Hesper Ring', 'Brightwater', 'Second Dawn', 'Nocturne'];
 

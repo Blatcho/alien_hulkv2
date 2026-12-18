@@ -34,6 +34,7 @@ WIDTH = {
     "barricade": 1.2, "turret": 1.0, "eggs": 1.6, "cryopod": 1.3, "body": 2.0,
     "missile": 2.6, "planter": 2.0, "specimen_tank": 1.3, "lab_bench": 2.2, "galley_counter": 2.2, "kiosk": 1.4,
     "gas_cylinder": 0.6, "fuse_box": 0.8, "fuse_box_broken": 0.8, "rubble": 1.2,
+    "ore_hopper": 2.4, "ore_spill": 2.2, "drill": 2.6, "conveyor": 3.0, "smelter": 3.0, "ore_cart": 1.6, "charge_crate": 1.1,
 }
 BUDGET = {"reactor": 3000, "control_panel": 3000}
 
@@ -1499,12 +1500,244 @@ def rubble():
                     (rnd.uniform(-0.4, 0.4), rnd.uniform(-0.2, 0.2), rnd.uniform(0.1, 0.4))], 0.015, verts=4), C["rib"])
     return g.build("rubble", grime=prop_grime(391, h=0.4))
 
+# ================================================================ an ore barge's kit (gen/classes.js barge)
+ORE, ORE_LT, ORE_DK, DUSTY = "#2a2520", "#3d352c", "#1c1815", "#5a4e3a"
+
+
+def _ore_heap(g, center, r, seed, scale=(1.1, 0.7, 0.35), n=8, spread=(0.8, 0.5)):
+    """A heap of ore: a low mound with loose lumps over it (and a dusting round the foot)."""
+    g.add(lump(center, r, seed=seed, seg=9, rings=4, rough=0.12, scale=scale, cut="bottom"), ORE, jitter=0.12)
+    rnd = random.Random(seed)
+    for i in range(n):
+        x = center[0] + rnd.uniform(-spread[0], spread[0]) * r
+        y = center[1] + rnd.uniform(-spread[1], spread[1]) * r
+        rr = rnd.uniform(0.07, 0.14) * r / 0.9
+        g.add(lump((x, y, center[2] + rnd.uniform(0.0, 0.25) * r * scale[2] / 0.35), rr, seed=seed + i, seg=6, rings=4,
+                   rough=0.3, cut="bottom"), rnd.choice((ORE_LT, ORE, ORE_DK, "#4a4238")), jitter=0.15)
+
+
+def ore_hopper():
+    """An ore hopper (~2.4 m, 2.6 m tall) in a barge's hold: a corrugated bin on four legs over a
+    chute, the gate half open and ore spilt under it, the fill gauge still lit. Shot through, it
+    dumps its load (sim/hazards.js: wreck ore_spill)."""
+    g = Geo(seed=411)
+    for x in (-1.05, 1.05):   # legs with their feet
+        for y in (-0.45, 0.45):
+            g.add(bx(x - 0.06, x + 0.06, y - 0.06, y + 0.06, 0.0, 1.3), C["rib"])
+            g.add(bx(x - 0.12, x + 0.12, y - 0.12, y + 0.12, 0.0, 0.06), C["dark"])
+    g.add(poly_prism([(-0.32, 0.6), (0.32, 0.6), (1.1, 1.3), (-1.1, 1.3)], -0.55, 0.55), C["panel3"], jitter=0.04)   # the chute
+    g.add(bx(-0.36, 0.36, -0.58, 0.58, 0.5, 0.62), C["steel"])                                                     # chute mouth
+    g.add(bx(-0.3, 0.3, -0.6, -0.56, 0.52, 0.6), C["void"], jitter=0.0)
+    g.add(bx(-0.4, -0.3, -0.62, -0.5, 0.45, 0.9), C["steel_lt"])   # the gate lever
+    g.add(bx(-1.15, 1.15, -0.6, 0.6, 1.3, 2.42), C["panel2"], jitter=0.03)                                        # the bin
+    for i in range(10):   # corrugation
+        x = -1.02 + i * 0.215
+        g.add(bx(x, x + 0.1, -0.63, -0.6, 1.4, 2.32), C["panel"], top=0.3, jitter=0.08)
+    for z0, z1 in ((1.3, 1.42), (2.3, 2.42)):
+        g.add(bx(-1.18, 1.18, -0.64, 0.64, z0, z1, bevel=0.008), C["rib"])
+    g.add(bx(-1.2, 1.2, -0.66, 0.66, 2.42, 2.56), C["steel"], top=0.3)                                            # the rim
+    _ore_heap(g, (0.0, 0.0, 2.56), 0.9, 413, scale=(1.2, 0.6, 0.3), n=5, spread=(0.9, 0.6))
+    g.add(stripes(-1.1, -0.5, 1.45, 1.65, -0.642, width=0.08, slant=0.8), C["haz"], jitter=0.1)
+    g.add(stencil("ORE 3", 0.3, 2.1, -0.642, px=0.028), C["stencil"], jitter=0.0)
+    g.add(stencil("12 T  MAG-FE", 0.3, 1.9, -0.642, px=0.012), C["stencil"], jitter=0.0)
+    g.add(bx(0.78, 1.0, -0.65, -0.63, 1.5, 1.95), C["dark"], jitter=0.0)                                           # the fill gauge
+    for k in range(4):
+        g.glow(bx(0.82, 0.96, -0.653, -0.65, 1.56 + k * 0.09, 1.61 + k * 0.09), "amber" if k < 3 else "red")
+    g.add(tube([(1.0, -0.4, 1.3), (1.12, -0.42, 0.95), (1.05, -0.4, 0.55), (0.9, -0.45, 0.2)], 0.016, verts=4), C["cable"])
+    _ore_heap(g, (0.15, -0.15, 0.0), 0.45, 417, scale=(1.3, 0.9, 0.25), n=4, spread=(1.1, 0.8))                    # spilt under the gate
+    rust(g, -0.7, 1.95, 0.2, 0.14, -0.642, 411)
+    rust(g, 0.95, 1.4, 0.1, 0.12, -0.642, 419, two=False)
+    return g.build("ore_hopper", grime=prop_grime(411, h=1.6))
+
+
+def ore_spill():
+    """What a shot-through hopper leaves (~2.2 m): its load across the deck, the torn chute and a
+    bent panel sticking out of the heap."""
+    g = Geo(seed=421)
+    _ore_heap(g, (0.0, 0.0, 0.0), 0.95, 423, scale=(1.1, 0.7, 0.38), n=12, spread=(0.95, 0.7))
+    for x in (-1.08, 1.08):   # the outliers that fix the spread
+        g.add(lump((x, 0.1, 0.0), 0.08, seed=int(x * 10) + 50, seg=6, rings=4, rough=0.3, cut="bottom"), ORE_LT, jitter=0.1)
+    pan = bx(-0.4, 0.4, -0.03, 0.03, -0.3, 0.3, bevel=0.01)   # a bent bin panel
+    rotate(pan, 28, "Y")
+    rotate(pan, -35, "Z")
+    move(pan, (0.35, -0.1, 0.42))
+    g.add(pan, C["panel2"], jitter=0.06)
+    chute = poly_prism([(-0.25, 0.0), (0.25, 0.0), (0.4, 0.5), (-0.4, 0.5)], -0.25, 0.25)   # the chute, upended
+    rotate(chute, -70, "Y")
+    move(chute, (-0.55, 0.15, 0.3))
+    g.add(chute, C["panel3"], jitter=0.05)
+    g.add(tube([(-0.9, -0.3, 0.05), (-0.6, -0.35, 0.25), (-0.3, -0.3, 0.12)], 0.016, verts=4), C["cable"])
+    g.squash("z", 0.0, 0.06)
+    return g.build("ore_spill", grime=prop_grime(421, h=0.5))
+
+
+def drill():
+    """A rock drill (~2.6 m, 2.1 m tall) on its carriage in a barge's drill bay: the motor housing
+    and the fluted bit out along X, a mast with its ram, hoses, the panel still lit."""
+    g = Geo(seed=431)
+    g.add(bx(-1.0, 0.5, -0.42, 0.42, 0.3, 0.85, bevel=0.012), C["olive_dk"], jitter=0.04)   # the carriage
+    for x in (-0.7, 0.2):   # wheels
+        for y in (-0.46, 0.46):
+            g.add(cyl(0.28, 0.14, (x, y, 0.28), rot=(90, 0, 0), verts=12), C["dark"])
+            g.add(cyl(0.12, 0.16, (x, y, 0.28), rot=(90, 0, 0), verts=8), C["steel"])
+    g.add(stripes(-0.95, -0.35, 0.36, 0.5, -0.422, width=0.08, slant=0.8), C["haz"], jitter=0.1)
+    g.add(stencil("ROCKDRILL 7", -0.3, 0.6, -0.422, px=0.014), C["stencil_y"], jitter=0.0)
+    g.add(bx(-1.3, -1.12, -0.12, 0.12, 0.85, 2.1, bevel=0.01), C["rib"])                     # the mast
+    g.add(bx(-1.32, -1.1, -0.14, 0.14, 2.02, 2.1), C["steel"])
+    g.add(cyl(0.06, 1.0, (-1.0, 0.0, 1.6), rot=(0, 0, 0), verts=8), C["steel_lt"])          # the ram
+    g.add(cyl(0.09, 0.5, (-1.0, 0.0, 1.0), verts=8), C["steel"])
+    g.add(cyl(0.32, 1.1, (-0.35, 0.0, 1.3), rot=(0, 90, 0), verts=14), C["olive"], jitter=0.04)   # the motor housing
+    g.add(cyl(0.36, 0.1, (0.18, 0.0, 1.3), rot=(0, 90, 0), verts=14), C["rib"])
+    g.add(cyl(0.3, 0.08, (-0.9, 0.0, 1.3), rot=(0, 90, 0), verts=14), C["rib"])
+    g.add(cyl(0.11, 0.9, (0.65, 0.0, 1.3), rot=(0, 90, 0), verts=10), C["steel"])               # the shaft
+    for k in range(6):   # the flutes
+        f = bx(-0.03, 0.03, -0.15, 0.15, -0.015, 0.015)
+        rotate(f, 30 * k, "X")
+        move(f, (0.3 + k * 0.13, 0.0, 1.3))
+        g.add(f, C["steel_lt"])
+    g.add(cyl(0.16, 0.22, (1.19, 0.0, 1.3), rot=(0, 90, 0), verts=10, r2=0.03), C["dark"])    # the bit
+    g.add(bx(0.0, 0.14, -0.45, -0.3, 1.45, 1.75), C["dark"])                                   # the panel
+    g.glow(bx(0.02, 0.12, -0.452, -0.45, 1.6, 1.7), "glow")
+    g.glow(bx(0.04, 0.1, -0.452, -0.45, 1.5, 1.54), "amber")
+    g.add(tube([(-0.6, -0.35, 1.0), (-0.7, -0.45, 0.6), (-0.9, -0.4, 0.25), (-1.15, -0.3, 0.05)], 0.03, verts=6), C["pipe_g"])
+    g.add(tube([(-0.5, 0.3, 1.5), (-0.95, 0.3, 1.75), (-1.15, 0.2, 1.4)], 0.022, verts=5), C["cable_r"])
+    rust(g, 0.0, 1.05, 0.12, 0.1, -0.422, 431, two=False)
+    rust(g, -0.75, 0.75, 0.14, 0.12, -0.422, 433)
+    return g.build("drill", grime=prop_grime(431, h=1.4))
+
+
+def conveyor():
+    """A belt conveyor (~3 m, 1 m high): the belt on its rollers between two drums, ore riding it,
+    the drive motor at the head end with its lamp lit, hazard paint on the guard."""
+    g = Geo(seed=441)
+    for x in (-1.2, 1.2):   # the trestles
+        for y in (-0.3, 0.3):
+            g.add(bx(x - 0.04, x + 0.04, y - 0.04, y + 0.04, 0.0, 0.62), C["rib"])
+        g.add(bx(x - 0.3, x + 0.3, -0.36, 0.36, 0.0, 0.05), C["dark"])
+        g.add(bx(x - 0.04, x + 0.04, -0.34, 0.34, 0.3, 0.36), C["rib"])
+    g.add(bx(-1.5, 1.5, -0.42, -0.36, 0.56, 0.8, bevel=0.008), C["panel3"], jitter=0.03)   # the side frames
+    g.add(bx(-1.5, 1.5, 0.36, 0.42, 0.56, 0.8, bevel=0.008), C["panel3"], jitter=0.03)
+    for i in range(7):   # rollers
+        g.add(cyl(0.06, 0.74, (-1.2 + i * 0.4, 0.0, 0.74), rot=(90, 0, 0), verts=8), C["steel"])
+    for x in (-1.4, 1.4):   # the drums
+        g.add(cyl(0.14, 0.76, (x, 0.0, 0.74), rot=(90, 0, 0), verts=12), C["rib"])
+    g.add(bx(-1.4, 1.4, -0.34, 0.34, 0.8, 0.85), "#1c1c1c", jitter=0.03)                       # the belt
+    g.add(bx(-1.4, 1.4, -0.34, 0.34, 0.62, 0.66), "#1c1c1c", jitter=0.03)                       # (its return run)
+    _ore_heap(g, (-0.2, 0.0, 0.85), 0.6, 443, scale=(1.6, 0.45, 0.2), n=9, spread=(1.4, 0.6))
+    g.add(bx(1.2, 1.5, -0.52, -0.42, 0.45, 0.95, bevel=0.01), C["olive_dk"], jitter=0.04)   # the drive motor
+    g.add(cyl(0.1, 0.12, (1.35, -0.58, 0.7), rot=(90, 0, 0), verts=10), C["dark"])
+    g.glow(bx(1.26, 1.3, -0.525, -0.52, 0.86, 0.9), "amber")
+    g.add(stripes(-1.45, -0.85, 0.58, 0.78, -0.422, width=0.07, slant=0.8), C["haz"], jitter=0.1)
+    g.add(stencil("BELT 2", -0.7, 0.62, -0.422, px=0.012), C["stencil"], jitter=0.0)
+    g.add(bx(-0.3, 0.3, -0.5, -0.42, 0.86, 1.0), C["steel"])                                   # the guard rail post
+    g.add(tube([(1.2, -0.5, 0.45), (0.9, -0.46, 0.2), (0.5, -0.4, 0.05)], 0.016, verts=4), C["cable"])
+    rust(g, 0.6, 0.68, 0.16, 0.08, -0.422, 441, two=False)
+    return g.build("conveyor", grime=prop_grime(441, h=0.8))
+
+
+def smelter():
+    """A smelter (~3 m, 2.5 m tall) in a barge's refinery: the furnace body on its plinth, the hood
+    and stack, the charging door with the heat still glowing through its slit, the slag spout and
+    the feed pipes."""
+    g = Geo(seed=451)
+    sy = 0.62   # (squashed in depth: the body stays inside the room)
+    g.add(bx(-1.5, 1.5, -0.68, 0.68, 0.0, 0.3, bevel=0.01), C["rib"])                           # the plinth
+    g.add(stripes(-1.4, -0.5, 0.06, 0.24, -0.682, width=0.1, slant=0.8), C["haz"], jitter=0.1)
+    g.add(stripes(0.5, 1.4, 0.06, 0.24, -0.682, width=0.1, slant=0.8), C["haz"], jitter=0.1)
+    body = cyl(1.0, 1.6, (0, 0, 1.1), verts=16)
+    for v in body.verts:
+        v.co.y *= sy
+    g.add(body, "#4a4440", jitter=0.04)
+    for z in (0.5, 1.2, 1.8):   # the bands
+        ring_ = cyl(1.04, 0.08, (0, 0, z), verts=16)
+        for v in ring_.verts:
+            v.co.y *= sy
+        g.add(ring_, C["steel"])
+    hood = cyl(0.98, 0.42, (0, 0, 2.11), verts=16, r2=0.36)
+    for v in hood.verts:
+        v.co.y *= sy
+    g.add(hood, C["panel3"], jitter=0.04)
+    g.add(cyl(0.3, 0.2, (0, 0, 2.42), verts=12), C["rib"])                                       # the stack
+    g.add(cyl(0.26, 0.04, (0, 0, 2.5), verts=12), C["dark"])
+    yf = -1.0 * sy
+    g.add(bx(-0.4, 0.4, yf - 0.1, yf + 0.1, 0.55, 1.3), C["dark"])                              # the charging door
+    g.add(bx(-0.34, 0.34, yf - 0.12, yf - 0.1, 0.62, 1.22, bevel=0.01), C["rib"], jitter=0.03)
+    g.glow(bx(-0.26, 0.26, yf - 0.125, yf - 0.12, 0.82, 0.9), "red")                             # the heat through the slit
+    g.glow(bx(-0.1, 0.1, yf - 0.125, yf - 0.12, 0.7, 0.74), "amber")
+    g.add(bx(0.36, 0.48, yf - 0.14, yf - 0.1, 0.85, 1.0), C["steel_lt"])                        # the door latch
+    g.add(cyl(0.1, 0.5, (1.0, yf - 0.1, 0.5), rot=(0, 55, 0), verts=8), C["pipe"])              # the slag spout
+    g.glow(lump((1.2, yf - 0.12, 0.33), 0.06, seed=3, seg=6, rings=3, rough=0.2, scale=(1.5, 0.6, 0.6)), "amber")
+    for sx in (-1, 1):   # feed pipes over the shoulder into the body
+        g.add(tube([(sx * 1.45, 0.2, 0.3), (sx * 1.45, 0.2, 1.9), (sx * 1.1, 0.2, 2.1), (sx * 0.6, 0.2, 2.2)], 0.09, verts=8), C["pipe"])
+        g.add(pipe((sx * 1.45, 0.2, 1.0), (sx * 1.45, 0.2, 1.12), 0.12, verts=8), C["steel"])
+    g.add(bx(-1.45, -1.1, yf - 0.02, yf + 0.3, 1.3, 1.75), C["dark"])                             # the control box
+    g.glow(bx(-1.4, -1.15, yf - 0.025, yf - 0.02, 1.5, 1.68), "glow")
+    g.glow(bx(-1.4, -1.32, yf - 0.025, yf - 0.02, 1.36, 1.42), "red")
+    g.add(stencil("SMELTER 2", 0.5, 1.55, yf - 0.03, px=0.018), C["stencil"], jitter=0.0)
+    g.add(stencil("1400 C", 0.5, 1.4, yf - 0.03, px=0.012), C["stencil_y"], jitter=0.0)
+    rust(g, -0.7, 1.7, 0.18, 0.14, yf - 0.012, 451)
+    rust(g, 0.75, 0.6, 0.14, 0.1, yf - 0.012, 453, two=False)
+    return g.build("smelter", grime=prop_grime(451, h=1.6))
+
+
+def ore_cart():
+    """A mine cart (~1.6 m, 1.1 m high) on the walking line, heaped with ore: the squad jumps it."""
+    g = Geo(seed=461)
+    g.add(poly_prism([(-0.8, 1.02), (-0.58, 0.36), (0.58, 0.36), (0.8, 1.02)], -0.44, 0.44), "#3e3a36", jitter=0.04)   # the tub
+    g.add(bx(-0.82, 0.82, -0.47, 0.47, 1.0, 1.08, bevel=0.008), C["rib"])                                           # the rim
+    for x in (-0.3, 0.3):   # the strapping
+        g.add(bx(x - 0.04, x + 0.04, -0.47, -0.44, 0.38, 1.0), C["steel"], top=0.3)
+    g.add(bx(-0.75, 0.75, -0.46, -0.44, 0.62, 0.68), C["steel"], top=0.3)
+    g.add(bx(-0.6, 0.6, -0.42, 0.42, 0.28, 0.4), C["dark"])                                                          # the chassis
+    for x in (-0.45, 0.45):   # wheels and axles
+        g.add(cyl(0.05, 0.98, (x, 0.0, 0.17), rot=(90, 0, 0), verts=6), C["steel"])
+        for y in (-0.49, 0.49):
+            g.add(cyl(0.17, 0.08, (x, y, 0.17), rot=(90, 0, 0), verts=12), C["dark"])
+            g.add(cyl(0.07, 0.1, (x, y, 0.17), rot=(90, 0, 0), verts=8), C["steel_lt"])
+    _ore_heap(g, (0.0, 0.0, 1.04), 0.65, 463, scale=(1.1, 0.6, 0.3), n=8, spread=(0.9, 0.6))
+    g.add(stencil("CART 09", -0.5, 0.8, -0.472, px=0.014), C["stencil"], jitter=0.0)
+    g.add(stripes(0.35, 0.72, 0.42, 0.56, -0.472, width=0.06, slant=0.8), C["haz"], jitter=0.1)
+    g.add(bx(0.8, 0.88, -0.05, 0.05, 0.5, 0.56), C["steel"])                                                        # the coupling
+    rust(g, -0.45, 0.5, 0.14, 0.1, -0.472, 461, two=False)
+    return g.build("ore_cart", grime=prop_grime(461, h=0.9))
+
+
+def charge_crate():
+    """A crate of mining charges (~1.1 m): a banded crate, the lid ajar and two charges lying on it,
+    stencilled for what it is. The biggest blast aboard (sim/hazards.js)."""
+    g = Geo(seed=471)
+    g.add(bx(-0.54, 0.54, -0.4, 0.4, 0.0, 0.8, bevel=0.008), C["olive_dk"], jitter=0.04)
+    for i in range(5):   # slats
+        z = 0.06 + i * 0.15
+        g.add(bx(-0.52, 0.52, -0.42, -0.4, z, z + 0.11, bevel=0.004), C["olive"], top=0.3, jitter=0.06)
+    for x in (-0.5, 0.42):   # steel banding
+        g.add(bx(x, x + 0.08, -0.43, 0.43, 0.0, 0.8), C["steel"])
+    lid = bx(-0.56, 0.56, -0.42, 0.42, 0.0, 0.08, bevel=0.006)
+    rotate(lid, -6, "Y")
+    move(lid, (-0.04, 0.0, 0.81))
+    g.add(lid, C["olive"], jitter=0.04)
+    for k, (x, y) in enumerate(((-0.2, -0.1), (0.15, 0.05))):   # the charges on the lid
+        c = cyl(0.055, 0.42, (x, y, 0.95), rot=(0, 90, 0), verts=8)
+        rotate(c, 12 + k * 20, "Z", (x, y, 0.95))
+        g.add(c, "#7a2a22", jitter=0.03)
+        g.add(cyl(0.06, 0.04, (x + 0.18, y, 0.95), rot=(0, 90, 0), verts=8), C["brass"])
+    g.add(tube([(0.33, 0.1, 0.95), (0.46, 0.0, 0.9), (0.52, -0.12, 0.7), (0.5, -0.3, 0.5)], 0.01, verts=4), C["cable_y"])
+    g.glow(cyl(0.015, 0.012, (0.46, -0.43, 0.3), rot=(90, 0, 0), verts=6), "amber")   # the detonator's standby lamp
+    g.add(stencil("EXPLOSIVE", -0.45, 0.6, -0.425, px=0.02), "#9a3a2a", jitter=0.03)
+    g.add(stencil("CHARGES 24", -0.45, 0.42, -0.425, px=0.012), C["stencil"], jitter=0.0)
+    g.add(stencil("1.1D", -0.45, 0.26, -0.425, px=0.012), C["stencil_y"], jitter=0.0)
+    g.add(stripes(0.2, 0.4, 0.1, 0.35, -0.425, width=0.05, slant=0.8), C["haz"], jitter=0.1)
+    rust(g, 0.3, 0.6, 0.1, 0.08, -0.425, 471, two=False)
+    return g.build("charge_crate", grime=prop_grime(471, h=0.7))
+
+
 PROPS = [crate, locker, chest, cabinet, ammo_rack, barrel, bigcrate, console, bunk, medbed, shelf, table,
          reactor, pilot_seat, control_panel, debris, beam, airlock_hatch,
          barrel_explosive, barrel_wreck, console_broken, weapon_case, safe, scorch,
          barricade, turret, eggs, cryopod, body,
          missile, planter, specimen_tank, lab_bench, galley_counter, kiosk,
-         gas_cylinder, fuse_box, fuse_box_broken, rubble]
+         gas_cylinder, fuse_box, fuse_box_broken, rubble,
+         ore_hopper, ore_spill, drill, conveyor, smelter, ore_cart, charge_crate]
 
 
 def build():

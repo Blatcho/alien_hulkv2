@@ -30,7 +30,7 @@ function assignTypes(level, rng) {
   // Reactor: a big room on the main path, away from both ends - aft, for preference.
   const mids = level.mainPath.slice(3, -3).filter((id) => cells(rooms[id]) >= 3);
   const reactorPick = mids.length ? rng.weighted(mids.map((id) => [id, zoneWeight(cls, sectionOf(level, rooms[id]), 'reactor') * (rooms[id].tall ? 3 : 1)])) : undefined;
-  const HALL_TYPES = { cargo: 4, engineering: 3, hydroponics: 3, promenade: 4, magazine: 3, corridor: 0.5 };
+  const HALL_TYPES = { cargo: 4, engineering: 3, hydroponics: 3, promenade: 4, magazine: 3, ore_hold: 4, refinery: 2, drill_bay: 1, corridor: 0.5 };
   const story = level.story ?? {};
   const pool = Object.entries(ROOM_TYPES).filter(([, t]) => t.weight > 0 && (!t.only || t.only.includes(cls)));
   for (const room of rooms) {
@@ -48,6 +48,7 @@ function assignTypes(level, rng) {
     }
     counts[room.type] = (counts[room.type] ?? 0) + 1;
     room.light = ROOM_TYPES[room.type].light;
+    if (ROOM_TYPES[room.type].dust) room.dust = true; // (ore dust in the air: sim/hazards.js igniteDust)
     room.onMainPath = level.mainPath.includes(room.id);
     room.nest = room.type !== 'airlock' && room.type !== 'cockpit' && degree(room) === 1 && room.dist >= 3 && rng.chance(Math.min(0.95, 0.55 * (level.mods?.nests ?? 1) * (story.nests ?? 1)));
     if (level.mods?.blackout && room.type !== 'airlock') room.light = rng.chance(0.7) ? 'dim' : 'flicker';
@@ -469,7 +470,7 @@ function placeOddities(level, rng) {
   const relicsHere = new Set(); // (no relic twice in one ship)
   // A sentry gun on standby.
   if (rng.chance(O.turret)) {
-    const room = pick(inside.filter((r) => r.dist >= 2 && !r.nest && ['armory', 'engineering', 'storage', 'cargo', 'corridor', 'barracks', 'magazine', 'promenade'].includes(r.type)));
+    const room = pick(inside.filter((r) => r.dist >= 2 && !r.nest && ['armory', 'engineering', 'storage', 'cargo', 'corridor', 'barracks', 'magazine', 'promenade', 'ore_hold', 'refinery'].includes(r.type)));
     if (room) add(room, 'turret', { encounter: 'turret' });
   }
   // Every medbay's first bed is an autodoc.
@@ -489,7 +490,7 @@ function placeOddities(level, rng) {
   }
   // A field workshop: one modification for every weapon, the squad's pick of three (sim/fieldmods.js).
   if (rng.chance(O.workbench ?? 0.7)) {
-    const room = pick(inside.filter((r) => r.dist >= 1 && !r.nest && ['engineering', 'armory', 'cargo', 'storage', 'magazine', 'reactor'].includes(r.type)));
+    const room = pick(inside.filter((r) => r.dist >= 1 && !r.nest && ['engineering', 'armory', 'cargo', 'storage', 'magazine', 'reactor', 'drill_bay', 'refinery'].includes(r.type)));
     if (room) add(room, 'workbench', { encounter: 'workbench' });
   }
   // A locked storeroom off the route, and the dead crewman with its keycard on the way there.

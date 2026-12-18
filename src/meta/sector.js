@@ -26,8 +26,8 @@ export function makeSector(seed, index = 0) {
     const boss = c === cols.length - 1;
     for (let r = 0; r < cols[c]; r++) {
       const guard = c === guardCol && r === guardRow;
-      // Classes vary down a column; a boss hulk is a liner or a freighter (big enough for a hall); the guard ship a hull with long rooms.
-      const pool = boss ? ['liner', 'freighter', 'station'] : guard ? ['freighter', 'corvette', 'station'] : CLASS_KEYS.filter((k) => !recent.slice(-1).includes(k));
+      // Classes vary down a column; a boss hulk is a liner or a freighter (big enough for a hall); the guard ship a hull with long rooms (an ore barge's holds among them).
+      const pool = boss ? ['liner', 'freighter', 'station'] : guard ? ['freighter', 'corvette', 'station', 'barge'] : CLASS_KEYS.filter((k) => !recent.slice(-1).includes(k));
       const cls = rng.pick(pool);
       recent.push(cls);
       const seedBare = `${seed.slice(0, 2).toUpperCase()}${index}${c}${r}${rng.int(100, 999)}`;
