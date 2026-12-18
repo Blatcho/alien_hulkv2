@@ -26,6 +26,7 @@ export class Contract {
     world.on('survivor-rescued', ({ survivor }) => this.onRescued(survivor));
     world.on('survivor-died', ({ survivor }) => this.onSurvivorDied(survivor));
     world.on('brood-dead', ({ alien }) => { if (this.kind === 'queen' && alien?.royal && this.phase === 'go') this.advance('return'); });
+    world.on('guard-dead', ({ alien }) => { if (this.kind === 'praetorian' && alien?.guard && this.phase === 'go') this.advance('return'); });
     world.on('uplink-done', () => { if (this.kind === 'uplink') this.phase = 'done'; });
   }
 
@@ -51,9 +52,9 @@ export class Contract {
         const s = this.world.survivors.find((q) => q.alive && q.visible && !q.identified && (this.kind === 'rescue' || q.vip));
         return s ? { kind: 'rescue', room: s.room, x: s.x } : null;
       }
-      case 'queen': {
+      case 'queen': case 'praetorian': {
         const b = L.boss;
-        return b ? { kind: 'queen', room: b.room, x: b.x } : { kind: 'objective', room: L.objective.room, x: L.objective.x };
+        return b ? { kind: this.kind, room: b.room, x: b.x } : { kind: 'objective', room: L.objective.room, x: L.objective.x };
       }
       default: return { kind: 'objective', room: L.objective.room, x: L.objective.x };
     }
@@ -186,6 +187,7 @@ export class Contract {
       case 'rescue': return this.extracting ? { title: 'THE CREW IS ABOARD.', sub: 'BACK TO THE KESTREL.', dist: true } : { title: `FIND THE CREW: ${this.found}/${this.def.crew} HOME.`, sub: this.goal() ? null : 'SWEEP THE SHIP.', dist: !!this.goal() };
       case 'escort': return this.extracting ? { title: `${name.toUpperCase()} IS SAFE.`, sub: 'BACK TO THE KESTREL.', dist: true } : { title: `FIND ${name.toUpperCase()}.`, sub: this.goal() ? null : 'SWEEP THE SHIP.', dist: !!this.goal() };
       case 'queen': return this.extracting ? { title: 'THE QUEEN IS DEAD.', sub: 'EVERYONE OUT.', dist: true } : { title: 'KILL THE QUEEN.', dist: true };
+      case 'praetorian': return this.extracting ? { title: 'THE PRAETORIAN IS DEAD.', sub: 'EVERYONE OUT.', dist: true } : { title: 'KILL THE PRAETORIAN.', dist: true };
       default: return { title: 'REACH THE COMMAND DECK.', dist: true };
     }
   }

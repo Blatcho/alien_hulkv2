@@ -61,8 +61,8 @@ describe('alien breeds', () => {
         }
       }
     }
-    // (The queen only ever sits in a boss hulk's nest - gen/contracts.js.)
-    expect([...types].sort()).toEqual(Object.keys(ALIEN_TYPES).filter((k) => !ALIEN_TYPES[k].royal).sort());
+    // (The queen only ever sits in a boss hulk's nest, the praetorian in the guard ship's hall - gen/contracts.js.)
+    expect([...types].sort()).toEqual(Object.keys(ALIEN_TYPES).filter((k) => !ALIEN_TYPES[k].royal && !ALIEN_TYPES[k].guard).sort());
     expect(high.ceiling).toBeGreaterThan(5);
     expect(high.wall).toBeGreaterThan(2);
   });

@@ -19,7 +19,7 @@
 // Surfaces: an alien's (x, y) is where its feet are - on the floor, on the ceiling (y = the
 // ceiling, hanging), or on a bulkhead (x = the wall's face; side -1 left wall, +1 right).
 // Types (config ALIEN_TYPES) differ in size, speed, toughness, damage and their love of heights.
-import { ABILITY, ALIEN, COVER, CRAWL, DOORS, FLOORS, HUSK, PACE, PACK, SCREAM, SPIT, SUPPRESS } from '../core/config.js';
+import { ABILITY, ALIEN, COVER, CRAWL, DOORS, FLOORS, HUSK, PACE, PACK, PRAETORIAN, SCREAM, SPIT, SUPPRESS } from '../core/config.js';
 import { walkLimits } from '../gen/layout.js';
 import { ceilingSpans, wallFace } from '../gen/level.js';
 import { alienSees, bodyPoint, inBeam } from '../vis/sight.js';
@@ -192,7 +192,7 @@ function followSteps(world, a, dt, target) {
   if (!a.steps || a.repathT <= 0) {
     a.repathT = ALIEN.REPATH;
     const r = world.nav.route({ room: a.room, x: a.x }, { room: target.room, x: target.x },
-      { vents: !a.husk, speed: a.speed, blocked: (pid) => world.level.portals[pid].fire || world.level.portals[pid].welded }); // round a fire / a welded door, by the vents (a husk walks)
+      { vents: !a.husk && !a.guard, speed: a.speed, blocked: (pid) => world.level.portals[pid].fire || world.level.portals[pid].welded }); // round a fire / a welded door, by the vents (a husk walks)
     a.steps = r ? r.steps : null;
   }
   const step = a.steps?.[0];
@@ -258,6 +258,88 @@ function startLeap(world, a, m) {
   world.emit('alien-leap', { alien: a });
 }
 
+// ------------------------------------------------------------------ the praetorian (config PRAETORIAN)
+
+/**
+ * The queen's guard with a man on its deck RANGE or more off and a clear line to him: it winds up
+ * (the roar: state 'windup') and charges ('charge'). Returns true when it started.
+ */
+function guardCharge(world, a, m, dx, dt) {
+  a.chargeCool -= dt;
+  if (a.chargeCool > 0 || a.staggerT > 0 || Math.abs(dx) < PRAETORIAN.RANGE) return false;
+  if (!world.physics.los(a.x, a.y + 1, m.x, m.y + 1)) return false;
+  const dir = Math.sign(dx) || a.facing;
+  a.state = 'windup';
+  a.charge = { t: 0, dir, x0: a.x, run: 0, hit: new Set(), doors: 0 };
+  a.facing = dir;
+  a.moving = false;
+  world.emit('praetorian-roar', { alien: a });
+  return true;
+}
+
+/**
+ * One step of the charge: SPEED x its walk along the deck, everyone in its way run down once
+ * (world.praetorianHit), barricades flattened, a shut door at the end of the room taken off its
+ * rails and the charge carried on into the next room - until REACH metres are run (it pulls up,
+ * winded) or a bulkhead stops it dead: STUN seconds dazed, its plates open to anything.
+ */
+function chargeStep(world, a, dt) {
+  const c = a.charge;
+  const room = world.level.rooms[a.room];
+  const [wl, wr] = walkLimits(room);
+  const v = a.speed * PRAETORIAN.SPEED * dt;
+  let nx = a.x + c.dir * v;
+  a.anim = 'charge';
+  a.moving = true;
+  a.facing = c.dir;
+  for (const m of [...world.marines, ...(world.survivors ?? [])]) {
+    if (!m.alive || m.down || c.hit.has(m) || m.room !== a.room || Math.abs(m.y - a.y) > 0.6 || (m.mode !== 'walk' && m.mode !== 'crouch' && m.kind === 'marine')) continue;
+    if (Math.abs(m.x - a.x) > PRAETORIAN.WIDTH && !(c.dir > 0 ? a.x < m.x && nx >= m.x - PRAETORIAN.WIDTH : a.x > m.x && nx <= m.x + PRAETORIAN.WIDTH)) continue;
+    c.hit.add(m);
+    world.praetorianHit(a, m);
+  }
+  for (const ob of room.props) {
+    if (!ob.barricade || ob.destroyed) continue;
+    if (c.dir > 0 ? a.x <= ob.x1 && nx >= ob.x0 - 0.3 : a.x >= ob.x0 && nx <= ob.x1 + 0.3) world.breakBarricade(ob);
+  }
+  const end = c.dir > 0 ? wr : wl;
+  if ((c.dir > 0 && nx >= end) || (c.dir < 0 && nx <= end)) {
+    // The end of the room: a door (shut or not) is no more than a bang on the way through; a bulkhead stops it.
+    const portal = world.level.portals.find((q) => q.kind === 'door' && (c.dir > 0 ? q.a === a.room : q.b === a.room) && !q.outer && !q.airlock);
+    const next = portal ? world.level.rooms[c.dir > 0 ? portal.b : portal.a] : null;
+    if (portal && next && Math.abs(next.y0 - room.y0) < 0.01) {
+      if (!portal.destroyed) { world.destroyDoor(portal, a); c.doors++; }
+      c.run += Math.abs(nx - a.x);
+      a.room = next.id;
+      a.x = c.dir > 0 ? walkLimits(next)[0] : walkLimits(next)[1];
+      a.steps = null;
+      return;
+    }
+    c.run += Math.abs(end - a.x);
+    a.x = end;
+    a.state = 'stun';
+    a.stun = { t: 0 };
+    a.charge = null;
+    a.anim = 'stun';
+    a.moving = false;
+    world.noise(a.x, a.y + 1, DOORS.NOISE);
+    world.emit('praetorian-stunned', { alien: a, x: a.x + c.dir * 0.9, y: a.y + 1.4, dx: c.dir });
+    return;
+  }
+  c.run += Math.abs(nx - a.x);
+  a.x = nx;
+  a.z += (a.lane - a.z) * Math.min(1, dt * 4);
+  if (c.run >= PRAETORIAN.REACH) {
+    // Winded: it pulls up where it is and looks for them again.
+    a.state = 'hunt';
+    a.charge = null;
+    a.chargeCool = PRAETORIAN.COOL;
+    a.staggerT = 0.5;
+    a.repathT = 0;
+    world.emit('praetorian-winded', { alien: a });
+  }
+}
+
 // ------------------------------------------------------------------ cover: vaulting, smashing
 
 /**
@@ -272,7 +354,7 @@ function overObstacle(world, a, nx) {
   const ob = room.props.find((p) => p.obstacle && !p.destroyed
     && (dir > 0 ? a.x <= p.x0 - 0.15 && nx > p.x0 - 0.15 : a.x >= p.x1 + 0.15 && nx < p.x1 + 0.15));
   if (!ob) return false;
-  if (ob.barricade && a.type === 'brute') {
+  if (ob.barricade && (a.type === 'brute' || a.guard)) {
     a.state = 'smash';
     a.smash = { t: 0, ob };
     a.facing = dir;
@@ -686,6 +768,24 @@ export function updateAlien(world, a, dt) {
       if (k >= 1) { a.state = 'hunt'; a.y = v.y; a.vault = null; a.steps = null; a.repathT = 0; }
       return;
     }
+    case 'windup': {
+      // The praetorian's roar before it comes (config PRAETORIAN.WINDUP): the squad's moment to clear the line.
+      const c = a.charge;
+      c.t += dt;
+      a.anim = 'roar';
+      if (c.t >= PRAETORIAN.WINDUP) { a.state = 'charge'; c.t = 0; world.emit('praetorian-charge', { alien: a, dir: c.dir }); }
+      return;
+    }
+    case 'charge':
+      chargeStep(world, a, dt);
+      return;
+    case 'stun': {
+      // Dazed against the bulkhead (PRAETORIAN.STUN), its plates open.
+      a.stun.t += dt;
+      a.anim = 'stun';
+      if (a.stun.t >= PRAETORIAN.STUN) { a.state = 'hunt'; a.stun = null; a.repathT = 0; a.chargeCool = PRAETORIAN.COOL; }
+      return;
+    }
     case 'smash': {
       const s = a.smash;
       s.t += dt;
@@ -785,6 +885,7 @@ function hunt(world, a, m, dx, dist, dt, slow) {
   const sameFloor = m.room === a.room && Math.abs(m.y - a.y) < 0.4 && (m.mode === 'walk' || m.mode === 'crouch');
   if ((m.mode === 'walk' || m.mode === 'crouch') && spitter(world, a, m, dx, dt)) return; // fire doesn't stop it spitting
   if (dist < reach(a) + 0.2 && canReach(world, a, m)) { a.state = 'attack'; a.attackT = a.attackTime * 0.4; a.toWall = 0; return; }
+  if (a.guard && sameFloor && guardCharge(world, a, m, dx, dt)) return;
   if (sameFloor && a.toWall) { toWall(world, a, room, dt * slow); return; }
   if (sameFloor && a.shy && shy(world, a, m, dx, dt * slow)) return;
   if (sameFloor && flank(world, a, m, dx)) return;

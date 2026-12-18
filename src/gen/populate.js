@@ -261,7 +261,9 @@ function placeBreeds(level, rng) {
  * too heavy for the ceiling). Own RNG stream.
  */
 function placeBrood(level, rng) {
-  const boss = level.contract?.kind === 'queen' || !!level.mods?.boss;
+  const guard = level.contract?.kind === 'praetorian' || level.mods?.boss === 'praetorian';
+  const boss = !guard && (level.contract?.kind === 'queen' || !!level.mods?.boss);
+  if (guard) { placePraetorian(level); return; }
   if (!boss && !rng.chance(Math.min(0.8, BROOD.CHANCE + (level.threat ?? 0) * 0.12))) return;
   const nests = level.rooms.filter((r) => r.nest && level.spawns.aliens.some((s) => s.room === r.id)).sort((a, b) => b.dist - a.dist);
   if (boss) {
@@ -273,7 +275,7 @@ function placeBrood(level, rng) {
     let s = level.spawns.aliens.find((q) => q.room === room.id);
     if (!s) { s = { room: room.id, x: (wl + wr) / 2, y: room.y0, surface: 'floor', side: 0, type: 'drone' }; level.spawns.aliens.push(s); }
     Object.assign(s, { type: 'queen', surface: 'floor', side: 0, x: Math.min(wr - 2, Math.max(wl + 2, s.x)), y: room.y0 });
-    level.boss = { room: room.id, x: s.x };
+    level.boss = { room: room.id, x: s.x, kind: 'queen' };
     return;
   }
   if (!nests.length) return;
@@ -281,6 +283,29 @@ function placeBrood(level, rng) {
   const s = level.spawns.aliens.find((q) => q.room === room.id);
   const [wl, wr] = walkLimits(room);
   Object.assign(s, { type: 'brood', surface: 'floor', side: 0, x: Math.min(wr - 1.5, Math.max(wl + 1.5, s.x)), y: room.y0 });
+}
+
+/**
+ * The queen's guard (config ALIEN_TYPES.praetorian / PRAETORIAN, sim/alien.js): the guard ship's
+ * boss, in the longest hall aboard that isn't by the airlock - the room for its charge - with the
+ * sleepers already there as its escort. No RNG: the hall is the layout's.
+ */
+export function guardHall(level) {
+  const inside = level.rooms.filter((r) => !r.exterior && r.type !== 'airlock' && r.type !== 'cockpit' && r.id !== level.airlock && r.id !== level.dock);
+  const far = inside.filter((r) => r.dist >= 3);
+  const pool = far.length ? far : inside;
+  return pool.sort((a, b) => (b.x1 - b.x0) - (a.x1 - a.x0) || b.dist - a.dist || a.id - b.id)[0];
+}
+
+function placePraetorian(level) {
+  const room = guardHall(level);
+  if (!room) return;
+  room.guard = true;
+  const [wl, wr] = walkLimits(room);
+  let s = level.spawns.aliens.find((q) => q.room === room.id);
+  if (!s) { s = { room: room.id, x: (wl + wr) / 2, y: room.y0, surface: 'floor', side: 0, type: 'drone' }; level.spawns.aliens.push(s); }
+  Object.assign(s, { type: 'praetorian', surface: 'floor', side: 0, x: Math.min(wr - 2, Math.max(wl + 2, (wl + wr) / 2)), y: room.y0 });
+  level.boss = { room: room.id, x: s.x, kind: 'praetorian' };
 }
 
 /**
@@ -382,7 +407,7 @@ function placeContract(level, rng) {
       if (console_) console_.objective = false;
       return;
     }
-    case 'queen':
+    case 'queen': case 'praetorian':
       if (console_) console_.objective = false;
       return;
     default: // uplink, blackbox: the command deck's console

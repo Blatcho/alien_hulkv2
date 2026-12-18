@@ -15,10 +15,11 @@ const FALLBACK = {
   slash: 'bash', punch: 'bash',
   cower: 'idle', wave: 'idle',
   lurk: 'idle', skitter: 'idle', attack: 'idle', leap: 'skitter', scurry: 'idle', scream: 'attack',
+  roar: 'scream', charge: 'skitter', stun: 'hit', // the praetorian's (sim/alien.js)
 };
 const MOVE_SPEED = {
   walk: SQUAD.WALK, walk_casual: SQUAD.WALK, walk_alert: SQUAD.WALK, walk_aim: 1.2, run: SQUAD.RUN,
-  crouch_walk: SQUAD.CROUCH, climb: SQUAD.CLIMB, skitter: ALIEN.SPEED, scurry: CRITTER.SPEED,
+  crouch_walk: SQUAD.CROUCH, climb: SQUAD.CLIMB, skitter: ALIEN.SPEED, scurry: CRITTER.SPEED, charge: ALIEN.SPEED * 2,
 };
 const YAW_3Q = 0.42; // radians turned toward the camera
 // Aliens on walls and ceilings (sim/alien.js): the whole body rolls onto that surface, applied

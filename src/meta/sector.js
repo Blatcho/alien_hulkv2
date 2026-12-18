@@ -3,7 +3,8 @@
 // Kestrel one column on. Behind it the hive front advances a column a run: nodes it has reached
 // are gone, and a Kestrel it catches up with runs for the next column with no choice of ship.
 // The boss hulk cleared, the sector is done: the next one is deeper (threat carries on) and
-// the front resets. Nodes are offers (meta/ships.js makeOffer) with a contract and bonuses.
+// the front resets. Nodes are offers (meta/ships.js makeOffer) with a contract and bonuses. One
+// ship in the middle column is the guard ship: the queen's praetorian aboard (gen/populate.js).
 import { Rng } from '../core/rng.js';
 import { CLASS_KEYS, HULL_CLASSES } from '../gen/classes.js';
 import { contractFor, rollBonuses } from '../gen/contracts.js';
@@ -18,18 +19,23 @@ export function makeSector(seed, index = 0) {
   const cols = SECTOR.COLS;
   const recent = [];
   const names = new Set();
+  // The guard ship: one of the middle column (the queen's praetorian in its hall).
+  const guardCol = Math.floor(cols.length / 2);
+  const guardRow = rng.int(0, cols[guardCol] - 1);
   for (let c = 0; c < cols.length; c++) {
     const boss = c === cols.length - 1;
     for (let r = 0; r < cols[c]; r++) {
-      // Classes vary down a column; a boss hulk is a liner or a freighter (big enough for a hall).
-      const pool = boss ? ['liner', 'freighter', 'station'] : CLASS_KEYS.filter((k) => !recent.slice(-1).includes(k));
+      const guard = c === guardCol && r === guardRow;
+      // Classes vary down a column; a boss hulk is a liner or a freighter (big enough for a hall); the guard ship a hull with long rooms.
+      const pool = boss ? ['liner', 'freighter', 'station'] : guard ? ['freighter', 'corvette', 'station'] : CLASS_KEYS.filter((k) => !recent.slice(-1).includes(k));
       const cls = rng.pick(pool);
       recent.push(cls);
       const seedBare = `${seed.slice(0, 2).toUpperCase()}${index}${c}${r}${rng.int(100, 999)}`;
-      const twists = boss ? 1 : rng.weighted([[0, 3], [1, 3], [2, 2]]);
-      const offer = makeOffer(rng, cls, seedBare, { twists, boss, lastMods: [], avoid: names });
-      const contract = contractFor(offer.bare, { want: boss ? null : rng.weighted([[null, 2], ['blackbox', 1], ['reactor', 1], ['beacon', 1], ['rescue', 1], ['escort', 0.7]]), boss, threat: index * 4 + c });
-      nodes.push({ id: nodes.length, col: c, row: r, boss, visited: false, ...offer, contract: { kind: contract.kind, label: contract.label, crew: contract.crew ?? null }, bonuses: rollBonuses(rng), threatBonus: c + index * cols.length });
+      const twists = boss || guard ? 1 : rng.weighted([[0, 3], [1, 3], [2, 2]]);
+      const kind = boss ? true : guard ? 'praetorian' : false;
+      const offer = makeOffer(rng, cls, seedBare, { twists, boss: kind, lastMods: [], avoid: names });
+      const contract = contractFor(offer.bare, { want: kind ? null : rng.weighted([[null, 2], ['blackbox', 1], ['reactor', 1], ['beacon', 1], ['rescue', 1], ['escort', 0.7]]), boss: kind, threat: index * 4 + c });
+      nodes.push({ id: nodes.length, col: c, row: r, boss, guard, visited: false, ...offer, contract: { kind: contract.kind, label: contract.label, crew: contract.crew ?? null }, bonuses: rollBonuses(rng), threatBonus: c + index * cols.length });
     }
   }
   // Edges: each node reaches one or two of the next column; every node has a way in.
@@ -86,7 +92,7 @@ export function advanceSector(sector, id, won) {
 /** The offer for a node at the campaign's threat (the deeper the column, the harder). */
 export function nodeOffer(sector, id, threat) {
   const n = sector.nodes[id];
-  return { ...n, threat: threat + n.threatBonus, node: id, name: n.boss ? `Brood ship ${n.name}` : n.name };
+  return { ...n, threat: threat + n.threatBonus, node: id, name: n.boss ? `Brood ship ${n.name}` : n.guard ? `Guard ship ${n.name}` : n.name };
 }
 
 export const classLabel = (cls) => HULL_CLASSES[cls]?.label ?? cls;

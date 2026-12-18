@@ -11,6 +11,7 @@
 //   rescue    find the crew still alive aboard (CREW of them), get them home
 //   escort    one named survivor knows what we came for: find them, get them home
 //   queen     the boss hulk's: kill the queen in her nest, then everyone out
+//   praetorian the guard ship's: kill the queen's guard in the hall it holds, then everyone out
 //
 // Bonus objectives (BONUSES) ride on an offer: extra pay for what the debrief can check.
 import { Rng } from '../core/rng.js';
@@ -30,6 +31,8 @@ export const CONTRACTS = {
     text: 'One of the crew knows where the manifest is: find them and get them home alive.' },
   queen: { label: 'The queen', pay: 1.6, weight: 0, extract: true, boss: true,
     text: 'Kill the queen in her nest, then get everyone out.' },
+  praetorian: { label: 'The praetorian', pay: 1.35, weight: 0, extract: true, boss: 'praetorian',
+    text: 'Kill the praetorian in the hall it guards, then get everyone out.' },
 };
 export const CONTRACT_KEYS = Object.keys(CONTRACTS);
 
@@ -42,9 +45,12 @@ export const BONUSES = {
 };
 export const BONUS_KEYS = Object.keys(BONUSES);
 
-/** The contract a seed rolls on a hull (threat deepens the crew to find). `want` names one. */
+/**
+ * The contract a seed rolls on a hull (threat deepens the crew to find). `want` names one; `boss`
+ * names a boss contract ('praetorian') or, true, the queen's.
+ */
 export function contractFor(bare, { want = null, boss = false, threat = 0 } = {}) {
-  const key = boss ? 'queen' : want && CONTRACTS[want] && !CONTRACTS[want].boss ? want
+  const key = boss ? (CONTRACTS[boss]?.boss ? boss : 'queen') : want && CONTRACTS[want] && !CONTRACTS[want].boss ? want
     : new Rng(bare, 'contract').weighted(CONTRACT_KEYS.filter((k) => CONTRACTS[k].weight > 0).map((k) => [k, CONTRACTS[k].weight]));
   const c = { kind: key, ...CONTRACTS[key] };
   if (c.crew) c.crew = Math.min(4, c.crew + Math.floor(threat / 4));

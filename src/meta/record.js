@@ -12,7 +12,7 @@ export const RECORD_KEY = 'hullbreach.record.v1';
 export function newRecord() {
   return {
     version: RECORD_VERSION,
-    campaigns: 0, runs: 0, wins: 0, kills: 0, rescued: 0, cleared: 0, queens: 0, hordes: 0, relics: 0,
+    campaigns: 0, runs: 0, wins: 0, kills: 0, rescued: 0, cleared: 0, queens: 0, praetorians: 0, hordes: 0, relics: 0,
     bestKills: 0, heatWon: 0, leadWins: 0, dailies: 0, bestDaily: 0, sectors: 0,
     hulls: {}, contracts: {}, // extractions by hull class; contracts done by kind
     unlocked: [],
@@ -63,6 +63,7 @@ export function recordRun(record, r, { mode = 'quick', cls = null, heat = [], le
     if (c && c.done !== false) {
       record.contracts[c.kind] = (record.contracts[c.kind] ?? 0) + 1;
       if (c.kind === 'queen') record.queens++;
+      if (c.kind === 'praetorian') record.praetorians = (record.praetorians ?? 0) + 1;
     }
   }
   if (mode === 'daily') { record.dailies++; record.bestDaily = Math.max(record.bestDaily, score); }

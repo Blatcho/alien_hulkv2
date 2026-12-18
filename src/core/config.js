@@ -236,7 +236,10 @@ export const ALIEN_TYPES = {
   // the ships whose story put it there (gen/stories.js), and on those ships some lockers and cryo pods hold one.
   // Its own art (husk.glb, tools/blender/husk.py), built at its true size: drawn at scale 1 while the sim keeps the 1.12.
   husk:    { label: 'Husk',         scale: 1.12, hp: 210,  speed: 0.42, damage: [12, 20], attackTime: 1.2,  leap: 0, climb: 0,   stagger: 0.3,  force: 0.6, tint: null,      weight: 0,  deep: 0,  husk: true, model: 'husk', modelScale: 1 },
-  queen:   { label: 'Queen',        scale: 2.3,  hp: 1150, speed: 0.42, damage: [40, 58], attackTime: 1.45, leap: 0, climb: 0,   stagger: 0.1,  force: 3,   tint: null,      weight: 0,  deep: 0,  births: { every: 5, max: 16 }, royal: true, model: 'queen', modelScale: 1 },
+  queen:   { label: 'Queen',        scale: 2.3,  hp: 1150, speed: 0.42, damage: [40, 58], attackTime: 1.45, leap: 0, climb: 0,   stagger: 0.1,  force: 3,   tint: null,      weight: 0,  deep: 0,  births: { every: 5, max: 16 }, royal: true, model: 'queen', modelScale: 1 },  // The praetorian (gen/contracts.js 'praetorian', PRAETORIAN): the queen's guard, the guard ship's boss - armoured
+  // from the front, deck-bound, charges down a hall and stuns itself on the bulkhead at the end of it.
+  // Its own art (praetorian.glb, tools/blender/praetorian.py), built at the drone's size and drawn at 1.9, the sim's scale.
+  praetorian: { label: 'Praetorian', scale: 1.9, hp: 820,  speed: 0.75, damage: [34, 50], attackTime: 1.2,  leap: 0, climb: 0,   stagger: 0.08, force: 3,   tint: null,      weight: 0,  deep: 0,  guard: true, model: 'praetorian', modelScale: 1.9 },
 };
 
 // Pack habits (sim/alien.js). FLANK: a climber whose packmate is already closing on the squad
@@ -263,6 +266,15 @@ export const SCREAM = { RANGE: 24, WINDUP: 1.1, CALL: [1, 2], EVERY: 14, MAX: 3,
 // The brood mother: placed (CHANCE, more with threat) in the deepest nest. Awake, she births a
 // runner from the ship's reserve every EVERY seconds, MAX in all. BONUS credits for killing her.
 export const BROOD = { CHANCE: 0.3, EVERY: 8, MAX: 6, BONUS: 120, QUEEN_BONUS: 400 };
+
+// The praetorian (sim/alien.js guard): PLATES armour plates over its front, each taking ABSORB
+// damage before it cracks; while any hold, a hit from the front does FRONT of its damage (a blast,
+// a burn or a hit from behind, the full amount). A marine on its deck RANGE or more off and it
+// charges: a WINDUP (the roar), then down the hall at SPEED x its walk for up to REACH metres (a
+// room and a bit), HIT damage to anyone within WIDTH of its line, doors off their rails - until a
+// bulkhead stops it: STUN seconds dazed with its plates open (full damage), then COOL seconds
+// before the next. BONUS credits for the kill, and its crest (meta/relics.js praetorian_crest).
+export const PRAETORIAN = { PLATES: 3, ABSORB: 150, FRONT: 0.25, RANGE: 6, WINDUP: 0.7, SPEED: 3.2, REACH: 34, HIT: [20, 30], WIDTH: 1.3, STUN: 2.5, COOL: 6, BONUS: 260 };
 
 // The husk (ALIEN_TYPES.husk): infected crew that plays dead among the bodies until someone comes
 // within CLOSE metres of it (checking it, stepping over it), it's shot, a blast or a scream goes
