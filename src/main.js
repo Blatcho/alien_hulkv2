@@ -391,13 +391,17 @@ class Game {
     if (action === 'music') { this.hud.toast(this.sfx.toggleMusic() ? 'SCORE ON' : 'SCORE OFF', 1.2); return; }
     if (!w || w.status !== 'playing') return;
     switch (action) {
-      case 'option1': case 'option2': case 'option3': {
+      case 'option1': case 'option2': case 'option3': case 'option4': {
         // Only encounters are the player's call; routine decisions follow the standing orders.
+        // With no encounter open, 1-4 are the squad's abilities (sim/abilities.js): the man in that slot.
+        const n = Number(action.slice(-1));
         const d = w.squad.decision;
-        const opt = d?.encounter ? d.options[Number(action.slice(-1)) - 1] : null;
-        if (opt) { w.choose(opt.id); this.sfx.ui(); }
+        const opt = d?.encounter ? d.options[n - 1] : null;
+        if (opt) { w.choose(opt.id); this.sfx.ui(); } else if (!d?.encounter) w.useAbility(n - 1);
         break;
       }
+      // His own ability (lead mode: B / the right stick's click; squad mode: the point man's), or a card's chip (arg: the slot).
+      case 'ability': w.useAbility(typeof arg === 'number' ? arg : w.marines.indexOf(w.player ?? w.squad.leader)); break;
       case 'pause':
         if (this.map.open) { this.map.toggle(false); this.loop.paused = false; break; }
         this.loop.paused = !this.loop.paused;

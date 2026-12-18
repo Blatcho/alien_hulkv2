@@ -3,12 +3,22 @@
 // debrief's timeline (ui/debrief.js) all read the same record - and tests can read it with no
 // DOM at all. Entries are {id, t (mission seconds), kind, text}; kinds colour the line:
 // info, good, warn, danger, loot.
+import { ACTIVE } from '../core/config.js';
 import { RELICS } from '../meta/relics.js';
 
 export const JOURNAL_MAX = 400;
 
 // How a trooper's breakdown reads (sim/breakdown.js modes).
 const BROKE = { freeze: 'froze', flee: 'bolted', berserk: 'went berserk' };
+// What each ability did, after its name (sim/abilities.js: the event carries the counts).
+const ABILITY_DID = {
+  rally: (e) => (e.steadied ? `: ${e.steadied} steadied` : ''),
+  breach: (e) => (e.door !== null && e.door !== undefined ? `: the door's off its rails${e.hit ? `, ${e.hit} thrown` : ''}` : `: ${e.hit} thrown`),
+  recon: (e) => `: ${e.found} contact${e.found === 1 ? '' : 's'}`,
+  overload: (e) => `: ${e.hit} locked up`,
+  triage: (e) => `: ${[e.healed ? `${e.healed} patched` : '', e.revived ? `${e.revived} up` : ''].filter(Boolean).join(', ')}`,
+  pound: (e) => `: ${e.hit} thrown`,
+};
 // What the dead left behind, by what the squad found (world 'loot').
 const FINDS = {
   food: () => ['Ration packs: energy for high alert', 'loot'],
@@ -82,6 +92,10 @@ export class Journal {
     on('downed', ({ marine }) => [`${name(marine)} down`, 'danger']);
     on('revived', ({ marine, by, stim }) => [`${name(marine)} back on his feet${by ? `, ${name(by)}'s work` : ''}${stim ? ' (stim)' : ''}`, 'good']);
     on('second-wind', ({ marine }) => [`${name(marine)} gets himself up`, 'good']);
+    // Squad abilities (sim/abilities.js): the call, and what it did.
+    on('ability', (e) => [`${name(e.marine)}: ${ACTIVE[e.key]?.label ?? e.key}${ABILITY_DID[e.key]?.(e) ?? ''}`, 'good']);
+    on('called-shot', ({ marine, alien }) => (alien?.alive ? null : [`${name(marine)}'s called shot drops it`, 'good']));
+    on('riposte', ({ marine, alien }) => [`${name(marine)} turns a claw${alien?.alive ? '' : ' and finishes it'}`, 'good']);
     on('avenge', ({ marine, down }) => [`${name(marine)} goes after them for ${name(down)}`, 'warn']);
     on('bond-lost', ({ marine, lost }) => [`${name(marine)} saw ${name(lost)} die`, 'danger']);
     on('mended', ({ marine }) => [`${name(marine)}'s wound mended`, 'good']);

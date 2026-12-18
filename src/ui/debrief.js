@@ -58,7 +58,7 @@ export class DebriefScreen {
 
     this.el.innerHTML = `<div class="cmd panel ${d.won ? 'won' : 'lost'}">
       <div class="top"><h1>${d.won ? 'EXTRACTION SUCCESSFUL' : 'SQUAD LOST'}</h1>
-        <div class="stats">${esc(this.shipName ?? '')} · ${Math.floor(r.time / 60)}:${String(Math.floor(r.time % 60)).padStart(2, '0')} · ${r.kills} KILLS${r.rescued ? ` · ${r.rescued} RESCUED` : ''}${r.cleared ? ' · SHIP CLEARED' : ''}</div></div>
+        <div class="stats">${esc(this.shipName ?? '')} · ${Math.floor(r.time / 60)}:${String(Math.floor(r.time % 60)).padStart(2, '0')} · ${r.kills} KILLS${r.rescued ? ` · ${r.rescued} RESCUED` : ''}${r.abilities ? ` · ${r.abilities} ABILIT${r.abilities === 1 ? 'Y' : 'IES'}` : ''}${r.cleared ? ' · SHIP CLEARED' : ''}</div></div>
       <div class="cols">
         <div class="col">
           <h2>PAYOUT</h2>

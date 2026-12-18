@@ -1,5 +1,7 @@
 // Minimap + motion tracker. Shows only rooms the squad has seen, the objective marker, the
 // squad, and tracker blips: anything MOVING within tracker range, seen or not (it can't tell
+// (the scout's Recon pulse - sim/abilities.js - marks everything within its reach for a while,
+// moving or not, as rings; the pulse itself spreads across the map),
 // an alien from vermin). Display only: the squad is steered in the scene (ui/interact.js).
 import { unlit } from '../sim/light.js';
 
@@ -44,9 +46,10 @@ export class Minimap {
     for (const e of [...w.aliens, ...w.critters]) {
       if (!e.alive || e.state === 'vent') continue;
       const moving = e.moving || e.state === 'emerge' || e.state === 'leap' || e.state === 'attack';
-      if (!moving) continue;
+      const marked = e.markedT > 0; // painted by a Recon pulse
+      if (!moving && !marked) continue;
       const d = Math.hypot(e.x - lead.x, e.y - lead.y);
-      if (d < this.range) out.push({ x: e.x, y: e.y, d, seen: e.visible, vermin: e.kind === 'critter' && !!w.relics?.has('tracker_filter') }); // (a scrubbed tracker tells vermin apart)
+      if (d < this.range || marked) out.push({ x: e.x, y: e.y, d, seen: e.visible, marked, moving, vermin: e.kind === 'critter' && !!w.relics?.has('tracker_filter') }); // (a scrubbed tracker tells vermin apart)
     }
     if (w.aliens.some((a) => a.vent && a.alive)) {
       for (const a of w.aliens) {
@@ -154,7 +157,24 @@ export class Minimap {
       c.arc(this.X(lead.x), this.Y(lead.y + 1), Math.max(0, 1 - this.sweep) * this.range * this.sx, 0, Math.PI * 2);
       c.stroke();
     }
+    // A Recon pulse (sim/abilities.js): the ring spreading from the scout, then its marks.
+    const pulse = w.recon ? (w.time - w.recon.t) / 1.6 : 2;
+    if (pulse < 1) {
+      c.strokeStyle = `rgba(255,208,96,${0.8 * (1 - pulse)})`;
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.arc(this.X(w.recon.x), this.Y(w.recon.y + 1), Math.max(0.5, pulse * w.recon.r * this.sx), 0, Math.PI * 2);
+      c.stroke();
+    }
     for (const b of blips) {
+      if (b.marked) {
+        c.strokeStyle = '#ffd060';
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.arc(this.X(b.x), this.Y(b.y + 0.8), 3.4, 0, Math.PI * 2);
+        c.stroke();
+        if (!b.moving) continue;
+      }
       c.fillStyle = b.vermin ? `rgba(180,180,120,${0.4 + 0.4 * (this.sweep ?? 0)})` : b.seen ? '#ff4a3a' : `rgba(255,74,58,${0.45 + 0.55 * (this.sweep ?? 0)})`;
       c.beginPath();
       c.arc(this.X(b.x), this.Y(b.y + 0.8), b.seen ? 2.6 : 2.2, 0, Math.PI * 2);

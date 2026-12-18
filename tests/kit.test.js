@@ -262,7 +262,7 @@ describe('the kit', () => {
     expect(parseDoctrine('direct.normal.steady.way.critical.on').kit).toBe('use');
     const d = parseDoctrine('direct.normal.steady.way.critical.on.save');
     expect(d.kit).toBe('save');
-    expect(doctrineString(d).endsWith('.save')).toBe(true);
+    expect(doctrineString(d).split('.')[6]).toBe('save');
   });
 });
 
@@ -436,7 +436,7 @@ describe('specialists', () => {
     w.squad.engaged = false;
     updateMedic(w, STEP);
     expect(hurt.hp).toBeCloseTo(hp + ABILITY.DRESSING);
-    expect(w.abilities.dressings).toBe(ABILITY.DRESSINGS - 1);
+    expect(w.medkit.dressings).toBe(ABILITY.DRESSINGS - 1);
     // Not straight away again.
     hurt.hp = hurt.maxHp * 0.3;
     updateMedic(w, STEP);

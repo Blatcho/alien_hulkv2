@@ -60,7 +60,8 @@ Useful URL parameters:
 | `C` | **Cover**: a full stop. Everyone crouches and nothing moves on until it is released. | `T` | **Turn around**: the rear man leads the way back. |
 | `Q` | throw a **grenade** into the thick of them | `E` | pop a **flare** ahead of the point man |
 | `D` | **Defend**: two sentry guns either side of the squad that stay and keep firing (one kit to start, more found aboard) | `K` | Kit order: use it or save it |
-| `1`–`3` | choose at an encounter | `Space` | pause |
+| `1`–`4` | choose at an encounter; otherwise the **ability** of the man in that slot (the chip on his card) | `B` | the point man's ability |
+| `Space` | pause | `U` | Abilities order: their call or yours |
 | `R` `F` `G` | next route, fire discipline, pace | `L` `H` `V` | next loot, stims, flashlights order |
 | `Tab` | the **ship map**: the whole derelict deck by deck as the squad has seen it, the contract, what's been found and the ship's log; the run waits while it's open | `P` | pixel mode on/off (on by default) |
 | `+` `-` | zoom (or the mouse wheel / trackpad scroll) | `` ` `` | debug stats |
@@ -79,9 +80,9 @@ Everything you can click glows faintly in the scene, breathing slowly, so you ca
 
 A glow appears only for rooms the squad knows, sits under the fog of war, and fades once the thing is done: searched, welded, rescued.
 
-The bar at the bottom has three clusters. **ACT** is Cover, Turn back and the map. **KIT** shows what's left of the grenades, flares and Defend kits. **ORDERS** is the seven standing orders: click one to pick another option (or press its key to cycle it); the squad acknowledges and acts on it from then on. Fire carries the squad's energy meter, Pace its breath (the most winded trooper).
+The bar at the bottom has three clusters. **ACT** is Cover, Turn back and the map. **KIT** shows what's left of the grenades, flares and Defend kits. **ORDERS** is the eight standing orders: click one to pick another option (or press its key to cycle it); the squad acknowledges and acts on it from then on. Fire carries the squad's energy meter, Pace its breath (the most winded trooper).
 
-The rest of the HUD: each trooper's card top-left (name in his rank's colour, health, the magazine and reserve, breath, and a glyph for anything wrong - reloading, dry, panicking, a wound, down); the tracker top-right; a **ticker** top-centre that shows the last few lines of the ship's log (contacts, finds, doors welded, power failures, men down and back up - every notable thing, timed, the same log the map and the debrief show); and bottom-right the objective over a strip of meters: lifesigns (with an arrow when they've fallen lately), the ship's **danger** (how close the noise has brought it to calling its horde), energy, morale, stims and charges, a keycard and a sentry gun still firing. Only a man down or taken, the horde and the ship cleared still shout across the middle of the screen.
+The rest of the HUD: each trooper's card top-left (name in his rank's colour, health, the magazine and reserve, breath, a glyph for anything wrong - reloading, dry, panicking, a wound, down - and his **ability chip**: lit when it's ready, amber while it runs, a dark sweep and the seconds left while it cools; click it or press its key); the tracker top-right; a **ticker** top-centre that shows the last few lines of the ship's log (contacts, finds, doors welded, power failures, men down and back up - every notable thing, timed, the same log the map and the debrief show); and bottom-right the objective over a strip of meters: lifesigns (with an arrow when they've fallen lately), the ship's **danger** (how close the noise has brought it to calling its horde), energy, morale, stims and charges, a keycard and a sentry gun still firing. Only a man down or taken, the horde and the ship cleared still shout across the middle of the screen.
 
 Everything else is handled by the marines themselves: doors, ladders, fights and loot by their orders.
 
@@ -95,16 +96,17 @@ The briefing's **COMMAND** choice picks how a mission is run. **SQUAD** is the g
 | `RT` | fire, for as long as it's held | `LT` | cover: everyone crouches (slow, hard to hit) |
 | `A` | use whatever you're standing at: a crate, a terminal, a sealed or locked door, the command console, a man down | `B` | the followers hold where they are / fall in behind you again |
 | `X` `Y` `LB` | grenade, flare, defend | `RB` | reload |
+| `R3` (click the right stick) | your own **ability** (below) | `1`–`4` (keys) | any man's |
 | D-pad | the followers' orders (fire discipline, stims, lights, kit) - or an encounter's options, `A` to pick | `Start` `Back` | pause, the ship map |
 
-Keyboard and mouse do the same: `WASD` / arrows walk, the mouse aims from your marine, mouse 1 fires, `Shift` cover, `E` use, `R` reload, `T` hold / follow, `Q` `F` `G` grenade, flare, defend, `X` `H` `V` `K` the followers' orders, `Tab` the map.
+Keyboard and mouse do the same: `WASD` / arrows walk, the mouse aims from your marine, mouse 1 fires, `Shift` cover, `E` use, `R` reload, `T` hold / follow, `B` your ability, `Q` `F` `G` grenade, flare, defend, `X` `H` `V` `K` `U` the followers' orders, `Tab` the map.
 
 ### Touch: a phone or tablet
 
 The same game on a touchscreen, sideways (a phone held upright is asked to turn). The HUD keeps a thumb-sized scale, drops its key labels, and the bar's buttons grow into squares; a pinch zooms; **II** pauses and **⛶** goes full screen (both under the tracker); the title, briefing and command screens scroll and tap as they would click. Pause's own screen goes on with a tap.
 
 - **Squad mode:** tap a door, ladder, crate, terminal, survivor or barrel the squad has seen to send them, or with Manual orders any spot on the floor; the ring and tag flash where the finger found it. Tap an order on the bar for its options, an encounter's option on its card.
-- **Lead mode:** two thumbs. The left part of the screen is a stick wherever the thumb lands: walk, all the way for a run, up or down at a ladder or stairwell. The right part is the aim stick: it aims as soon as it moves, and fires while it is pushed past the ring; a tap there uses what you stand at (so does the **USE** button by it, with **RELOAD** beside). Cover, hold, the kit, the orders and the map are the bar's buttons.
+- **Lead mode:** two thumbs. The left part of the screen is a stick wherever the thumb lands: walk, all the way for a run, up or down at a ladder or stairwell. The right part is the aim stick: it aims as soon as it moves, and fires while it is pushed past the ring; a tap there uses what you stand at (so does the **USE** button by it, with **RELOAD** and your **ABILITY** beside). Cover, hold, the kit, the orders and the map are the bar's buttons.
 
 A laptop with a touchscreen switches to the touch layout at the first touch and keeps its keys and mouse. `?touch=1` or `?touch=0` on the address forces it on or off.
 
@@ -234,6 +236,26 @@ Stats also decide who does what:
 - **Jobs:** the squad's best mind searches crates, works locks and runs the uplink. If that isn't the point man, he steps out of the line and walks up to do it while the others cover.
 - **Pace:** the slowest man sets the squad's walking pace.
 
+### Squad abilities
+
+Every archetype carries one active ability, on a cooldown. Each trooper's card has its chip: lit when it's ready, amber while it runs, a dark sweep with the seconds left while it cools. Press the man's slot (`1`–`4`), click the chip, or leave it to him under the **Abilities** order ("their call", the default: he spends it when the moment fits). In lead mode your own ability is `B` on the keyboard, the right stick's click on a controller, and the **ABILITY** button on a touchscreen.
+
+| Archetype | Ability | What it does | Every |
+|---|---|---|---|
+| **Veteran** | Rally | Clears panic and breakdowns within 10 m, +12 morale, and steadier aim and quicker reactions for everyone for 12 s. | 90 s |
+| **Heavy** | Suppressing fire | 6 s at 1.6x the rate of fire with no pauses between bursts; every hit pins its target outright (no pouncing, slow). | 45 s |
+| **Breacher** | Breach | The shut door within 6 m comes off its rails for good - lock, weld and all - and everything within 5 m of it is hurt, staggered and thrown; with no door, the charge goes under whatever is around him. | 60 s |
+| **Marksman** | Called shot | His next round (within 10 s) has no spread and hits for 3x. | 40 s |
+| **Scout** | Recon pulse | Every hostile within 40 m shows on the tracker for 14 s, moving or not (amber rings; the pulse spreads across the map); a stalker's cover is blown and it comes on. | 50 s |
+| **Tech** | Overload | His suit's cells dumped into the deck: every hostile within 9 m locks up for 3.5 s (a sleeper wakes, a crawler drops off the deckhead, a scream is cut); rounds coming in don't shake the stun off. The praetorian and the queen only for a moment. | 75 s |
+| **Medic** | Triage | +18 hp to everyone within 6 m, and a man down within 6 m back on his feet at once, no stim. | 80 s |
+| **Rookie** | Beginner's luck | For 8 s no blow takes him under 1 hp (his lucky escapes are kept for later), and +30% crits. | 120 s |
+| **Duelist** | Riposte | For 6 s a claw aimed at him is turned, and answered with 1.5x his sword's damage and a stagger. | 45 s |
+| **Brawler** | Ground pound | Both fists into the deck: everything within 4 m takes 30–45 (more with Strength), 1.5 s staggered and 2.5 m thrown back. | 50 s |
+| **Gunner** | Sustained fire | 8 s belt-fed from the pack: 1.5x the rate of fire, no pauses, the mag doesn't drop (the reserve does), and the barrels are already turning. | 60 s |
+
+A call that would do nothing (Triage with nobody hurt, a Breach with no door and nothing near, a pound at empty air) is refused and costs no cooldown; so is one from a man down, broken down or on a ladder. The squad calls them out, the ship's log keeps them, and the debrief counts them.
+
 ### Squad progression
 
 Stats grow on their own and quirks happen to a trooper; a promotion is the one choice the campaign gives about who he becomes.
@@ -299,6 +321,7 @@ You can adjust each order yourself:
 - **Stims:** early, critical or hoard. The medic uses them.
 - **Flashlights:** on, off, or auto (off only while calm in a lit room).
 - **Kit:** use it (grenades into a pack or at something big, flares into a dark room with something in it) or save it for your call.
+- **Abilities:** their call (each man spends his when the moment fits: the medic on a man down beside him, the heavy on a horde, the veteran when the squad is shaken...) or yours (only on the keys). In lead mode your own man is always your call.
 
 ## Gameplay loop (a run)
 
@@ -339,7 +362,7 @@ You can adjust each order yourself:
    - **Down, not dead.** A killing blow puts a trooper on the deck. There is no clock: he stays down until a squad-mate gets him up (the medic is quickest; a stim gets him up stronger) or until a claw finishes him. Self-led squads go back for him; under Manual, click him. Up again, he carries a wound for the rest of the mission: a bad leg slows him and his climbing, a bad arm spoils his aim and reloads.
    - **Firing drills.** A man running low changes mags while the others are still firing, one at a time, so the squad never runs dry at once. In a lull they top up half-empty magazines. While a squad-mate reloads or is down, the rest cover him with shorter pauses between bursts. Rounds coming in pin a hostile down: slower, and no pouncing (a heavy pins hardest).
    - **The shove.** One clawing at a trooper who can't shoot it (reloading, dry) may get driven back with his weapon, staggered. Strength helps; a breacher does it hard and often. Brutes and the brood mother are too heavy.
-   - **Specialists.** The veteran keeps the squad from breaking; the heavy holds the line in Cover (faster, tighter fire); the breacher shoves and gets doors open in half the time; the marksman's round into something that hasn't noticed the squad hits for 2.5x; the scout picks out anything shadowing the squad; the tech welds with his own torch (no charge); the medic carries three field dressings for a lull.
+   - **Specialists.** The veteran keeps the squad from breaking; the heavy holds the line in Cover (faster, tighter fire); the breacher shoves and gets doors open in half the time; the marksman's round into something that hasn't noticed the squad hits for 2.5x; the scout picks out anything shadowing the squad; the tech welds with his own torch (no charge); the medic carries three field dressings for a lull. Each also carries his archetype's active ability (**Squad abilities** above).
    - **Morale.** Kills, getting a man back up and a dead brood mother lift it; men going down or lost, screams and ambushes wear it down; out of a fight it settles. Steady squads aim and react a little better; shaken ones worse, and panic gets in.
 4. **Mental state (fire discipline):**
    - **Cautious:** return fire only.

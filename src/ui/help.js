@@ -8,7 +8,8 @@ export const SQUAD_CONTROLS = [
   ['C', 'cover: stop and crouch'], ['T', 'turn back'],
   ['Q · E · D', 'grenade, flare, defend'], ['K', 'kit: use it or save it'],
   ['R · F · G', 'route, fire discipline, pace'], ['L · H · V', 'loot, stims, flashlights'],
-  ['1 - 3', 'choose at an encounter'], ['Tab', 'the ship map'],
+  ['1 - 4', 'choose at an encounter · otherwise that man\'s ability (the chip on his card)'], ['B · U', 'the point man\'s ability · abilities: their call or yours'],
+  ['Tab', 'the ship map'],
   ['Click', 'point the squad at a door, ladder, crate, terminal, survivor or barrel'],
   ['Space', 'pause'], ['P', 'pixel mode on / off'], ['+ −', 'zoom (or the wheel)'], ['M · N', 'mute · the score on / off'],
 ];
@@ -20,9 +21,10 @@ export const LEAD_CONTROLS = [
   ['A', 'use: a crate, terminal, door, the console, a man down'],
   ['B', 'followers hold where they are / fall in again'],
   ['X · Y · LB', 'grenade, flare, defend'], ['RB', 'reload'],
+  ['R3', 'your ability (click the right stick) · keys 1 - 4: anyone\'s'],
   ['D-pad', 'the followers\' orders · an encounter\'s options (A picks)'],
   ['Back', 'the ship map'], ['Start', 'pause'],
-  ['Keyboard', 'WASD walk · mouse aims · click fires · Shift cover · E use · R reload · T hold · Q F G kit · Tab map · M mute · N score'],
+  ['Keyboard', 'WASD walk · mouse aims · click fires · Shift cover · E use · R reload · T hold · B ability · Q F G kit · Tab map · M mute · N score'],
 ];
 
 export const TOUCH_CONTROLS = [
@@ -30,7 +32,7 @@ export const TOUCH_CONTROLS = [
   ['Pinch', 'zoom'],
   ['Left thumb', 'lead: a stick where it lands - walk, all the way to run, up or down at a ladder or stairwell'],
   ['Right thumb', 'lead: aim - push it past the ring to fire · a tap uses what you stand at'],
-  ['USE · RELOAD', 'lead: the two buttons by your right thumb'],
+  ['USE · RELOAD · ABILITY', 'lead: the three buttons by your right thumb'],
   ['The bar', 'cover, turn back, the map, the kit and the orders - tap an order for its options'],
   ['II · ⛶', 'pause · full screen (under the tracker)'],
 ];

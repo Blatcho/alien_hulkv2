@@ -16,7 +16,7 @@
 // (fitToScreen's floor), the key labels go, the bar's buttons grow into squares (hud.css), and
 // ui/touch.js draws the sticks and the extra buttons.
 import { TOUCH } from '../core/touch.js';
-import { ENERGY, HORDE, MELEE, PRAETORIAN, ROE } from '../core/config.js';
+import { ACTIVE, ENERGY, HORDE, MELEE, PRAETORIAN, ROE } from '../core/config.js';
 import { tierOf } from '../meta/ranks.js';
 import { BREAK_TAGS } from '../sim/breakdown.js';
 import { KNOBS, LEAD_KNOBS, isManual, missionOptions } from '../sim/doctrine.js';
@@ -51,6 +51,26 @@ const KIT_BUTTONS = [
   { id: 'defend', icon: 'defend', label: 'Defend', key: 'D', pad: 'LB', lkey: 'G', kit: 'defend', none: 'NO DEFEND KIT', title: 'Two sentry guns either side of the squad - the answer to a horde. They stay and keep firing after you move on. You carry one; more are found aboard' },
 ];
 const REFUSED = { grenade: 'NO CLEAR THROW', flare: 'ROOM ALREADY LIT', defend: 'CAN\'T SET UP HERE' };
+
+// Squad abilities (sim/abilities.js): the chip on each card - a short name, what it does (the
+// chip's tooltip, from the config's numbers), and why a call was refused.
+const ABILITY_SHORT = { rally: 'Rally', suppress: 'Suppress', breach: 'Breach', called: 'Called shot', recon: 'Recon', overload: 'Overload', triage: 'Triage', luck: 'Luck', riposte: 'Riposte', pound: 'Pound', sustained: 'Belt-fed' };
+const ABILITY_TEXT = {
+  rally: (A) => `clears panic and breakdowns within ${A.r} m, lifts morale, and steadies everyone's aim for ${A.dur} s`,
+  suppress: (A) => `${A.dur} s of faster fire with no let-up - every hit pins its target`,
+  breach: (A) => `blows the shut door beside him off its rails and throws whatever is within ${A.r} m of it; with no door, whatever is around him`,
+  called: (A) => `his next round (within ${A.dur} s) can't miss and hits for ${A.dmg}x`,
+  recon: (A) => `every hostile within ${A.r} m shows on the tracker for ${A.dur} s; a stalker's cover is blown`,
+  overload: (A) => `hostiles within ${A.r} m lock up for ${A.dur} s; crawlers drop off the deckhead`,
+  triage: (A) => `+${A.hp} hp to everyone within ${A.r} m, and a man down beside him back on his feet - no stim`,
+  luck: (A) => `for ${A.dur} s nothing can quite finish him, and his rounds find the soft spots`,
+  riposte: (A) => `for ${A.dur} s a claw aimed at him is turned and answered with his blade`,
+  pound: (A) => `everything within ${A.r} m is hurt, staggered and thrown back`,
+  sustained: (A) => `${A.dur} s belt-fed from the pack: faster fire, the mag doesn't drop, no spin-up`,
+};
+const abilityTitle = (key) => `${ACTIVE[key].label}: ${ABILITY_TEXT[key]?.(ACTIVE[key]) ?? ''}. Every ${ACTIVE[key].cool} s.`;
+const ABILITY_REFUSED = { none: 'NO ABILITY', down: 'HE\'S DOWN', cooldown: 'NOT READY', busy: 'ALREADY RUNNING', broken: 'HE\'S IN NO STATE', climbing: 'NOT ON THE LADDER' };
+const ABILITY_NOOP = { breach: 'NOTHING TO BREACH', triage: 'NOBODY HURT', pound: 'NOTHING IN REACH', overload: 'NOTHING IN RANGE', riposte: 'NEEDS A BLADE', suppress: 'NEEDS A GUN', called: 'NEEDS A GUN', sustained: 'NEEDS A GUN' };
 
 const LOG_LINES = 4;     // lines the ticker keeps
 const LOG_SECS = 7;      // ... and for how long
@@ -178,9 +198,20 @@ export class Hud {
         <div class="info"><div class="line"><span class="who"></span><small class="role"></small><span class="status"></span></div>
         <div class="bar"><i class="trail"></i><i class="fill"></i><b class="hpnum"></b></div>
         <div class="ammo"><div class="mag"></div><small class="res"></small></div>
-        <div class="breath"><i></i></div><small class="wpn"></small></div></div>`);
+        <div class="breath"><i></i></div><small class="wpn"></small></div>
+        <div class="abwrap" hidden><button class="abil"><i class="ico"></i><i class="cd"></i><b class="left"></b><kbd></kbd></button><small class="al"></small></div></div>`);
       this.squadEl.appendChild(el);
-      return { m, el, who: el.querySelector('.who'), role: el.querySelector('.role'), status: el.querySelector('.status'), fill: el.querySelector('.fill'), trail: el.querySelector('.trail'), bar: el.querySelector('.bar'), hpnum: el.querySelector('.hpnum'), breath: el.querySelector('.breath i'), mag: el.querySelector('.mag'), res: el.querySelector('.res'), wpn: el.querySelector('.wpn'), point: el.querySelector('.point'), lastHp: m.hp, hpShown: -9, key: '' };
+      // His ability's chip (sim/abilities.js): icon, tooltip, a click calls it.
+      const abwrap = el.querySelector('.abwrap');
+      if (m.ability) {
+        abwrap.hidden = false;
+        abwrap.querySelector('.ico').innerHTML = ICONS[m.ability.key] ?? '';
+        abwrap.querySelector('.al').textContent = ABILITY_SHORT[m.ability.key] ?? ACTIVE[m.ability.key].label;
+        abwrap.querySelector('.abil').title = abilityTitle(m.ability.key);
+        abwrap.querySelector('.abil').addEventListener('click', () => this.game.command('ability', i));
+      }
+      return { m, el, who: el.querySelector('.who'), role: el.querySelector('.role'), status: el.querySelector('.status'), fill: el.querySelector('.fill'), trail: el.querySelector('.trail'), bar: el.querySelector('.bar'), hpnum: el.querySelector('.hpnum'), breath: el.querySelector('.breath i'), mag: el.querySelector('.mag'), res: el.querySelector('.res'), wpn: el.querySelector('.wpn'), point: el.querySelector('.point'), lastHp: m.hp, hpShown: -9, key: '',
+        abil: el.querySelector('.abil'), cd: el.querySelector('.abil .cd'), left: el.querySelector('.abil .left'), akey: el.querySelector('.abil kbd'), abState: '', abCd: -1, abLeft: '', abKey: '' };
     });
     world.on('bark', ({ marine, text }) => this.bark(marine, text));
     world.on('hit', ({ entity }) => {
@@ -214,6 +245,7 @@ export class Hud {
     world.on('horde-over', () => this.toast('HORDE DOWN', 2));
     world.on('ship-clear', () => this.toast('SHIP CLEAR', 2.4));
     world.on('uplink-start', () => this.toast('HOLD THE DECK', 2.2));
+    world.on('ability-refused', ({ why, key }) => this.toast((why === 'noop' ? ABILITY_NOOP[key] : ABILITY_REFUSED[why]) ?? 'CAN\'T RIGHT NOW', 1.2));
     world.on('kit-refused', ({ item }) => {
       const k = KIT_BUTTONS.find((q) => q.id === item);
       this.toast(world.kit[k.kit] > 0 ? REFUSED[item] : k.none ?? `NO ${k.label.toUpperCase()}S LEFT`, 1.2);
@@ -236,7 +268,7 @@ export class Hud {
     const lead = !!this.world?.lead;
     const pad = lead && (this.game.input?.padSeen ?? false);
     this.labelKey = `${lead}|${pad}`;
-    const keyOf = (a) => (lead ? (pad ? `${a.pad} · ${a.lkey}` : a.lkey) : a.key);
+    const keyOf = (a) => (lead ? (pad && a.pad ? `${a.pad} · ${a.lkey}` : a.lkey) : a.key);
     for (const a of ACTIONS) {
       const b = this.buttons[a.id];
       b.hidden = lead ? a.id === 'turn' : !!a.lead;
@@ -315,6 +347,21 @@ export class Hud {
       const blade = m.loadout?.melee ? ` + ${MELEE[m.loadout.melee]?.label ?? m.loadout.melee}` : '';
       t.wpn.textContent = `${m.weapon.label}${blade}`;
       t.wpn.style.color = RARITY[m.weapon.rarity ?? 'common'].color;
+      // The ability chip: ready (lit), running (amber), cooling (the sweep and the seconds left), or out.
+      const k = m.ability;
+      if (k) {
+        const A = ACTIVE[k.key];
+        const state = !m.alive || m.down ? 'off' : k.activeT > 0 ? 'active' : k.coolT > 0 ? 'cool' : 'ready';
+        if (state !== t.abState) { t.abState = state; t.abil.className = `abil ${state}`; }
+        const cd = state === 'cool' ? Math.round((k.coolT / A.cool) * 100) : 0;
+        if (cd !== t.abCd) { t.abCd = cd; t.cd.style.setProperty('--cd', `${cd}%`); }
+        const left = state === 'cool' ? String(Math.ceil(k.coolT)) : '';
+        if (left !== t.abLeft) { t.abLeft = left; t.left.textContent = left; }
+        // Its key: the slot (1-4); the player's own man in lead mode, his button too.
+        const i = w.marines.indexOf(m);
+        const key = w.lead && m.controlled ? (this.game.input?.padSeen ? 'R3' : 'B') : String(i + 1);
+        if (key !== t.abKey) { t.abKey = key; t.akey.textContent = key; }
+      }
     }
 
     // The controls.

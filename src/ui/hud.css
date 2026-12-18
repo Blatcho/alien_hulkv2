@@ -440,6 +440,22 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color:
 .trooper .breath { width: 214px; margin-top: 3px; }
 .trooper .wpn { margin-top: 2px; font-size: 10px; max-width: 214px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* the ability chip (sim/abilities.js): lit when ready, amber while it runs, a sweep and the seconds while it cools */
+.trooper .abwrap { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 7px; width: 54px; flex: none; }
+.trooper .abil { position: relative; width: 44px; height: 44px; padding: 0; border: 2px solid var(--edge-hi); border-radius: 6px; background: linear-gradient(#2b3634, #1a2221); box-shadow: inset 0 0 0 2px #0b0f0e; color: var(--ink); font: inherit; cursor: pointer; display: grid; place-items: center; overflow: hidden; transition: border-color .2s, box-shadow .2s; }
+.trooper .abil .ico svg { display: block; width: 26px; height: 26px; fill: none; stroke: #d7ddd0; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.trooper .abil .cd { position: absolute; inset: 0; background: conic-gradient(rgba(6,9,8,.82) var(--cd, 0%), transparent 0); pointer-events: none; }
+.trooper .abil .left { position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; font-weight: normal; color: #fff; text-shadow: 0 0 4px #000, 0 0 4px #000; pointer-events: none; }
+.trooper .abil kbd { position: absolute; right: 3px; bottom: 1px; font-family: inherit; font-size: 9px; color: var(--ink-dim); text-shadow: 0 0 3px #000; }
+.trooper .abil.ready { border-color: var(--accent); box-shadow: inset 0 0 0 2px #0b0f0e, 0 0 10px var(--glow); }
+.trooper .abil.ready:hover { border-color: #c4f49a; }
+.trooper .abil:active { transform: translateY(1px); }
+.trooper .abil.active { border-color: var(--warn); box-shadow: inset 0 0 0 2px #0b0f0e, 0 0 12px rgba(217,163,43,.65); animation: ringpulse 1s ease-in-out infinite; }
+.trooper .abil.active .ico svg { stroke: #ffe3a0; }
+.trooper .abil.cool .ico { opacity: .4; }
+.trooper .abil.off { opacity: .35; cursor: default; }
+.trooper .al { font-size: 9px; letter-spacing: .5px; text-transform: uppercase; color: var(--ink-dim); white-space: nowrap; max-width: 60px; overflow: hidden; text-overflow: ellipsis; }
+
 /* ---------- the message ticker (top-centre): the ship's log, a few lines at a time */
 #log { position: absolute; top: 14px; left: 50%; transform: translateX(-50%) scale(var(--ui, 1)); transform-origin: top center; width: 560px; display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; }
 #hud:has(#horde.show) #log { top: 92px; }
@@ -742,6 +758,9 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color:
 #hud.touch .bar, #hud.touch .trooper .breath { width: 170px; }
 #hud.touch .mag span { width: 3px; }
 #hud.touch .trooper .wpn { max-width: 170px; font-size: 9px; }
+#hud.touch .trooper .abwrap { margin-top: 2px; width: 50px; }
+#hud.touch .trooper .abil { width: 48px; height: 48px; }
+#hud.touch .trooper .abil kbd { display: none; }
 #hud.touch #lootcard { top: calc(14px + 232px * var(--ui, 1)); min-width: 220px; max-width: 300px; }
 #hud.touch #interact .enc button { padding: 9px 8px; margin-top: 6px; }
 #hud.touch #interact .enc b { font-size: 14px; }
@@ -769,6 +788,7 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color:
 #touchpad.lead .tbtns { display: flex; }
 #touchpad .tbtn { pointer-events: auto; width: 64px; height: 64px; border-radius: 50%; font: inherit; font-size: 10px; letter-spacing: 1px; color: var(--ink); background: radial-gradient(circle at 40% 35%, #34403d, #161d1c); border: 2px solid var(--edge-hi); box-shadow: inset 0 0 0 2px #0b0f0e, 0 2px 10px rgba(0,0,0,.6); cursor: pointer; }
 #touchpad .tbtn.use { width: 80px; height: 80px; font-size: 13px; border-color: var(--accent); color: #e7f0e0; box-shadow: inset 0 0 0 2px #0b0f0e, 0 0 14px var(--glow); }
+#touchpad .tbtn.abil { border-color: var(--warn); color: #ffe3a0; }
 #touchpad .tbtn:active { transform: translateY(1px); background: radial-gradient(circle at 40% 35%, #46544f, #1e2826); }
 #touchpad .tbar { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 152px * var(--ui, 1)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 8px; }
 #touchpad .tb { pointer-events: auto; width: 44px; height: 40px; font: inherit; font-size: 15px; color: var(--ink); background: var(--panel); border: 2px solid var(--edge); cursor: pointer; }

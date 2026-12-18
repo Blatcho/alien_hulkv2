@@ -29,22 +29,23 @@ export const KNOBS = {
   stims: { label: 'Stims', options: { early: 'Early (< 60%)', critical: 'Critical (< 35%)', hoard: 'Hoard (< 15%)' } },
   light: { label: 'Flashlights', options: { on: 'On', auto: 'Auto - off in lit, quiet rooms', off: 'Off - stealth' } },
   kit: { label: 'Kit', options: { use: 'Use it - grenades into packs, flares into dark rooms', save: 'Save it - only on your call' } },
+  abilities: { label: 'Abilities', options: { auto: 'Their call - each man uses his when the moment fits', call: 'Your call - only on the keys' } },
 };
 
 // The autonomous default (tools, tests, old links). The briefing starts on Manual (preset key 'standard').
-export const DEFAULT_DOCTRINE = { route: 'direct', roe: 'normal', pace: 'steady', loot: 'way', stims: 'critical', light: 'on', kit: 'use' };
+export const DEFAULT_DOCTRINE = { route: 'direct', roe: 'normal', pace: 'steady', loot: 'way', stims: 'critical', light: 'on', kit: 'use', abilities: 'auto' };
 
 export const PRESETS = {
-  standard: { label: 'Manual', text: 'You direct the squad: they hold until you click a spot or an object, go there, and hold again', doctrine: { route: 'manual', roe: 'normal', pace: 'steady', loot: 'way', stims: 'critical', light: 'on', kit: 'use' } },
-  recon: { label: 'Recon', text: 'Quiet and thorough: sweep the ship, avoid fights', doctrine: { route: 'thorough', roe: 'cautious', pace: 'stealthy', loot: 'way', stims: 'critical', light: 'auto', kit: 'use' } },
-  assault: { label: 'Assault', text: 'Fast and loud, weapons up, stims early', doctrine: { route: 'direct', roe: 'alert', pace: 'fast', loot: 'leave', stims: 'early', light: 'on', kit: 'use' } },
-  salvage: { label: 'Salvage', text: 'Every room, every crate', doctrine: { route: 'thorough', roe: 'normal', pace: 'steady', loot: 'all', stims: 'critical', light: 'on', kit: 'use' } },
+  standard: { label: 'Manual', text: 'You direct the squad: they hold until you click a spot or an object, go there, and hold again', doctrine: { route: 'manual', roe: 'normal', pace: 'steady', loot: 'way', stims: 'critical', light: 'on', kit: 'use', abilities: 'auto' } },
+  recon: { label: 'Recon', text: 'Quiet and thorough: sweep the ship, avoid fights', doctrine: { route: 'thorough', roe: 'cautious', pace: 'stealthy', loot: 'way', stims: 'critical', light: 'auto', kit: 'use', abilities: 'auto' } },
+  assault: { label: 'Assault', text: 'Fast and loud, weapons up, stims early', doctrine: { route: 'direct', roe: 'alert', pace: 'fast', loot: 'leave', stims: 'early', light: 'on', kit: 'use', abilities: 'auto' } },
+  salvage: { label: 'Salvage', text: 'Every room, every crate', doctrine: { route: 'thorough', roe: 'normal', pace: 'steady', loot: 'all', stims: 'critical', light: 'on', kit: 'use', abilities: 'auto' } },
 };
 
 export const isManual = (d) => d?.route === 'manual';
 
 /** Lead mode: the orders the followers still take (the route, the pace and the looting are the player's own legs and hands). */
-export const LEAD_KNOBS = ['roe', 'stims', 'light', 'kit'];
+export const LEAD_KNOBS = ['roe', 'stims', 'light', 'kit', 'abilities'];
 export const leadOrders = (d) => ({ ...fitOrders(parseDoctrine(d)), route: 'direct', pace: 'steady' });
 
 /**
@@ -90,7 +91,7 @@ const SWEEP_UNTIL = 360; // mission seconds after which a thorough squad heads f
 const STACK_UP = 0.5;   // seconds settled before answering (lets the door / ladder drills run)
 const MAX_WAIT = 3;     // ...but never wait longer than this for stragglers
 
-/** Parse a doctrine from a compact URL string ("route.roe.pace.loot.stims.light.kit") or object. */
+/** Parse a doctrine from a compact URL string ("route.roe.pace.loot.stims.light.kit.abilities"; a shorter one takes the defaults) or object. */
 export function parseDoctrine(v) {
   if (!v) return { ...DEFAULT_DOCTRINE };
   if (typeof v === 'object') return sanitize(v);

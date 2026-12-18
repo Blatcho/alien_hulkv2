@@ -416,6 +416,38 @@ export const ABILITY = {
 // bond-mate must stand to steady a man's nerve.
 export const SPEC = { AVENGE: { T: 20, DMG: 1.2 }, SECOND_WIND: { T: 6, HP: 0.2 }, AMBUSH: 1.6, PACK: 1, BOND_R: 5 };
 
+// Squad abilities (sim/abilities.js): one active ability per archetype, on a COOL-second cooldown,
+// called by the player (the chip on his card: keys 1-4) or by the man himself under the
+// Abilities order (doctrine 'auto'). DUR: how long it runs; R: its reach in metres.
+//   rally (veteran): clears panic and breakdowns within R, MORALE to the squad, aim SPREAD x and ACQUIRE x for DUR.
+//   suppress (heavy): RATE x fire for DUR, no pauses, every hit pins its target for the full SUPPRESS.MAX.
+//   breach (breacher): the shut door within DOOR blown off its rails, DMG and STAGGER to everything within R of it (or of him).
+//   called (marksman): his next round in DUR can't miss and does DMG x (BIG: the hp a target needs for the AI to spend it).
+//   recon (scout): every hostile within R marked on the tracker for DUR; stalkers lose their cover.
+//   overload (tech): a suit-battery discharge: hostiles within R stunned (staggered) for DUR, crawlers knocked down.
+//   triage (medic): HP to every man within R, and a man down within R back on his feet (no stim).
+//   luck (rookie): for DUR no blow takes him under 1 hp, and CRIT added to his crit chance.
+//   riposte (duelist): for DUR a claw aimed at him is turned, and answered with COUNTER x his blade's DAMAGE.
+//   pound (brawler): everything within R takes DMG, STAGGER seconds and PUSH metres.
+//   sustained (gunner): belt-fed for DUR: RATE x fire, the mag doesn't drop, no spin-up.
+// The AI (sim/abilities.js auto) spends one on FOES hostiles in reach, one CLOSE metres off, a man under HP of his health...
+// THINK: seconds between its looks.
+export const ACTIVE = {
+  rally:     { label: 'Rally',            cool: 90,  dur: 12, r: 10, morale: 12, spread: 0.8, acquire: 0.85 },
+  suppress:  { label: 'Suppressing fire', cool: 45,  dur: 6,  rate: 1.6, foes: 2 },
+  breach:    { label: 'Breach',           cool: 60,  r: 5,   dmg: 18, stagger: 1.2, door: 6, foes: 2 },
+  called:    { label: 'Called shot',      cool: 40,  dur: 10, dmg: 3, big: 60 },
+  recon:     { label: 'Recon pulse',      cool: 50,  dur: 14, r: 40 },
+  overload:  { label: 'Overload',         cool: 75,  dur: 3.5, r: 9, foes: 2, close: 2.5 },
+  triage:    { label: 'Triage',           cool: 80,  r: 6,   hp: 18, hurt: 0.5, foes: 2 },
+  luck:      { label: 'Beginner\'s luck', cool: 120, dur: 8,  crit: 0.3, hp: 0.35 },
+  riposte:   { label: 'Riposte',          cool: 45,  dur: 6,  counter: 1.5, damage: [20, 30], close: 3.5 },
+  pound:     { label: 'Ground pound',     cool: 50,  r: 4,   dmg: [30, 45], stagger: 1.5, push: 2.5, foes: 2, close: 1.6 },
+  sustained: { label: 'Sustained fire',   cool: 60,  dur: 8,  rate: 1.5, mag: 0.4, foes: 2 },
+  THINK: 0.5,
+};
+export const ARCH_ACTIVE = { veteran: 'rally', heavy: 'suppress', breacher: 'breach', marksman: 'called', scout: 'recon', tech: 'overload', medic: 'triage', rookie: 'luck', duelist: 'riposte', brawler: 'pound', gunner: 'sustained' };
+
 // Squad morale (sim/morale.js): START, settling to REST at DRIFT a second out of a fight; what
 // moves it; the floor a veteran on his feet holds it at (shaken, never breaking); and what each
 // level does to their aim (spread x), reactions (acquire x) and nerve (added panic chance).

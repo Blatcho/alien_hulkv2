@@ -1,6 +1,6 @@
 // The touchscreen's overlay (core/touch.js drives it): in lead mode the two sticks, drawn
-// where the thumbs land, the aim stick with its fire ring, and USE and RELOAD by the right
-// thumb (the rest of lead mode's buttons are the HUD's own bar, grown for fingers - hud.css
+// where the thumbs land, the aim stick with its fire ring, and USE, RELOAD and the player's
+// ABILITY (sim/abilities.js) by the right thumb (the rest of lead mode's buttons are the HUD's own bar, grown for fingers - hud.css
 // #hud.touch); in either mode pause and full screen under the tracker; and on a phone held
 // upright the card asking for it sideways. Shown only with #hud.touch (ui/hud.js setTouch).
 import { TOUCH, wantsRotate } from '../core/touch.js';
@@ -13,7 +13,7 @@ export class TouchHud {
     this.el = root.appendChild(h(`<div id="touchpad">
       <div class="stick move"><div class="base"></div><div class="knob"></div></div>
       <div class="stick aim"><div class="base"></div><div class="ring"></div><div class="knob"></div></div>
-      <div class="tbtns"><button class="tbtn use" data-id="use">USE</button><button class="tbtn reload" data-id="reload">RELOAD</button></div>
+      <div class="tbtns"><button class="tbtn use" data-id="use">USE</button><button class="tbtn reload" data-id="reload">RELOAD</button><button class="tbtn abil" data-id="ability">ABILITY</button></div>
       <div class="tbar"><button class="tb pause" data-id="pause" title="Pause">II</button><button class="tb full" title="Full screen">⛶</button></div>
       <div class="rotate"><div><b>TURN IT SIDEWAYS</b><small>the derelict is a long ship</small></div></div>
     </div>`));

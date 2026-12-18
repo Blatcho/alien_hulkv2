@@ -2,28 +2,29 @@
 //
 // Squad mode (keyboard): the squad runs itself (sim/doctrine.js); the player's controls are
 // Cover and Turn around, the kit (a grenade, a flare, the Defend guns), the options of an
-// encounter in the scene, and the standing orders (each key cycles one - the orders bar in
-// ui/hud.js).
+// encounter in the scene, the squad's abilities (1-4: the man in that slot; B: the point man's -
+// sim/abilities.js), and the standing orders (each key cycles one - the orders bar in ui/hud.js).
 //
 // Lead mode (a controller, keyboard and mouse, or a touchscreen's sticks - core/touch.js): the
 // player walks one marine himself.
 // poll() reads the pad every frame into a steering state the sim consumes (world.steer):
 // left stick moves (up/down at a ladder climbs it), right stick aims, RT fires, LT crouches
 // everyone; the buttons are commands like the keys are: A use, B hold/follow, X grenade,
-// Y flare, LB defend, RB reload, D-pad the followers' orders (or an encounter's options),
-// Start pause, Back the ship map (ui/map.js). Without a pad: WASD/arrows walk, the mouse aims (from the
-// marine), mouse 1 fires, Shift crouches, E uses, R reloads, T holds.
+// Y flare, LB defend, RB reload, R3 (the right stick's click) his own ability, D-pad the
+// followers' orders (or an encounter's options), Start pause, Back the ship map (ui/map.js).
+// Without a pad: WASD/arrows walk, the mouse aims (from the marine), mouse 1 fires, Shift
+// crouches, E uses, R reloads, T holds, B his ability, 1-4 anyone's.
 export const KEYS = {
-  KeyC: 'cover', KeyT: 'turn', Digit1: 'option1', Digit2: 'option2', Digit3: 'option3',
+  KeyC: 'cover', KeyT: 'turn', Digit1: 'option1', Digit2: 'option2', Digit3: 'option3', Digit4: 'option4', KeyB: 'ability',
   KeyQ: 'grenade', KeyE: 'flare', KeyD: 'defend',
-  KeyR: 'cycle:route', KeyF: 'cycle:roe', KeyG: 'cycle:pace', KeyL: 'cycle:loot', KeyH: 'cycle:stims', KeyV: 'cycle:light', KeyK: 'cycle:kit',
+  KeyR: 'cycle:route', KeyF: 'cycle:roe', KeyG: 'cycle:pace', KeyL: 'cycle:loot', KeyH: 'cycle:stims', KeyV: 'cycle:light', KeyK: 'cycle:kit', KeyU: 'cycle:abilities',
   Space: 'pause', Escape: 'pause', Tab: 'map', KeyP: 'retro', KeyM: 'mute', KeyN: 'music', Backquote: 'debug',
 };
 
 export const LEAD_KEYS = {
-  KeyE: 'use', KeyR: 'reload', KeyT: 'hold', KeyC: 'cover', Digit1: 'option1', Digit2: 'option2', Digit3: 'option3',
+  KeyE: 'use', KeyR: 'reload', KeyT: 'hold', KeyC: 'cover', Digit1: 'option1', Digit2: 'option2', Digit3: 'option3', Digit4: 'option4', KeyB: 'ability',
   KeyQ: 'grenade', KeyF: 'flare', KeyG: 'defend',
-  KeyX: 'cycle:roe', KeyH: 'cycle:stims', KeyV: 'cycle:light', KeyK: 'cycle:kit',
+  KeyX: 'cycle:roe', KeyH: 'cycle:stims', KeyV: 'cycle:light', KeyK: 'cycle:kit', KeyU: 'cycle:abilities',
   Space: 'pause', Escape: 'pause', Tab: 'map', KeyP: 'retro', KeyM: 'mute', KeyN: 'music', Backquote: 'debug',
 };
 
@@ -33,7 +34,7 @@ const HELD = { KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right', ArrowUp: '
 // Standard gamepad layout (Xbox names): what each button does in lead mode.
 export const PAD_BUTTONS = {
   0: 'use', 1: 'hold', 2: 'grenade', 3: 'flare', 4: 'defend', 5: 'reload',
-  8: 'map', 9: 'pause', 12: 'pad:up', 13: 'pad:down', 14: 'pad:left', 15: 'pad:right',
+  8: 'map', 9: 'pause', 11: 'ability', 12: 'pad:up', 13: 'pad:down', 14: 'pad:left', 15: 'pad:right',
 };
 const DEADZONE = 0.18;
 const TRIGGER = 0.4;

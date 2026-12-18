@@ -96,6 +96,19 @@ export const LINES = {
   took_point: ["I've got point. On me.", 'Taking the lead - stay with me.', "He's gone. I'm on point now. Move."],
   hold_ack: ['Holding here.', 'Copy - holding position.', 'Set. We hold.'],
   follow_ack: ['On you.', 'Copy - moving with you.', 'Falling in.'],
+  // Squad abilities (sim/abilities.js): the call. {found}, {hit}, {healed}, {revived}, {steadied} = what it did.
+  ab_rally: ['On me! We hold this deck!', 'Nobody breaks. Nobody. Eyes front!', 'Steady, lads - they die same as anything.'],
+  ab_suppress: ['Suppressing!', 'Heads down - laying it on!', 'Keep \'em pinned!'],
+  ab_breach: ['Breaching!', 'Fire in the hole!', 'Charge set - BREACH!'],
+  ab_called: ['Got one picked out.', 'Taking the shot.', 'Hold still...'],
+  ab_recon: ['Pulsing the tracker... {found} contacts.', 'Tracker sweep: {found} on the deck.', 'Painting them... {found} marks.'],
+  ab_overload: ['Overloading - cover your eyes!', 'Dumping the cells! Clear!', 'Lighting them up!'],
+  ab_triage: ['Triage! Everyone to me!', 'Hold still - patching you up.', 'Nobody dies today. Hold still.'],
+  ab_luck: ['Not today. NOT today.', 'Feeling lucky...', 'Mum always said I was born lucky.'],
+  ab_riposte: ['Come on, then!', 'Blade\'s up. Try me.', 'Closer...'],
+  ab_riposte_hit: ['Ha! Too slow.', 'Parried!', 'Not even close.'],
+  ab_pound: ['GET BACK!', 'Fists down!', 'Room\'s MINE!'],
+  ab_sustained: ['Belt\'s in - lay it on!', 'Walking it in!', 'Feeding the beast!'],
 };
 
 const COOLDOWN = {
@@ -103,7 +116,7 @@ const COOLDOWN = {
   nudge: 2, nudge_barrel: 2, in_position: 6, panic: 4, steady: 8, bound: 20, six: 25, check_vent: 20, check_body: 20, behind: 15, above: 15, below: 15, noise: 12,
   flank: 12, stalker: 10, flee: 8, dragged: 3, dropped: 4, screamer: 8, screamed: 10, scream_cut: 6, birth: 30, shy: 20,
   avenge: 10, second_wind: 5, bond_lost: 10, dust: 10, took_point: 2, hold_ack: 0.5, follow_ack: 0.5, husk: 5, husk_spotted: 10, spores: 6, guard_seen: 60, guard_roar: 3, guard_plate: 4, guard_open: 8, guard_stun: 3, guard_dead: 5,
-  grenade: 1, flare: 2, defend: 2, break_freeze: 2, break_flee: 2, break_berserk: 2, break_over: 3, break_wait: 6, horde_warn: 5, horde_on: 5, horde_over: 5, covering: 6, topup: 15, shove: 4, melee: 6, dressing: 3, spotted: 10, shaken: 30, rallied: 30, steady_squad: 45,
+  grenade: 1, flare: 2, defend: 2, ab_riposte_hit: 4, break_freeze: 2, break_flee: 2, break_berserk: 2, break_over: 3, break_wait: 6, horde_warn: 5, horde_on: 5, horde_over: 5, covering: 6, topup: 15, shove: 4, melee: 6, dressing: 3, spotted: 10, shaken: 30, rallied: 30, steady_squad: 45,
 };
 
 export class Barks {
