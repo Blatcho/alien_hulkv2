@@ -266,7 +266,7 @@ export class Awareness {
   look(dt, order, H) {
     const n = order.length;
     for (const m of this.world.marines) {
-      if (!m.alive) continue;
+      if (!m.alive || m.down) continue; // (down: his gun lies where it fell)
       if (m.controlled) {
         // The player's: his gun goes where the right stick points (or onto what it's drawn to).
         const c = m.target ? bodyPoint(m.target) : null;

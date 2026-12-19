@@ -143,6 +143,7 @@ describe('the power sword', () => {
     expect(shots).toBeGreaterThan(0); // the bolt pistol at range
     far.alive = false;
     w.physics.removeHitbox(far);
+    m.reloadT = 0; m.mag = m.weapon.mag; // (mid-reload he wouldn't draw the sword: that hand works the mag)
     const near = [foe(w, m, 1.5), foe(w, m, 2.1)];
     for (const a of near) a.hp = a.maxHp = 1e4;
     const struck = new Set();

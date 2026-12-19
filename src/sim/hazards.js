@@ -217,10 +217,10 @@ export class Hazards {
       if (w.time >= f.until) { this.fires.splice(i, 1); w.emit('blast-fire-out', { id: f.id }); continue; }
       if (w.time < f.next) continue;
       f.next = w.time + FIRE.TICK;
-      for (const v of [...w.marines, ...w.aliens, ...w.critters]) {
-        if (!v.alive || v.room !== f.room || Math.abs(v.x - f.x) > FIRE.R || v.y > f.y + 1.2 || v.y < f.y - 0.5) continue;
+      for (const v of [...w.marines, ...w.aliens, ...w.critters, ...(w.survivors ?? [])]) {
+        if (!v.alive || v.state === 'rescued' || v.room !== f.room || Math.abs(v.x - f.x) > FIRE.R || v.y > f.y + 1.2 || v.y < f.y - 0.5) continue;
         if (v.kind === 'alien' && (v.state === 'vent' || v.surface !== 'floor')) continue;
-        if (v.kind === 'marine') w.burn(v, FIRE.DAMAGE);
+        if (v.kind === 'marine' || v.kind === 'survivor') w.burn(v, FIRE.DAMAGE);
         else w.damage(v, FIRE.ALIEN, null, { x: v.x, y: v.y + 0.6, dx: 0, dy: 0.4, fire: true });
       }
     }

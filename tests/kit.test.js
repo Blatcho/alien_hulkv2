@@ -368,8 +368,9 @@ describe('specialists', () => {
     w.energy = ENERGY.MAX;
     w.setROE(ROE.ALERT);
     const mk = w.squad.order.find((m) => m.role === 'marksman');
-    // (His round, not a mate's, and not his frag: nobody else shoots, and a brute isn't worth a grenade here.)
-    for (const o of w.squad.order) if (o !== mk) o.weapon = { ...o.weapon, rate: 0 };
+    // (His round, not a mate's, and not his frag: nobody else shoots - an empty burst, since a rate of 0 still
+    // lets the first round of one go - and a brute isn't worth a grenade here.)
+    for (const o of w.squad.order) if (o !== mk) o.weapon = { ...o.weapon, rate: 0, burst: [0, 0] };
     w.kit.grenades = 0;
     const a = spawn(w, 'brute', lead.x + w.squad.heading * 9, lead.room, 'dormant');
     a.hp = a.maxHp = 1e6;

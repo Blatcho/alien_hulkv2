@@ -69,6 +69,8 @@ export function reachable(sector) {
     const col = Math.max(front + 1, (at === null ? -1 : nodes[at].col) + 1);
     out = nodes.filter((n) => n.col === col && !n.visited);
     if (!out.length) out = nodes.filter((n) => n.col > front && !n.visited).sort((a, b) => a.col - b.col).filter((n, i, arr) => n.col === arr[0]?.col);
+    // The hive has the whole sector but the boss hulk: that fight is always still on.
+    if (!out.length) out = nodes.filter((n) => n.boss && !n.visited);
   }
   return out;
 }
@@ -83,7 +85,8 @@ export const sectorCleared = (sector) => sector.nodes.some((n) => n.boss && n.vi
 export function advanceSector(sector, id, won) {
   const n = sector.nodes[id];
   if (won && n) { sector.at = id; n.visited = true; }
-  sector.front = Math.min(sector.cols - 1, sector.front + 1);
+  // The front stops short of the boss hulk's column: lose every other ship and that fight is still there.
+  sector.front = Math.min(sector.cols - 2, sector.front + 1);
   // The front never swallows the Kestrel's own column while it still has somewhere to go.
   const lost = sector.nodes.filter((q) => q.col <= sector.front && !q.visited).length;
   return { moved: !!won, front: sector.front, lost, cleared: sectorCleared(sector) };

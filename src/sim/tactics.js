@@ -257,7 +257,8 @@ export class Tactics {
       m.face = Math.sign(endX - m.x) || -H;               // everyone else covers the climb
       if (k === 0) m.cover = L.up ? 'down' : 'up';          // closest kneels over the opening
     });
-    if (coming && after.length === 1 && after[0] === lead && this.lastSituation !== 'ladder-top') {
+    if (coming && after.length === 1 && after[0] === lead && !L.topSaid) {
+      L.topSaid = true; // (once a climb, not every time the bark cooldown clears)
       w.barks.say(lead, 'ladder_top', 0.6);
     }
   }

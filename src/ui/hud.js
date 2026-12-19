@@ -189,7 +189,7 @@ export class Hud {
     this.relabel();
     this.fitToScreen();
     this.logEl.innerHTML = '';
-    this.logSeen = world.journal?.entries.length ?? 0;
+    this.logSeen = 0; // (the id of the last line shown: everything in the log so far is news)
     this.lifeLog = [];
     this.squadEl.innerHTML = '';
     this.troopers = world.marines.map((m, i) => {
@@ -250,7 +250,6 @@ export class Hud {
       const k = KIT_BUTTONS.find((q) => q.id === item);
       this.toast(world.kit[k.kit] > 0 ? REFUSED[item] : k.none ?? `NO ${k.label.toUpperCase()}S LEFT`, 1.2);
     });
-    world.journal?.add('Kestrel 21 docked: boarding', 'info');
     if (world.lead) {
       setTimeout(() => this.toast(this.touch ? 'YOU HAVE POINT · LEFT THUMB WALKS · RIGHT THUMB AIMS, PUSH IT TO FIRE' : pad() ? 'YOU HAVE POINT · LEFT STICK WALKS · RIGHT STICK AIMS · RT FIRES · A USES' : 'YOU HAVE POINT · WASD WALKS · MOUSE AIMS · CLICK FIRES · E USES', 4.5), 1400);
       world.on('use-refused', () => this.toast('NOTHING TO USE HERE', 0.9));
@@ -268,7 +267,7 @@ export class Hud {
     const lead = !!this.world?.lead;
     const pad = lead && (this.game.input?.padSeen ?? false);
     this.labelKey = `${lead}|${pad}`;
-    const keyOf = (a) => (lead ? (pad && a.pad ? `${a.pad} · ${a.lkey}` : a.lkey) : a.key);
+    const keyOf = (a) => (lead ? (pad && a.pad ? `${a.pad} · ${a.lkey}` : a.lkey) : a.key) ?? '';
     for (const a of ACTIONS) {
       const b = this.buttons[a.id];
       b.hidden = lead ? a.id === 'turn' : !!a.lead;
@@ -516,10 +515,12 @@ export class Hud {
     const j = this.world.journal;
     if (!j) return;
     const es = j.entries;
-    // (The log is capped: if it was trimmed under us, catch up from the newest few.)
-    if (this.logSeen > es.length) this.logSeen = Math.max(0, es.length - LOG_LINES);
-    while (this.logSeen < es.length) {
-      const e = es[this.logSeen++];
+    // (The log is capped and trimmed from the front: lines carry ids, so we follow those, not indices.)
+    let i = es.length;
+    while (i > 0 && es[i - 1].id > this.logSeen) i--;
+    for (; i < es.length; i++) {
+      const e = es[i];
+      this.logSeen = e.id;
       const el = h(`<div class="ln ${e.kind}">${esc(e.text)}</div>`);
       el._t = this.world.time;
       this.logEl.appendChild(el);

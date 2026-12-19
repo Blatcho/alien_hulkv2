@@ -23,20 +23,21 @@ function shipWith(kind, prefix = 'ENC') {
   return any;
 }
 
-/** Step until the squad is offered an encounter (returns the decision) or time runs out. */
-function untilEncounter(w, kind, seconds = 600) {
+/**
+ * Step until the squad is offered the encounter at `prop`: nudged to it every few seconds from the
+ * moment they know its room (the airlock drill and a fight on the way can drop a single nudge).
+ */
+function reach(w, prop, kind, seconds = 720) {
   for (let i = 0; i < seconds * 60 && w.status === 'playing'; i++) {
+    if (i % 300 === 0 && w.squad.state !== 'decision') {
+      const t = w.interactables().find((q) => q.prop === prop.id);
+      if (t) w.nudge(t.id);
+    }
     w.step(STEP);
     const d = w.squad.decision;
-    if (w.squad.state === 'decision' && d?.encounter && (!kind || d.kind === kind)) return d;
+    if (w.squad.state === 'decision' && d?.encounter && d.kind === kind) return d;
   }
   return null;
-}
-
-/** Point the squad at the encounter's prop until they reach it. */
-function goTo(w, prop) {
-  const t = w.interactables().find((q) => q.prop === prop.id);
-  if (t) w.nudge(t.id);
 }
 
 describe('encounters', () => {
@@ -64,8 +65,7 @@ describe('encounters', () => {
     w.reserve = 0;
     w.director.hordeSize = 0;
     const prop = propsOf(L, 'terminal')[0];
-    let d = null;
-    for (let i = 0; i < 12 && !d; i++) { goTo(w, prop); d = untilEncounter(w, 'terminal', 60); }
+    const d = reach(w, prop, 'terminal');
     expect(d).not.toBeNull();
     const dl = d.options.find((o) => o.id === 'download');
     expect(dl.odds).toBeGreaterThan(0);
@@ -89,9 +89,7 @@ describe('encounters', () => {
         return t;
       });
       const w = new World(L, { params: { god: true }, squad });
-      const prop = propsOf(L, 'armoury')[0];
-      let d = null;
-      for (let i = 0; i < 12 && !d; i++) { goTo(w, prop); d = untilEncounter(w, 'armoury', 60); }
+      const d = reach(w, propsOf(L, 'armoury')[0], 'armoury');
       return d?.options.find((o) => o.id === 'hack').odds;
     };
     const lo = odds(3);
@@ -107,9 +105,7 @@ describe('encounters', () => {
     for (const a of [...w.aliens, ...w.critters]) { a.alive = false; w.physics.removeHitbox(a); }
     w.reserve = 0;
     w.director.hordeSize = 0;
-    const prop = propsOf(L, 'armoury')[0];
-    let d = null;
-    for (let i = 0; i < 12 && !d; i++) { goTo(w, prop); d = untilEncounter(w, 'armoury', 60); }
+    const d = reach(w, propsOf(L, 'armoury')[0], 'armoury');
     expect(d).not.toBeNull();
     let chosen = null;
     w.on('decision-made', ({ decision, option }) => { if (decision === d) chosen = option; });

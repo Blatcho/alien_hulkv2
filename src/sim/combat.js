@@ -158,7 +158,7 @@ function fire(world, m, t, aim = null) {
     let dmg = world.rng.int(W.damage[0], W.damage[1]) * (world.stimT > 0 ? 1.15 : 1) * m.mods.damage * (m.avengeT > 0 ? SPEC.AVENGE.DMG : 1); // (a mate down: an Avenger's fury)
     const crit = m.mods.crit + (active(m, 'luck') ? ACTIVE.luck.crit : 0); // (+ the rookie's Beginner's luck)
     if (crit > 0 && world.luck.chance(crit)) { dmg *= 1.8; practice(m, 'lck', 0.15); } // Luck
-    if (called && r.entity.kind === 'alien') { dmg *= ACTIVE.called.dmg; m.ability.shots--; m.ability.activeT = 0; world.emit('called-shot', { marine: m, alien: r.entity, x: r.x1, y: r.y1 }); }
+    if (called && r.entity.kind === 'alien') { dmg *= ACTIVE.called.dmg; m.ability.shots--; m.ability.activeT = 0; world.emit('ability-over', { marine: m, key: m.ability.key }); world.emit('called-shot', { marine: m, alien: r.entity, x: r.x1, y: r.y1 }); }
     if (r.entity.kind === 'alien') practice(m, 'acc', 1 / (W.pellets ?? 1));
     if (W.falloff) dmg *= Math.min(1, Math.max(0.25, 1.25 - r.dist / W.range));
     // The marksman - or an Ambusher (meta/specialities.js): a round into one that hasn't noticed the squad (asleep, or shadowing it).
@@ -213,10 +213,14 @@ export function updateMarineCombat(world, m, dt) {
   }
   if (m.strikeT > 0) return; // mid-swing with his sword (sim/melee.js)
   m.targetT -= dt;
-  if (m.target && (!m.target.alive || m.target.state === 'vent')) m.target = null;
+  // Dry (no mag, no reserve): a sleeper or a husk he can't shoot is no target - held, it would keep the
+  // squad 'engaged' (world.step) and standing there for good, since it never comes to them.
+  const dry = m.mag <= 0 && m.reserve <= 0;
+  if (m.target && (!m.target.alive || m.target.state === 'vent' || (dry && m.target.state === 'dormant'))) m.target = null;
   if (m.targetT <= 0) {
     m.targetT = 0.2 + world.rng.float(0, 0.1);
-    const next = canShoot(m) || m.reloadT > 0 ? pickTarget(world, m) : null;
+    let next = canShoot(m) || m.reloadT > 0 ? pickTarget(world, m) : null;
+    if (next && dry && next.state === 'dormant') next = null;
     // Snap to a new target before firing; weapons already up (engaged stance) react faster.
     if (next && next !== m.target) m.acquireT = (next.kind === 'prop' ? 0.12 : world.settings.roe === ROE.ALERT ? 0.2 : m.stance === 'engaged' ? 0.32 : m.stance === 'alert' ? 0.42 : 0.62) * m.mods.acquire * (m.panicT > 0 ? 1.6 : 1) * world.morale.mods.acquire * berserk(m, 'ACQUIRE') * (world.rallyT > 0 ? ACTIVE.rally.acquire : 1);
     m.target = next;

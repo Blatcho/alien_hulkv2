@@ -7,7 +7,7 @@
 import { ACTIVE, ARCH_ACTIVE, MELEE, SUPPRESS } from '../core/config.js';
 import { walkLimits } from '../gen/layout.js';
 import { bodyPoint } from '../vis/sight.js';
-import { startDrop, wake } from './alien.js';
+import { heavy as isHeavy, startDrop, wake } from './alien.js';
 import { meleeOf } from './melee.js';
 import { practice } from './stats.js';
 
@@ -110,7 +110,7 @@ export class Abilities {
     const c = bodyPoint(a, 0.5);
     w.damage(a, dmg, by, { x: c.x, y: c.y, dx: dir, dy: 0, stagger });
     if (!a.alive) return;
-    const heavy = a.type === 'brute' || a.type === 'brood' || a.guard || a.royal;
+    const heavy = isHeavy(a);
     this.stun(a, stagger * (a.staggerMul ?? 1));
     if (push && a.surface === 'floor' && !a.trav) {
       const [wl, wr] = walkLimits(w.level.rooms[a.room]);

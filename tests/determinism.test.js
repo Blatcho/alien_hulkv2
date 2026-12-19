@@ -28,14 +28,16 @@ describe('determinism', () => {
   // One per hull class (gen/classes.js), plus the two bare seeds (which roll a research vessel
   // and a mirrored freighter). The hull classes changed every ship once, deliberately. So did the
   // squad abilities (sim/abilities.js): under the default orders the men spend them themselves.
+  // The engine pass (bug fixes) moved them again: a noise now wakes every sleeper in earshot
+  // (world.js noise lifetime), a downed man no longer tracks targets, a smashed door makes one noise.
   it.each([
-    ['A1', 240, { autoplay: true, god: true }, '2fabc067'],
-    ['G7', 240, { autoplay: true }, '9ca6e119'],
-    ['CRV-A1', 240, { autoplay: true, god: true }, '80286a84'],
-    ['FRT-A1', 240, { autoplay: true, god: true }, 'cc8e56cc'],
-    ['LNR-A1', 240, { autoplay: true, god: true }, '5535d4a5'],
-    ['STN-A1', 240, { autoplay: true, god: true }, 'e6da8335'],
-    ['ORB-A1', 240, { autoplay: true, god: true }, '57f66499'],
+    ['A1', 240, { autoplay: true, god: true }, '70207e4d'],
+    ['G7', 240, { autoplay: true }, '7e63dc1f'],
+    ['CRV-A1', 240, { autoplay: true, god: true }, '92cf5161'],
+    ['FRT-A1', 240, { autoplay: true, god: true }, 'a6c1b4fc'],
+    ['LNR-A1', 240, { autoplay: true, god: true }, 'cded57b4'],
+    ['STN-A1', 240, { autoplay: true, god: true }, '5e400c38'],
+    ['ORB-A1', 240, { autoplay: true, god: true }, 'fcae1cff'],
   ])('golden digest: %s', (seed, seconds, params, golden) => {
     const h = hashString(digest(play(seed, seconds, params))).toString(16);
     expect(h).toBe(golden);
