@@ -25,7 +25,7 @@ import { esc, rolesHtml, trooperCard } from './cards.js';
 import { helpButton } from './help.js';
 import { bindKestrel, kestrelHtml } from './kestrel.js';
 import { renderSector } from './sector.js';
-import { allDefault, presetOf, sameOrders, settingsChips } from './settings.js';
+import { presetOf, sameOrders, settingsChips } from './settings.js';
 
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const SLOTS = ['POINT', '#2', '#3', 'REAR'];
@@ -200,7 +200,7 @@ export class LaunchScreen {
     if (this.o.fixed) return '<h2>SETTINGS <small>fixed for the daily: standard orders, normal difficulty - everyone runs the same ship</small></h2>';
     const chips = settingsChips(this.doctrine, this.difficulty, this.control, this.preset, this.heat);
     const row = `<div class="chiprow">${chips.map((c) => `<span class="schip ${c.changed ? 'changed' : ''}" title="${esc(c.title)}">${esc(c.label)} <b>${esc(c.value)}</b></span>`).join('')}
-      <button class="change">${this.settingsOpen ? 'DONE' : allDefault(chips) ? 'CHANGE' : 'CHANGE'}</button></div>`;
+      <button class="change">${this.settingsOpen ? 'DONE' : 'CHANGE'}</button></div>`;
     if (!this.settingsOpen) return `<h2>SETTINGS <small>remembered from last time</small></h2>${row}`;
     // Manual is point and click: the route is the player's, and some orders can't apply.
     // Lead: the route, the pace and the looting are the player's own legs and hands.
@@ -321,7 +321,6 @@ export class LaunchScreen {
       if (this.selected.length < this.need) return;
       this.o.onDeploy(this.campaign ? this.offers[this.pick] : null, [...this.selected], { ...this.doctrine }, { ...this.difficulty }, this.control, [...this.heat]);
     });
-    void chosen;
   }
 
   bindKestrel() {

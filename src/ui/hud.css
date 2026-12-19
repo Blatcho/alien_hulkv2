@@ -83,12 +83,6 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color:
 .mag { display: flex; gap: 2px; margin-top: 4px; height: 7px; }
 .mag span { width: 4px; background: #c9b27a; opacity: .9; }
 .mag span.empty { background: #2a2a2a; }
-.tag { font-size: 11px; margin-left: 6px; padding: 0 4px; border: 1px solid var(--warn); color: var(--warn); }
-.tag.down { border-color: var(--danger); color: #fff; background: var(--danger); animation: ringpulse 1s ease-in-out infinite; display: inline-block; }
-.tag.wound { border-color: #a06040; color: #e0a080; }
-/* a man who's broken (sim/breakdown.js) */
-.tag.broke { border-color: #c890e0; color: #e8c8f8; animation: ringpulse 1.2s ease-in-out infinite; display: inline-block; }
-.tag.broke.berserk { border-color: #ff5030; color: #fff; background: #8a1f10; }
 .trooper.downed .portrait { border-color: var(--danger); filter: grayscale(.6) brightness(.7); }
 
 /* ---------- minimap (top-right) */
@@ -117,9 +111,6 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color:
 .kitb b { font-weight: normal; color: var(--warn); }
 .kitb kbd { font-family: inherit; font-size: 9px; color: var(--ink-dim); }
 .kitb.empty { opacity: .4; cursor: default; }
-.orders .morale.steady { color: #9fe07a; }
-.orders .morale.shaken { color: #f0a050; }
-.orders .morale.breaking { color: var(--danger); }
 
 /* standing orders bar (ui/hud.js ORDER_TILES), right of Cover / Turn back */
 #actions .orders { display: grid; grid-template-columns: repeat(4, 92px); gap: 5px; align-content: start; margin-left: 4px; padding-left: 14px; border-left: 1px solid var(--edge); }
@@ -167,14 +158,6 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color:
 #uplink i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #3aa0c0, #7fe0ff); }
 
 /* ---------- decision card */
-#decision { position: absolute; top: 18%; left: 50%; transform: translate(-50%, -10px); min-width: 380px; padding: 14px 18px; opacity: 0; transition: opacity .15s, transform .15s; border-color: var(--warn); }
-#decision.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
-#decision .title { color: var(--warn); font-size: 13px; }
-#decision .text { font-size: 19px; margin: 4px 0 12px; }
-#decision .opts { display: flex; gap: 8px; }
-#decision button { flex: 1; font: inherit; font-size: 15px; text-transform: uppercase; color: var(--ink); background: #1d2624; border: 2px solid var(--edge-hi); padding: 8px 10px; cursor: pointer; }
-#decision button:hover { border-color: var(--accent); color: #fff; }
-#decision button kbd { color: var(--warn); margin-right: 6px; font-family: inherit; }
 
 /* ---------- barks & toasts */
 #barks { position: absolute; inset: 0; }
@@ -218,8 +201,6 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color:
 .screen table { margin: 12px auto; border-collapse: collapse; font-size: 15px; }
 .screen td { padding: 3px 14px; text-align: left; }
 .screen td:last-child { text-align: right; color: #fff; }
-.keys { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 4px 12px; text-align: left; font-size: 13px; color: var(--ink-dim); margin-top: 16px; text-transform: none; }
-.keys kbd { color: var(--warn); font-family: inherit; }
 .won h1 { color: #9fe07a; }
 .lost h1 { color: var(--danger); text-shadow: 0 0 24px rgba(198,54,42,.5), 0 3px 0 #000; }
 
@@ -256,12 +237,9 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color:
 .rt .pf img, .rt .pf svg { width: 100%; height: 100%; display: block; }
 .rt .nm { font-size: 15px; color: #fff; }
 .rt .lv { font-size: 11px; color: var(--warn); margin-left: 6px; }
-.rt .dep, .rt .res { font-size: 10px; margin-left: 6px; padding: 0 4px; border: 1px solid var(--accent); color: var(--accent); }
+.rt .res { font-size: 10px; margin-left: 6px; padding: 0 4px; border: 1px solid var(--accent); color: var(--accent); }
 .rt .res { border-color: var(--edge); color: var(--ink-dim); }
 .rt .wp { font-size: 12px; margin-top: 2px; }
-.rt .pk { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-.rt .pk i, .rt .pk b { font-style: normal; font-weight: normal; font-size: 10px; padding: 1px 5px; border: 1px solid #3a4a44; color: #b8c8b8; }
-.rt .pk i { border-color: #6a5a2a; color: #d9b860; }
 /* stat bars (ui/statbars.js) */
 .sb { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 10px; margin-top: 5px; font-size: 10px; }
 .sb .s { display: grid; grid-template-columns: 26px 1fr 22px; align-items: center; gap: 4px; color: var(--ink-dim); }
@@ -283,7 +261,6 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color:
 .stash .si.armed { box-shadow: 0 0 12px var(--c); }
 .stash .si small { display: block; color: var(--ink-dim); font-size: 11px; }
 .stash .empty, .command p { color: var(--ink-dim); font-size: 13px; }
-.ships { display: grid; gap: 8px; }
 .ship { font: inherit; text-align: left; padding: 10px 12px; background: rgba(10,14,14,.8); border: 1px solid var(--edge); color: var(--ink); cursor: pointer; }
 .ship.on { border-color: var(--accent); box-shadow: 0 0 14px var(--glow); }
 .ship .sn { font-size: 18px; color: #fff; }
@@ -320,12 +297,6 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color:
 .intel .mods .plain { border-color: var(--edge); color: var(--ink-dim); }
 .intel .hint { font-size: 12px; color: var(--ink-dim); }
 .intel .hint b { color: var(--accent); font-weight: normal; }
-.lineup { display: grid; gap: 3px; }
-.lineup .ln { display: grid; grid-template-columns: 60px 1fr 26px 26px; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--edge); background: rgba(10,14,14,.7); font-size: 14px; color: #fff; }
-.lineup .ln.empty { color: var(--ink-dim); }
-.lineup .ln b { font-weight: normal; font-size: 11px; letter-spacing: 1px; color: var(--accent); }
-.lineup button { font: inherit; font-size: 10px; background: #26302d; color: var(--ink); border: 1px solid var(--edge); cursor: pointer; padding: 2px 0; }
-.lineup button:disabled { opacity: .3; cursor: default; }
 .sum { display: grid; gap: 2px; margin-top: 8px; font-size: 12px; }
 .sum div { display: grid; grid-template-columns: 110px 1fr; column-gap: 8px; }
 .sum span { color: var(--ink-dim); }
@@ -390,9 +361,6 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color:
 #hud.lead #weapon .gun .wname { display: block; }
 #hud.lead #weapon .gun svg { margin-top: -8px; }
 #weapon .ammo.low span { color: var(--danger); }
-.keys.pad { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--edge); }
-.keys.pad b { grid-column: 1; color: var(--accent); font-weight: normal; }
-.keys.pad b + span { grid-column: 2 / -1; }
 /* the briefing's command choice and the pad map */
 .cmdchoice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cmdchoice button { font: inherit; text-align: left; padding: 10px 12px; background: #1d2624; color: var(--ink); border: 1px solid var(--edge); cursor: pointer; }

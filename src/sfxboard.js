@@ -161,7 +161,7 @@ fetch(`${import.meta.env.BASE_URL}assets/audio/manifest.json`).then((r) => r.jso
       <div class="takes">${s.files.map((f, i) => `<button data-key="${key}" data-take="${i}" title="${esc(f.from)}">${i + 1} · ${f.dur.toFixed(2)}s</button>`).join('')}</div>
       <div class="src">${sources.map(([url, text]) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>`).join(' · ')}</div></div>`;
   }).join('');
-});
+}).catch((e) => { $('#takes').textContent = 'No sample manifest (assets/audio/manifest.json): synth voices only.'; console.warn('[sfxboard] manifest', e); });
 let playing = null;
 $('#takes').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-key]');

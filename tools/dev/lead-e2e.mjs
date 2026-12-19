@@ -1,3 +1,4 @@
+/* global __game */
 // Lead mode end to end in headless Chrome with a fake controller: the briefing's LEAD choice, then a run
 // where the stick walks the marine aboard, the right stick aims and RT fires. Screenshots go to
 // shots/lead-*.png; exit 1 on a page error or if the marine never moved.

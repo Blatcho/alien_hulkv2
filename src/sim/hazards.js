@@ -12,7 +12,7 @@
 //
 // Barrels are only hit by rounds that MISS their target (stray fire) or on purpose: a
 // trooper takes the shot when hostiles bunch up next to a barrel and no friendly is close.
-import { DUST, LAMPS, WALLS, WORLD } from '../core/config.js';
+import { DUST, LAMPS, WORLD } from '../core/config.js';
 import { Rng } from '../core/rng.js';
 import { roomAt } from '../gen/level.js';
 import { G } from '../physics/physics.js';

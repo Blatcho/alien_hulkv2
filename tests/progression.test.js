@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { KIT, MORALE, SPEC } from '../src/core/config.js';
 import { Rng } from '../src/core/rng.js';
 import { generateLevel } from '../src/gen/level.js';
-import { BOND_RUNS, HISTORY_MAX, bondName, breakBond, note, serveTogether, servedTogether } from '../src/meta/bonds.js';
+import { BOND_RUNS, HISTORY_MAX, bondName, breakBond, note, servedTogether } from '../src/meta/bonds.js';
 import { ARCHETYPES, candidatePool, makeCandidate, rankSpecs } from '../src/meta/candidates.js';
 import { applyEvent } from '../src/meta/events.js';
 import { LEVELS, applyRun, chooseSpec, migrate, newProfile, pendingPromotions, recruit, treatQuirk, trooperMods } from '../src/meta/profile.js';

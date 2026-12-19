@@ -13,7 +13,7 @@ import { SPECS, canLearn, offerSpecs, specMods } from './specialities.js';
 import { breakBond, note, serveTogether } from './bonds.js';
 import { statsToMods } from '../sim/stats.js';
 import { evaluateBonuses } from '../gen/contracts.js';
-import { advanceSector, makeSector, sectorCleared } from './sector.js';
+import { advanceSector, makeSector } from './sector.js';
 import { TREAT_COST, QUIRKS, earnQuirk, quirkMods } from './quirks.js';
 import { rollEvent } from './events.js';
 import { rollWeapon } from '../sim/loot.js';

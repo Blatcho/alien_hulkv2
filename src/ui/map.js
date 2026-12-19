@@ -130,7 +130,6 @@ export class MapOverlay {
       }
     }
     for (const p of M.portals) {
-      const A = w.level.rooms[p.a];
       if (p.kind === 'door') {
         c.fillStyle = p.destroyed ? '#7a6a5a' : p.welded ? '#c890e0' : p.locked && !p.open ? '#e0c060' : p.fire ? '#ff7a20' : p.open ? '#9fb89f' : '#d9a32b';
         c.fillRect(X(p.x) - 2, Y(p.y + 2.4), 4, 2.4 * sy);
@@ -140,7 +139,6 @@ export class MapOverlay {
         c.fillRect(X(x) - 1.5, Y(p.yHigh + 1.5), 3, (p.yHigh - p.yLow) * sy);
         c.fillText(p.kind === 'ladder' ? '≡' : p.kind === 'hole' ? '▼' : '⟋', X(x) + 4, Y(p.yLow + (p.yHigh - p.yLow) / 2));
       }
-      void A;
     }
     for (const q of M.caches) { c.fillStyle = '#d9b860'; c.fillRect(X(q.x) - 2, Y(q.y + 1.2) - 2, 4, 4); }
     for (const s of M.survivors) { c.fillStyle = '#7fc25a'; c.beginPath(); c.arc(X(s.x), Y(s.y + 1), 3.5, 0, Math.PI * 2); c.fill(); }

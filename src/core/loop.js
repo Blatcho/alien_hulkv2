@@ -18,6 +18,7 @@ export class Loop {
     this.timeScale = 1;
     this.hitStop = 0;
     this.running = false;
+    this.errored = false; // (the first frame error is logged, the rest are not)
     this.frame = this.frame.bind(this);
   }
 
