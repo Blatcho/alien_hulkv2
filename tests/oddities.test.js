@@ -111,8 +111,6 @@ describe('the keycard door', () => {
   it('a squad sweeping the ship gets its storeroom - or leaves it - and still gets the job done', () => {
     const L = lockedShip();
     const w = new World(L, { params: { god: true }, doctrine: PRESETS.salvage.doctrine });
-    let asked = 0;
-    w.on('decision', (d) => { if (d.kind === 'keydoor') asked++; });
     run(w, 900);
     expect(w.status).toBe('won');
   }, 120000);

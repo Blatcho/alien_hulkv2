@@ -196,16 +196,12 @@ export const PACE = {
   STAMINA_MAX: 100, DRAIN: 3, REGEN_FAST: 1.2, REGEN_MOVING: 2.5, REGEN_RESTING: 6, MIN_TO_RUN: 25,
 };
 
-export const ALIEN = {
-  HP: 90,
+export const ALIEN = { // (hit points, damage and reach are per breed: BREEDS below)
   SPEED: 6.2,
   CLIMB: 3.2,
   VENT_SPEED: 6.5,
-  LEAP_RANGE: 5,
   LEAP_TIME: 0.45,
   ATTACK_RANGE: 1.25,
-  ATTACK_TIME: 0.85,
-  DAMAGE: [16, 25],
   SIGHT: 18,
   HEAR_STEPS: 6,
   REPATH: 0.5,

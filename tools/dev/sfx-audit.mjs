@@ -70,7 +70,7 @@ const loaded = await tab.evaluate(async () => {
     return r;
   };
   window.__tick = () => {
-    for (const [key, t] of Object.entries(taps)) {
+    for (const t of Object.values(taps)) {
       t.getFloatTimeDomainData(t.buf);
       let s = 0; let p = 0;
       for (const v of t.buf) { s += v * v; p = Math.max(p, Math.abs(v)); }
@@ -102,7 +102,6 @@ for (const w of Object.keys(A.shots)) {
 console.log('\nSOUND            played  gapped  synth   mean gain  mean |dx|  peak / rms');
 const keys = [...new Set([...Object.keys(A.played), ...Object.keys(A.gapped), ...Object.keys(A.synth)])].sort();
 for (const k of keys) {
-  const n = (A.played[k] ?? 0) + (A.gapped[k] ?? 0);
   const L = r.levels[k] ?? { peak: 0, rms: 0 };
   console.log(`${k.padEnd(16)} ${String(A.played[k] ?? 0).padStart(6)} ${String(A.gapped[k] ?? 0).padStart(7)} ${String(A.synth[k] ?? 0).padStart(6)}   ${((A.gain[k] ?? 0) / Math.max(1, A.played[k] ?? 0)).toFixed(3).padStart(9)} ${((A.dist[k] ?? 0) / Math.max(1, A.played[k] ?? 0)).toFixed(1).padStart(9)}   ${db(L.peak)} / ${db(L.rms)}`);
 }

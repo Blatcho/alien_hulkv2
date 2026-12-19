@@ -2,7 +2,9 @@
 // reloads. Every trooper carries their loadout's weapon (config WEAPONS): the carbine
 // bursts, the heavy repeater hoses, the breacher fires pellet spreads with damage falloff,
 // the marksman rifle takes slow precise shots from further away.
-// Friendly fire is impossible: marine rays only test world + alien + critter groups.
+// A marine's rays never hit a marine (world, hostile, critter, survivor and - when aimed - prop
+// groups): nobody shoots into his own file. A survivor nobody has identified can be hit, though:
+// under Normal orders anything that moves is a target (roeAllows).
 //
 // Lead mode: the player's own marine (m.controlled) shoots for himself - updatePlayerCombat:
 // the right stick aims, the trigger fires; a hostile close to his line of aim draws the rounds

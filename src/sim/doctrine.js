@@ -18,7 +18,7 @@
 // schematics).
 import { ENERGY, PACE, ROE } from '../core/config.js';
 import { walkLimits } from '../gen/layout.js';
-import { portalEnds, wallFace } from '../gen/level.js';
+import { portalEnds } from '../gen/level.js';
 import { unlit } from './light.js';
 
 export const KNOBS = {
@@ -397,7 +397,6 @@ export class Doctrine {
   currentGoal() {
     const w = this.world;
     const L = w.level;
-    const lead = w.squad.leader;
     if (this.override) {
       const o = this.override;
       if (w.time > o.until || this.reached(o)) this.override = null;

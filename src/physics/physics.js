@@ -175,7 +175,7 @@ export class Physics {
         .setCollisionGroups(groups(G.DEBRIS, G.WORLD | G.DEBRIS)),
       body,
     );
-    const d = { kind, body, born: performance.now?.() ?? 0, size };
+    const d = { kind, body, size };
     this.debris.push(d);
     return d;
   }

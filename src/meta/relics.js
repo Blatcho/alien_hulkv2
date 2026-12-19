@@ -2,7 +2,6 @@
 // cache, or off the queen or her guard - and kept by the campaign (profile.relics) for as long as the squad
 // keeps coming home: a wipe loses them all. Each applies to a run as it starts (applyRelics),
 // and the one found applies at once (sim/world.js resolveLoot 'relic').
-import { Rng } from '../core/rng.js';
 
 export const RELICS = {
   tracker_filter: { label: 'Scrubbed tracker', text: 'The motion tracker tells vermin from hostiles.', weight: 3 },
@@ -44,4 +43,3 @@ export function applyRelics(world, keys = []) {
   for (const k of keys) applyRelic(world, k);
 }
 
-export const relicRng = (bare) => new Rng(bare, 'relics');
