@@ -117,11 +117,11 @@ function fire(world, m, t, aim = null) {
   if (called) spread = 0;
   const base = Math.atan2(ty - o.y, tx - o.x);
   const rays = [];
+  const mask = G.WORLD | G.ALIEN | G.CRITTER | G.SURVIVOR | (t?.kind === 'prop' || aim !== null ? G.PROP : 0);
   for (let p = 0; p < W.pellets; p++) {
     const ang = base + world.rng.float(-spread, spread) * DEG * (W.pellets > 1 ? 1 : 1 + Math.abs(tx - o.x) / 20);
     const dx = Math.cos(ang);
     const dy = Math.sin(ang);
-    const mask = G.WORLD | G.ALIEN | G.CRITTER | G.SURVIVOR | (t?.kind === 'prop' || aim !== null ? G.PROP : 0);
     let hit = world.physics.raycast(o.x, o.y, dx, dy, W.range, mask);
     // A round the player aims himself finds the lamps too (sim/hazards.js lampOnRay - they have
     // no collider: nobody else's rounds, and no stray, ever takes a light out).

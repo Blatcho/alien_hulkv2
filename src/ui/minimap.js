@@ -186,6 +186,7 @@ export class Minimap {
       c.fillRect(this.X(m.x) - 1.5, this.Y(m.y + 1.4), 3, 3);
     }
     const explored = L.rooms.filter((r) => r.explored).length;
-    this.label.innerHTML = `<span>DECK ${lead ? L.rooms[lead.room].deck + 1 : '-'} · ${lead ? L.rooms[lead.room].type.toUpperCase() : ''}</span><span>${explored}/${L.rooms.length} ROOMS · SEED ${L.seed}</span>`;
+    const label = `<span>DECK ${lead ? L.rooms[lead.room].deck + 1 : '-'} · ${lead ? L.rooms[lead.room].type.toUpperCase() : ''}</span><span>${explored}/${L.rooms.length} ROOMS · SEED ${L.seed}</span>`;
+    if (label !== this.labelHtml) { this.labelHtml = label; this.label.innerHTML = label; }
   }
 }

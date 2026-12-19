@@ -27,12 +27,17 @@ export function roomAura(m, room) {
 /** Flashlight cone/aura test without the raycast. `glare` widens the aura (a flare's light). */
 export function inView(m, tx, ty, flashlight, dark = false, glare = 1) {
   const e = eye(m);
-  const dx = tx - e.x;
-  const dy = ty - e.y;
+  return inViewFrom(m, e.x, e.y, tx, ty, flashlight, dark, glare);
+}
+
+/** inView with the eye already known (the sim asks this for every marine x entity pair every step: no objects). */
+function inViewFrom(m, ex, ey, tx, ty, flashlight, dark, glare) {
+  const dx = tx - ex;
+  const dy = ty - ey;
   const d = Math.hypot(dx, dy);
   if (d < aura(m, dark) * glare) return true;
   if (m.mode === 'climb' || (m.mode === 'step' && Math.abs(m.z) > 1.25)) return false; // facing the ladder (not stairs)
-  return inBeam(m, tx, ty, flashlight ? coneRange(m) : SIGHT.DARK_CONE_RANGE);
+  return beamTest(m, dx, dy, d, flashlight ? coneRange(m) : SIGHT.DARK_CONE_RANGE);
 }
 
 /** In the cone itself (the torch beam - not the awareness radius), out to `range`? */
@@ -41,7 +46,11 @@ export function inBeam(m, tx, ty, range = coneRange(m)) {
   const e = eye(m);
   const dx = tx - e.x;
   const dy = ty - e.y;
-  const d = Math.hypot(dx, dy);
+  return beamTest(m, dx, dy, Math.hypot(dx, dy), range);
+}
+
+function beamTest(m, dx, dy, d, range) {
+  if (m.mode === 'climb') return false;
   if (d > range || d < 1e-6) return false;
   // The cone points where the weapon/torch does: facing, pitched up or down (awareness.js).
   const p = m.pitch ?? 0;
@@ -64,11 +73,17 @@ export function bodyPoint(t, k = 0.55) {
 /** Can marine m see entity t? */
 export function canSee(world, m, t) {
   if (!m.alive) return false;
-  const { x: tx, y: ty } = bodyPoint(t);
+  // (bodyPoint(t) and eye(m), inline: this runs for every marine x entity pair every step.)
+  const hk = (t.height ?? 1) * 0.55;
+  let tx = t.x;
+  let ty;
+  if (t.surface === 'ceiling') ty = t.y - hk;
+  else if (t.surface === 'wall') { tx = t.x - t.side * hk; ty = t.y; } else ty = t.y + hk;
   const room = world.level.rooms[m.room];
-  if (!inView(m, tx, ty, world.settings.flashlight, unlit(room) && !room.flare, room?.flare ? FLARE.AURA : 1)) return false;
-  const e = eye(m);
-  return world.physics.los(e.x, e.y, tx, ty);
+  const ex = m.x + m.facing * 0.15;
+  const ey = m.y + (m.anim?.startsWith('crouch') ? 1.15 : 1.65) * (m.scale ?? 1);
+  if (!inViewFrom(m, ex, ey, tx, ty, world.settings.flashlight, unlit(room) && !room.flare, room?.flare ? FLARE.AURA : 1)) return false;
+  return world.physics.los(ex, ey, tx, ty);
 }
 
 /** Can alien a notice marine m? Flashlights give the squad away from further off. */

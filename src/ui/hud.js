@@ -298,6 +298,10 @@ export class Hud {
 
   // ------------------------------------------------------------------ per frame
 
+  /** The DOM is written only when a value changed: a textContent or style write is a mutation even when equal. */
+  static text(el, s) { if (el._t !== s) { el._t = s; el.textContent = s; } }
+  static width(el, w) { if (el._w !== w) { el._w = w; el.style.width = w; } }
+
   update(dt, paused) {
     const w = this.world;
     if (!w) return;
@@ -309,7 +313,7 @@ export class Hud {
       const m = t.m;
       const pct = Math.max(0, m.hp / m.maxHp) * 100;
       // Personal breath (Stamina stat): the squad runs only while everyone has some.
-      t.breath.style.width = `${m.staminaMax ? Math.max(0, m.stamina / m.staminaMax) * 100 : 0}%`;
+      Hud.width(t.breath, `${m.staminaMax ? Math.max(0, m.stamina / m.staminaMax) * 100 : 0}%`);
       t.breath.parentNode.classList.toggle('low', m.staminaMax && m.stamina / m.staminaMax < 0.3);
       if (Math.round(m.hp) !== Math.round(t.lastHp)) { t.lastHp = m.hp; t.hpShown = w.time; }
       t.hpnum.classList.toggle('show', m.alive && (m.hp < m.maxHp || w.time - t.hpShown < 2.5));
@@ -394,30 +398,35 @@ export class Hud {
     if (boss) {
       const nm = boss.guard ? (boss.state === 'stun' ? 'PRAETORIAN · STUNNED' : boss.plates > 0 ? 'PRAETORIAN · ARMOURED' : 'PRAETORIAN · OPEN') : 'THE QUEEN';
       if (this.bossName !== nm) { this.bossEl.firstChild.textContent = nm; this.bossName = nm; }
-      const bar = this.bossEl.querySelector('.bar b');
-      bar.style.width = `${Math.max(0, Math.min(100, (boss.hp / boss.maxHp) * 100))}%`;
+      const bar = this.bossBar ??= this.bossEl.querySelector('.bar b');
+      Hud.width(bar, `${Math.max(0, Math.min(100, (boss.hp / boss.maxHp) * 100))}%`);
       bar.classList.toggle('open', boss.guard && (boss.plates <= 0 || boss.state === 'stun'));
       const plates = boss.guard ? Array.from({ length: PRAETORIAN.PLATES }, (_, i) => (i < boss.plates ? '<b>◆</b>' : '◇')).join('') : '';
       if (this.bossPlates !== plates) { this.bossEl.lastChild.innerHTML = plates; this.bossPlates = plates; }
     }
 
     const you = w.lead ? w.player : null;
+    const W = this.weaponEls ??= {
+      ammoN: this.weaponEl.querySelector('.ammo span'), ammoS: this.weaponEl.querySelector('.ammo small'), ammo: this.weaponEl.querySelector('.ammo'),
+      wname: this.weaponEl.querySelector('.wname'), credN: this.weaponEl.querySelector('.credits span'), credS: this.weaponEl.querySelector('.credits small'),
+    };
     if (you) {
       // His own gun: the magazine, the reserve, and what he's carrying.
       const melee = you.weapon.melee;
-      this.weaponEl.querySelector('.ammo span').textContent = melee ? '-' : you.mag;
-      this.weaponEl.querySelector('.ammo small').textContent = melee ? 'FISTS' : you.reloadT > 0 ? 'RELOADING' : `+${you.reserve} RESERVE`;
-      const wn = this.weaponEl.querySelector('.wname');
-      if (wn.textContent !== you.weapon.label) wn.textContent = you.weapon.label;
-      this.weaponEl.querySelector('.ammo').classList.toggle('low', !melee && you.mag <= you.weapon.mag * 0.25);
+      Hud.text(W.ammoN, melee ? '-' : String(you.mag));
+      Hud.text(W.ammoS, melee ? 'FISTS' : you.reloadT > 0 ? 'RELOADING' : `+${you.reserve} RESERVE`);
+      Hud.text(W.wname, you.weapon.label);
+      W.ammo.classList.toggle('low', !melee && you.mag <= you.weapon.mag * 0.25);
     } else {
-      const rounds = w.marines.reduce((s, m) => s + (m.alive ? m.mag + m.reserve : 0), 0);
-      this.weaponEl.querySelector('.ammo span').textContent = rounds;
+      let rounds = 0;
+      for (const m of w.marines) if (m.alive) rounds += m.mag + m.reserve;
+      Hud.text(W.ammoN, String(rounds));
     }
     this.updateReticle(you);
-    const salvage = w.salvage.reduce((s, t) => s + t.value, 0);
-    this.weaponEl.querySelector('.credits span').textContent = w.credits;
-    this.weaponEl.querySelector('.credits small').textContent = salvage ? `CREDITS · +${salvage} SALVAGE` : 'CREDITS';
+    let salvage = 0;
+    for (const t of w.salvage) salvage += t.value;
+    Hud.text(W.credN, String(w.credits));
+    Hud.text(W.credS, salvage ? `CREDITS · +${salvage} SALVAGE` : 'CREDITS');
 
     // Objective: the contract's (sim/contract.js), and how far to its goal.
     const lead = sq.leader;
@@ -430,9 +439,10 @@ export class Hud {
     this.fuseEl.classList.toggle('show', fuse !== null && fuse > 0 && w.status === 'playing');
     if (fuse !== null && fuse > 0) { const t = Math.ceil(fuse); if (this.fuseEl.lastChild.textContent !== String(t)) this.fuseEl.lastChild.textContent = t; }
     if (this.objKey !== objText) { this.objEl.querySelector('.obj').innerHTML = objText; this.objKey = objText; }
-    const up = this.objEl.querySelector('#uplink');
-    up.style.display = w.uplink ? 'block' : 'none';
-    if (w.uplink && sq.action?.type === 'uplink') up.firstChild.style.width = `${(sq.action.t / sq.action.dur) * 100}%`;
+    const up = this.uplinkEl ??= this.objEl.querySelector('#uplink');
+    const upDisp = w.uplink ? 'block' : 'none';
+    if (up._d !== upDisp) { up._d = upDisp; up.style.display = upDisp; }
+    if (w.uplink && sq.action?.type === 'uplink') Hud.width(up.firstChild, `${(sq.action.t / sq.action.dur) * 100}%`);
     this.updateStrip();
 
     // The state line: fire discipline, and what the squad is doing about its orders.
@@ -448,7 +458,7 @@ export class Hud {
       const m = el._marine;
       if (!m) continue;
       const p = this.view.toScreen(m.x, m.y + 2.6, m.z);
-      const w2 = el.offsetWidth || 160;
+      const w2 = el._w ??= el.offsetWidth || 160; // (measured once: a bark's text never changes)
       let y = p.y;
       while (placed.some((q) => Math.abs(q.x - p.x) < (q.w + w2) / 2 + 6 && Math.abs(q.y - y) < 22)) y -= 24;
       placed.push({ x: p.x, y, w: w2 });
@@ -467,35 +477,38 @@ export class Hud {
     this.lifeLog.push({ t, life });
     while (this.lifeLog.length > 2 && this.lifeLog[1].t < t - LIFE_TREND) this.lifeLog.shift();
     const before = this.lifeLog[0].life;
-    const lifeEl = S.querySelector('.life');
-    lifeEl.querySelector('b').textContent = life || 'CLEAR';
-    lifeEl.querySelector('b').className = life ? 'hot' : 'clear';
-    lifeEl.querySelector('.trend').textContent = life < before ? '▼' : '';
-    const found = w.survivors.filter((s) => s.identified || !s.alive);
-    const civ = S.querySelector('.civ');
-    civ.hidden = !(w.survivors.length && found.length);
-    if (!civ.hidden) civ.querySelector('b').textContent = `${w.survivors.filter((s) => s.state === 'rescued').length}/${w.survivors.length}`;
+    const E = this.stripEls ??= {
+      lifeB: S.querySelector('.life b'), trend: S.querySelector('.life .trend'), civ: S.querySelector('.civ'), civB: S.querySelector('.civ b'),
+      dg: S.querySelector('.danger'), dgB: S.querySelector('.danger b'), en: S.querySelector('.energy'), enB: S.querySelector('.energy b'),
+      mor: S.querySelector('.mor'), stims: S.querySelector('.stims b'), charges: S.querySelector('.charges b'), key: S.querySelector('.key'), sentry: S.querySelector('.sentry'),
+    };
+    Hud.text(E.lifeB, String(life || 'CLEAR'));
+    E.lifeB.className = life ? 'hot' : 'clear';
+    Hud.text(E.trend, life < before ? '▼' : '');
+    let found = 0;
+    let rescued = 0;
+    for (const s of w.survivors) { if (s.identified || !s.alive) found++; if (s.state === 'rescued') rescued++; }
+    E.civ.hidden = !(w.survivors.length && found);
+    if (!E.civ.hidden) Hud.text(E.civB, `${rescued}/${w.survivors.length}`);
     // Danger: how hot the ship is against what brings the horde; a horde under way or spent pins it.
-    const dg = S.querySelector('.danger');
     const f = w.level.mods?.hordes ?? 1;
     const none = w.director.hordeSize <= 0 || f <= 0;
     const hd = w.director.horde;
     const heat = hd ? 1 : none ? 0 : Math.min(1, w.director.heat / (HORDE.START / f));
-    dg.querySelector('b').style.width = `${heat * 100}%`;
-    dg.classList.toggle('hot', heat > 0.75);
-    dg.classList.toggle('warm', heat > 0.4 && heat <= 0.75);
-    dg.classList.toggle('none', none);
-    dg.title = none ? 'No horde aboard this ship' : hd ? (hd.phase === 'warn' ? 'The horde is coming' : 'The horde is here') : `The ship is ${Math.round(heat * 100)}% of the way to calling its horde: noise heats it, quiet cools it`;
-    const en = S.querySelector('.energy');
-    en.querySelector('b').style.width = `${(w.energy / ENERGY.MAX) * 100}%`;
-    en.classList.toggle('low', w.energy < ENERGY.MAX * 0.25);
+    Hud.width(E.dgB, `${heat * 100}%`);
+    E.dg.classList.toggle('hot', heat > 0.75);
+    E.dg.classList.toggle('warm', heat > 0.4 && heat <= 0.75);
+    E.dg.classList.toggle('none', none);
+    const dgTitle = none ? 'No horde aboard this ship' : hd ? (hd.phase === 'warn' ? 'The horde is coming' : 'The horde is here') : `The ship is ${Math.round(heat * 100)}% of the way to calling its horde: noise heats it, quiet cools it`;
+    if (E.dg._title !== dgTitle) { E.dg._title = dgTitle; E.dg.title = dgTitle; }
+    Hud.width(E.enB, `${(w.energy / ENERGY.MAX) * 100}%`);
+    E.en.classList.toggle('low', w.energy < ENERGY.MAX * 0.25);
     const mor = w.morale.level.name;
-    const me = S.querySelector('.mor');
-    if (me.textContent !== mor.toUpperCase()) { me.textContent = mor.toUpperCase(); me.className = `mor ${mor}`; }
-    S.querySelector('.stims b').textContent = w.stims;
-    S.querySelector('.charges b').textContent = w.kit.charges;
-    S.querySelector('.key').hidden = !w.kit.keycards;
-    S.querySelector('.sentry').hidden = !w.sentries.some((s) => s.ammo > 0);
+    if (E.mor.textContent !== mor.toUpperCase()) { E.mor.textContent = mor.toUpperCase(); E.mor.className = `mor ${mor}`; }
+    Hud.text(E.stims, String(w.stims));
+    Hud.text(E.charges, String(w.kit.charges));
+    E.key.hidden = !w.kit.keycards;
+    E.sentry.hidden = !w.sentries.some((s) => s.ammo > 0);
   }
 
   /** The ticker: the ship's log as it grows, the last few lines, each fading after a while. */
@@ -551,7 +564,7 @@ export class Hud {
         tile.el.title = this.say(`${KNOBS[t.knob].label}: ${t.detail[cfg[t.knob]]} - click to change, or press ${t.key}`);
       }
       if (t.knob === 'roe') {
-        tile.meter.style.width = `${(w.energy / ENERGY.MAX) * 100}%`;
+        Hud.width(tile.meter, `${(w.energy / ENERGY.MAX) * 100}%`);
         tile.el.classList.toggle('low', w.energy < ENERGY.MAX * 0.25);
       } else if (t.knob === 'pace') {
         tile.meter.style.width = `${low ? Math.max(0, low.stamina / low.staminaMax) * 100 : 0}%`;

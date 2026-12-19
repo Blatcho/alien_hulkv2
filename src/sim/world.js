@@ -515,13 +515,15 @@ export class World {
     for (const c of this.commands.splice(0)) this.apply(c);
     this.stimT = Math.max(0, this.stimT - dt);
 
-    for (const e of [...this.marines, ...this.aliens, ...this.critters, ...this.survivors]) {
-      e.prevX = e.x; e.prevY = e.y; e.prevZ = e.z;
-      if (e.pitch !== undefined) e.prevPitch = e.pitch;
-      e.hitT = Math.max(0, e.hitT - dt);
-      if (e.barkT > 0) e.barkT -= dt;
-      if (e.panicT > 0) e.panicT -= dt;
-      if (e.avengeT > 0) e.avengeT -= dt;
+    for (const list of [this.marines, this.aliens, this.critters, this.survivors]) {
+      for (const e of list) {
+        e.prevX = e.x; e.prevY = e.y; e.prevZ = e.z;
+        if (e.pitch !== undefined) e.prevPitch = e.pitch;
+        e.hitT = Math.max(0, e.hitT - dt);
+        if (e.barkT > 0) e.barkT -= dt;
+        if (e.panicT > 0) e.panicT -= dt;
+        if (e.avengeT > 0) e.avengeT -= dt;
+      }
     }
     this.updateSecondWind(dt);
 
@@ -570,21 +572,26 @@ export class World {
 
   updateVisibility() {
     const marines = this.squad.order;
+    const n = marines.length;
+    // (Plain loops: this runs for every entity every step, so no closure per entity.)
+    const seerOf = (t) => { for (let i = 0; i < n; i++) if (canSee(this, marines[i], t)) return marines[i]; return null; };
     for (const e of this.aliens) {
-      const seer = e.alive && e.state !== 'vent' ? marines.find((m) => canSee(this, m, e)) : null;
+      const seer = e.alive && e.state !== 'vent' ? seerOf(e) : null;
       e.visible = !!seer;
       if (seer && !e.spotted) { e.spotted = true; practice(seer, 'per', 1); } // first to see it
       if (seer && e.alive && e.surface !== 'floor' && !e.calledHigh) { e.calledHigh = true; this.barks.say(seer, 'ceiling', 0.8); }
       if (!e.alive) e.visible = e.seenDead ?? false;
     }
-    for (const c of this.critters) c.visible = c.alive ? marines.some((m) => canSee(this, m, c)) : c.visible;
+    for (const c of this.critters) c.visible = c.alive ? !!seerOf(c) : c.visible;
     for (const s of this.survivors) {
       if (s.state === 'rescued') { s.visible = false; continue; }
-      s.visible = s.alive ? marines.some((m) => canSee(this, m, s)) : s.visible;
+      s.visible = s.alive ? !!seerOf(s) : s.visible;
     }
     for (const p of this.props) {
       if (!p.alive || !p.explosive) continue;
-      p.visible = marines.some((m) => Math.abs(m.x - p.x) < 26 && canSee(this, m, p));
+      let seen = false;
+      for (let i = 0; i < n && !seen; i++) seen = Math.abs(marines[i].x - p.x) < 26 && canSee(this, marines[i], p);
+      p.visible = seen;
     }
     if (this.tick % 15 === 0) this.updateSeenRooms();
   }

@@ -72,13 +72,14 @@ function nearestMarine(world, a) {
   let best = null;
   let bestD = Infinity;
   const y = a.surface === 'floor' ? a.y : world.level.rooms[a.room].y0;
-  const prey = [...world.squad.order, ...world.marines.filter((m) => m.alive && m.down && (!m.dragged || m.dragged === a)),
-    ...(world.survivors ?? []).filter((s) => s.alive && s.state !== 'rescued')];
-  for (const m of prey) {
-    // A man down is easy prey, but one still fighting is the threat it goes for first.
+  // A man down is easy prey, but one still fighting is the threat it goes for first.
+  const consider = (m) => {
     const d = Math.abs(m.x - a.x) + Math.abs(m.y - y) * 3 + (m.room === a.room ? 0 : 6) + (m.down ? 4 : 0);
     if (d < bestD) { bestD = d; best = m; }
-  }
+  };
+  for (const m of world.squad.order) consider(m);
+  for (const m of world.marines) if (m.alive && m.down && (!m.dragged || m.dragged === a)) consider(m);
+  if (world.survivors) for (const s of world.survivors) if (s.alive && s.state !== 'rescued') consider(s);
   return best;
 }
 

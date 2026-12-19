@@ -12,6 +12,7 @@ export const G = { WORLD: 1, MARINE: 2, ALIEN: 4, CRITTER: 8, DEBRIS: 16, PROP: 
 const groups = (member, filter) => ((member & 0xffff) << 16) | (filter & 0xffff);
 
 let ready = null;
+let ray = null; // one Ray for every cast: castRay copies it into WASM, so it is safe to reuse
 /** Must resolve before constructing Physics (loads the embedded WASM). */
 export function initPhysics() {
   ready ??= RAPIER.init();
@@ -137,19 +138,27 @@ export class Physics {
    */
   raycast(x, y, dx, dy, maxDist, mask = G.WORLD) {
     const len = Math.hypot(dx, dy) || 1;
-    const ray = new RAPIER.Ray({ x, y }, { x: dx / len, y: dy / len });
-    const hit = this.world.castRay(ray, maxDist, true, undefined, groups(0xffff, mask),
-      undefined, undefined, (c) => !c.isSensor() || this.byCollider.has(c.handle));
+    const nx = dx / len;
+    const ny = dy / len;
+    ray ??= new RAPIER.Ray({ x: 0, y: 0 }, { x: 0, y: 0 });
+    ray.origin.x = x; ray.origin.y = y; ray.dir.x = nx; ray.dir.y = ny;
+    // (Sensors are only ever entity hitboxes, which the group mask already admits or excludes,
+    // so no per-candidate predicate: each one was a WASM -> JS call.)
+    const hit = this.world.castRay(ray, maxDist, true, undefined, groups(0xffff, mask));
     if (!hit) return null;
     const d = hit.timeOfImpact;
-    return { x: x + (dx / len) * d, y: y + (dy / len) * d, dist: d, entity: this.byCollider.get(hit.collider.handle) ?? null, door: this.doorHandles.get(hit.collider.handle) ?? null };
+    return { x: x + nx * d, y: y + ny * d, dist: d, entity: this.byCollider.get(hit.collider.handle) ?? null, door: this.doorHandles.get(hit.collider.handle) ?? null };
   }
 
   /** Clear line between two points (walls and closed doors block). */
   los(x0, y0, x1, y1) {
-    const d = Math.hypot(x1 - x0, y1 - y0);
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const d = Math.hypot(dx, dy);
     if (d < 1e-3) return true;
-    return !this.raycast(x0, y0, x1 - x0, y1 - y0, d - 0.05, G.WORLD);
+    ray ??= new RAPIER.Ray({ x: 0, y: 0 }, { x: 0, y: 0 });
+    ray.origin.x = x0; ray.origin.y = y0; ray.dir.x = dx / d; ray.dir.y = dy / d;
+    return !this.world.castRay(ray, d - 0.05, true, undefined, groups(0xffff, G.WORLD));
   }
 
   /** Spawn a tumbling debris piece (casing, gib). Oldest pieces are recycled. */

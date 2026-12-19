@@ -29,6 +29,7 @@ export class Interact {
     this.flash = null; // a tap's target, shown for a moment: { t, until }
     stage.addEventListener('mousemove', (e) => { this.mouse = { x: e.clientX, y: e.clientY }; });
     stage.addEventListener('mouseleave', () => { this.mouse = null; });
+    window.addEventListener('resize', () => { this.stageRect = null; });
     stage.addEventListener('click', () => {
       if (!this.hover || this.world?.status !== 'playing' || this.world.lead) return; // (lead: a click fires)
       if (this.hover.kind === 'move') this.game.command('move', this.hover.move);
@@ -44,6 +45,8 @@ export class Interact {
     if (!d) { this.encId = null; return; }
     if (d.id !== this.encId) {
       this.encId = d.id;
+      this.encSize = null;
+      this.encHl = -1;
       this.encIndex = Math.max(0, d.options.findIndex((o) => !o.off));
       const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       this.encEl.innerHTML = `<div class="et">${esc(d.title)}</div><div class="ex">${esc(d.text)}</div>`
@@ -56,15 +59,19 @@ export class Interact {
         this.game.command(`option${+b.dataset.i + 1}`);
       }));
     }
-    if (w.lead) this.encEl.querySelectorAll('button').forEach((b, i) => b.classList.toggle('hl', i === this.encIndex));
+    if (w.lead && this.encHl !== this.encIndex) {
+      this.encHl = this.encIndex;
+      this.encEl.querySelectorAll('button').forEach((b, i) => b.classList.toggle('hl', i === this.encIndex));
+    }
     // Over the object, but kept on screen (the card scales with the HUD - ui/hud.js).
     const p = this.view.toScreen(d.x, d.y + 2.6);
     const ui = this.game.hud?.ui ?? 1;
-    const half = (this.encEl.offsetWidth / 2) * ui + 10;
+    const size = this.encSize ??= { w: this.encEl.offsetWidth, h: this.encEl.offsetHeight, clock: this.encEl.querySelector('.clock i') }; // (measured once per card)
+    const half = (size.w / 2) * ui + 10;
     this.encEl.style.left = `${Math.max(half, Math.min(window.innerWidth - half, p.x))}px`;
-    this.encEl.style.top = `${Math.max(this.encEl.offsetHeight * ui + 10, p.y)}px`;
+    this.encEl.style.top = `${Math.max(size.h * ui + 10, p.y)}px`;
     const left = Math.max(0, (d.deadline - w.time) / (d.deadline - (d.askedAt ?? d.deadline - 8)));
-    this.encEl.querySelector('.clock i').style.width = `${left * 100}%`;
+    size.clock.style.width = `${left * 100}%`;
   }
 
   /** The walkable spot under the cursor, in a room the squad has seen (screen -> world). */
@@ -140,7 +147,7 @@ export class Interact {
       const t = w.status === 'playing' ? w.useTarget() : null;
       if (t) { const p = this.view.toScreen(t.x, t.y); this.hover = { ...t, sx: p.x, sy: p.y }; }
     } else if (this.mouse && w.status === 'playing') {
-      const rect = this.stage.getBoundingClientRect();
+      const rect = this.stageRect ??= this.stage.getBoundingClientRect();
       // (Manual orders: anywhere on the floor of a room the squad knows is somewhere to go.)
       this.hover = this.pick(w, this.mouse.x - rect.left, this.mouse.y - rect.top, rect);
     }

@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { SIGHT } from '../core/config.js';
 import { coneRange, eye, roomAura } from '../vis/sight.js';
-import { segmentsNear, visibilityPolygon } from '../vis/polygon.js';
+import { segmentsNearFlat, visibilityPolygonFlat } from '../vis/polygon.js';
 
 const PX_PER_M = 6;
 const MAX_VERTS = 4096;
@@ -167,26 +167,42 @@ export class VisMask {
   update(world, flashes, rig = null) {
     const marines = world.marines;
     this.ensurePolys(marines.length);
-    const boxes = this.level.solids.filter((s) => s.kind !== 'door' || !this.level.portals[s.portal].open);
+    // The occluders change when a door opens or shuts, a bulkhead comes down or the deck opens:
+    // one cheap hash per frame, and a marine who has not moved keeps last frame's polygon.
+    const solids = this.level.solids;
+    const portals = this.level.portals;
+    let h = solids.length | 0;
+    for (const s of solids) {
+      h = (Math.imul(h, 31) + ((s.x0 * 64) | 0) + ((s.y0 * 64) | 0) * 3 + ((s.x1 * 64) | 0) * 5 + ((s.y1 * 64) | 0) * 7) | 0;
+      if (s.kind === 'door') h = (Math.imul(h, 31) + (portals[s.portal].open ? 1 : 2)) | 0;
+    }
+    if (h !== this.boxHash) { this.boxHash = h; this.boxes = solids.filter((s) => s.kind !== 'door' || !portals[s.portal].open); }
+    const boxes = this.boxes;
     marines.forEach((m, i) => {
       const mesh = this.polys[i];
       if (!m.alive) { mesh.visible = false; return; }
       mesh.visible = true;
       const e = eye(m);
-      const range = SIGHT.CONE_RANGE + 2;
-      const poly = visibilityPolygon(e.x, e.y, segmentsNear(boxes, e.x, e.y, range));
-      const pos = mesh.geometry.attributes.position;
-      const n = poly.length / 2;
-      let k = 0;
-      for (let v = 0; v < n && k < MAX_VERTS * 3 - 3; v++) {
-        const a = v * 2;
-        const bI = ((v + 1) % n) * 2;
-        pos.setXYZ(k++, e.x, e.y, 0);
-        pos.setXYZ(k++, poly[a], poly[a + 1], 0);
-        pos.setXYZ(k++, poly[bI], poly[bI + 1], 0);
+      const c = mesh.userData;
+      if (c.ex !== e.x || c.ey !== e.y || c.hash !== h) {
+        c.ex = e.x; c.ey = e.y; c.hash = h;
+        const range = SIGHT.CONE_RANGE + 2;
+        const segs = segmentsNearFlat(boxes, e.x, e.y, range);
+        const poly = visibilityPolygonFlat(e.x, e.y, segs.buf, segs.count);
+        const pos = mesh.geometry.attributes.position;
+        const n = poly.length / 2;
+        let k = 0;
+        for (let v = 0; v < n && k < MAX_VERTS * 3 - 3; v++) {
+          const a = v * 2;
+          const bI = ((v + 1) % n) * 2;
+          pos.setXYZ(k++, e.x, e.y, 0);
+          pos.setXYZ(k++, poly[a], poly[a + 1], 0);
+          pos.setXYZ(k++, poly[bI], poly[bI + 1], 0);
+        }
+        mesh.geometry.setDrawRange(0, k);
+        pos.addUpdateRange(0, k * 3); // (not the whole 147 KB buffer)
+        pos.needsUpdate = true;
       }
-      mesh.geometry.setDrawRange(0, k);
-      pos.needsUpdate = true;
       const u = mesh.material.uniforms;
       u.eye.value.set(e.x, e.y);
       const rg = rig?.get(m.id);
@@ -199,7 +215,7 @@ export class VisMask {
     });
     const gl = this.gl;
     const prevTarget = gl.getRenderTarget();
-    const prevClear = gl.getClearColor(new THREE.Color());
+    const prevClear = gl.getClearColor(this.tmpColor ??= new THREE.Color());
     const prevAlpha = gl.getClearAlpha();
     gl.setRenderTarget(this.maskRT);
     gl.setClearColor(0x000000, 1);

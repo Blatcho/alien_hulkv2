@@ -177,6 +177,19 @@ export class Actors {
       const show = e.kind === 'marine' ? !e.taken : e.visible; // taken into the vents: gone
       v.root.visible = show;
       if (!show) continue;
+      // A corpse that has finished falling never moves again: freeze its matrices so the
+      // renderer stops recomposing a whole rig per dead hostile per frame.
+      if (!e.alive) {
+        v.deadT = (v.deadT ?? 0) + dt;
+        if (v.still) continue;
+        if ((v.deadT > 3 && (!v.action || v.action.paused || !v.action.isRunning())) || v.deadT > 6) {
+          v.still = true;
+          v.root.updateMatrixWorld(true);
+          v.root.matrixAutoUpdate = false;
+          v.root.matrixWorldAutoUpdate = false;
+          continue;
+        }
+      } else if (v.still) { v.still = false; v.deadT = 0; v.root.matrixAutoUpdate = true; v.root.matrixWorldAutoUpdate = true; }
       const x = e.prevX + (e.x - e.prevX) * alpha;
       const y = e.prevY + (e.y - e.prevY) * alpha;
       const z = e.prevZ + (e.z - e.prevZ) * alpha;
