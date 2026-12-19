@@ -539,6 +539,8 @@ export class Sfx {
     this.menuCls = null;
     this.menuStop();
     const on = (type, fn) => world.on(type, (e) => { if (this.ctx && !this.muted) fn(e); });
+    // State the board keeps whether or not it's muted (the master gain is 0 then): fires, the alarm, the loops.
+    const always = (type, fn) => world.on(type, (e) => { if (this.ctx) fn(e); });
     on('shot', ({ marine, weapon }) => this.gunshot(marine.x, weapon, marine));
     on('hit', ({ entity }) => {
       if (entity.kind === 'prop') this.ping(entity.x);
@@ -639,8 +641,8 @@ export class Sfx {
     on('vent-welded', ({ vent }) => { this.play('spark', vent.x, 1.3); this.clang(vent.x, 0.6); });
     on('cut', ({ portal }) => { this.play('explosion_sub', portal.x, 0.8) || this.boom(portal.x); this.clang(portal.x); });
     on('power-on', () => this.power(true));
-    on('fire', ({ portal }) => { this.fires.set(portal.id, portal.x); this.play('spark', portal.x, 1.4); });
-    on('fire-out', ({ portal }) => { this.fires.delete(portal.id); this.play('spark', portal.x, 1.2, { rate: 0.7 }); });
+    always('fire', ({ portal }) => { this.fires.set(portal.id, portal.x); this.play('spark', portal.x, 1.4); });
+    always('fire-out', ({ portal }) => { this.fires.delete(portal.id); this.play('spark', portal.x, 1.2, { rate: 0.7 }); });
     on('distress', () => { if (!this.play('ui_prompt')) this.ui(); this.trackerPing([{ d: 4 }]); });
     on('revived', () => { if (!this.play('ui_ok')) this.chime(); });
     on('stim', () => this.stim());
@@ -648,11 +650,11 @@ export class Sfx {
     on('decision', (d) => { if (d.encounter && !this.play('ui_prompt')) this.ui(); });
     on('encounter', ({ ok }) => { if (ok) this.chime(); else { this.play('ui_fail'); this.stinger(); } });
     on('ambush', () => { this.play('alien_screech', world.squad.leader?.x); this.stinger(); });
-    on('uplink-start', () => this.alarm(true));
-    on('uplink-done', () => this.alarm(false));
+    always('uplink-start', () => this.alarm(true));
+    always('uplink-done', () => this.alarm(false));
     on('ship-clear', () => this.play('ui_ok'));
-    on('won', () => { this.alarm(false); this.stinger(); for (const s of [...this.loops.keys()]) this.endLoop(s); });
-    on('lost', () => { this.alarm(false); this.stinger(true); for (const s of [...this.loops.keys()]) this.endLoop(s); });
+    always('won', () => { this.alarm(false); this.stinger(); for (const s of [...this.loops.keys()]) this.endLoop(s); });
+    always('lost', () => { this.alarm(false); this.stinger(true); for (const s of [...this.loops.keys()]) this.endLoop(s); });
     // The score's cues: a fight holds combat for a while after it, a waking holds the tension.
     const fight = () => { this.fightAt = this.ctx.currentTime; };
     for (const ev of ['shot', 'strike', 'kill', 'alien-leap', 'alien-drop', 'spit', 'melee-hit', 'sentry-shot', 'ambush', 'husk-burst', 'birth', 'downed', 'dragged', 'praetorian-charge', 'praetorian-hit', 'plate-cracked']) on(ev, fight);

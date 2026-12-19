@@ -180,7 +180,7 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color:
 #barks { position: absolute; inset: 0; }
 .bark { position: absolute; transform: translate(-50%, -100%); font-size: 13px; padding: 3px 7px; background: rgba(8,10,10,.8); border-left: 2px solid var(--accent); white-space: nowrap; text-transform: none; animation: bark 2.4s forwards; }
 @keyframes bark { 0% { opacity: 0; margin-top: 6px; } 8% { opacity: 1; margin-top: 0; } 80% { opacity: 1; } 100% { opacity: 0; } }
-#toast { position: absolute; top: 34%; left: 50%; transform: translateX(-50%) scale(var(--ui, 1)); transform-origin: top center; font-size: 34px; letter-spacing: 6px; color: var(--danger); text-shadow: 0 0 18px rgba(198,54,42,.8), 0 2px 0 #000; opacity: 0; transition: opacity .3s; }
+#toast { position: absolute; top: 34%; left: 50%; transform: translateX(-50%) scale(var(--ui, 1)); transform-origin: top center; width: max-content; max-width: 92vw; text-align: center; text-wrap: balance; font-size: 34px; letter-spacing: 6px; color: var(--danger); text-shadow: 0 0 18px rgba(198,54,42,.8), 0 2px 0 #000; opacity: 0; transition: opacity .3s; }
 #toast.show { opacity: 1; }
 /* a horde's countdown (sim/director.js), top centre */
 #horde { position: absolute; top: 14px; left: 50%; transform: translateX(-50%) scale(var(--ui, 1)); transform-origin: top center; display: none; flex-direction: column; align-items: center; padding: 6px 22px 4px;
@@ -801,3 +801,4 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color:
 .helptouch { margin-bottom: 12px; }
 .helptouch h3 { font-size: 12px; letter-spacing: 3px; color: var(--accent); font-weight: normal; margin: 4px 0 6px; text-transform: uppercase; }
 .helptouch h3 small { color: var(--ink-dim); letter-spacing: 0; margin-left: 8px; text-transform: none; }
+#hud.touch #toast { font-size: 22px; letter-spacing: 3px; }

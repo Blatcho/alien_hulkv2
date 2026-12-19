@@ -83,6 +83,9 @@ function nearestMarine(world, a) {
   return best;
 }
 
+/** Too big to shove, push or stagger whole: the brute, the brood mother, the praetorian, the queen. */
+export function heavy(a) { return a.type === 'brute' || a.type === 'brood' || !!a.guard || !!a.royal; }
+
 function sense(world, a) {
   if (a.husk) {
     // Playing dead: it waits for someone to come to it (checking it, stepping over it), or a loud

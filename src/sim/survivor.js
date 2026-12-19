@@ -48,7 +48,7 @@ export function updateSurvivor(world, s, dt) {
     case 'hiding': {
       s.anim = 'cower';
       const { d } = nearestAwakeAlien(world, s);
-      if (d < SURVIVOR.PANIC || world.noises.some((n) => Math.hypot(n.x - s.x, n.y - s.y) < 12 && world.rng.chance(0.02))) {
+      if (d < SURVIVOR.PANIC || world.noises.some((n) => world.tick - n.tick <= 1 && Math.hypot(n.x - s.x, n.y - s.y) < 12 && world.rng.chance(0.02))) {
         s.state = 'fleeing';
         s.stateT = world.rng.float(2.5, 4.5);
         s.fleeDir = world.rng.chance(0.5) ? 1 : -1;

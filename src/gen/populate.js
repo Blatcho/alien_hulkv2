@@ -270,7 +270,8 @@ function placeBrood(level, rng) {
   if (boss) {
     // The queen's nest: the hall two decks tall if the ship has one, else the deepest nest, else the deepest room.
     const inside = level.rooms.filter((r) => !r.exterior && r.type !== 'airlock' && r.type !== 'cockpit');
-    const room = level.rooms.find((r) => r.tall) ?? nests[0] ?? inside.sort((a, b) => b.dist - a.dist)[0];
+    // (A tall hall right by the airlock would start the boss fight at the door: one further in first.)
+    const room = level.rooms.find((r) => r.tall && r.dist >= 3) ?? level.rooms.find((r) => r.tall) ?? nests[0] ?? inside.sort((a, b) => b.dist - a.dist)[0];
     room.nest = true;
     const [wl, wr] = walkLimits(room);
     let s = level.spawns.aliens.find((q) => q.room === room.id);
@@ -363,12 +364,14 @@ function placeContract(level, rng) {
     return p;
   };
   const console_ = level.rooms[level.objective.room].props.find((p) => p.kind === 'control_panel');
+  // Rooms the squad can walk into without a keycard or a cutter (placeOddities locks storerooms and welds a medbay).
+  const open = (r) => r.locked === undefined && r.sealed === undefined;
   const target = (p) => { level.objective = { room: p.room, x: p.x - 0.4 }; if (console_) console_.objective = false; };
   switch (c.kind) {
     case 'reactor': {
       // The reactor room (else engineering, else the deepest room), its clutter cleared for the core if need be.
       let p = null;
-      for (const room of [...byDepth(inside.filter((r) => r.type === 'reactor')), ...byDepth(inside.filter((r) => r.type === 'engineering')), ...byDepth(inside.filter((r) => r.type !== 'reactor' && r.type !== 'engineering'))]) {
+      for (const room of [...byDepth(inside.filter((r) => r.type === 'reactor' && open(r))), ...byDepth(inside.filter((r) => r.type === 'engineering' && open(r))), ...byDepth(inside.filter((r) => r.type !== 'reactor' && r.type !== 'engineering' && open(r))), ...byDepth(inside.filter((r) => !open(r)))]) {
         const clutter = room.props.filter((q) => !q.encounter && !q.loot && !q.obstacle && q.kind !== 'body' && q.kind !== 'reactor');
         for (let k = 0; k <= clutter.length && !p; k++) {
           p = place(room, 'reactor', { objective: true, contract: true, label: 'Reactor core' });
@@ -382,7 +385,7 @@ function placeContract(level, rng) {
     case 'beacon': {
       // The deepest nest with room for it; failing every nest, the deepest room that has.
       let p = null;
-      for (const room of [...byDepth(inside.filter((r) => r.nest)), ...byDepth(inside.filter((r) => !r.nest))]) {
+      for (const room of [...byDepth(inside.filter((r) => r.nest && open(r))), ...byDepth(inside.filter((r) => !r.nest && open(r))), ...byDepth(inside.filter((r) => !open(r)))]) {
         p = place(room, 'beacon_site', { objective: true, contract: true });
         if (p) { room.nest = true; break; }
       }

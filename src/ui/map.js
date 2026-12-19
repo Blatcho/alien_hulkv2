@@ -7,6 +7,7 @@ import { MODIFIERS } from '../meta/ships.js';
 import { HULL_CLASSES } from '../gen/classes.js';
 import { clock } from '../sim/journal.js';
 import { unlit } from '../sim/light.js';
+import { trackerRange } from './minimap.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -23,7 +24,7 @@ export function mapModel(w) {
   }));
   const blips = [];
   const lead = w.squad.leader;
-  const range = 30 + 5 * (w.upgrades?.tracker ?? 0);
+  const range = trackerRange(w); // (the minimap's: the ship's modifier too)
   if (lead) {
     for (const e of [...w.aliens, ...w.critters]) {
       if (!e.alive || e.state === 'vent') continue;

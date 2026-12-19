@@ -2,6 +2,7 @@
 const q = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 
 const flag = (k) => q.has(k) && q.get(k) !== '0' && q.get(k) !== 'false';
+const positive = (k, d) => { const v = Number(q.get(k)); return Number.isFinite(v) && v > 0 ? v : d; };
 
 export const params = {
   seed: q.get('seed') || null,
@@ -10,7 +11,7 @@ export const params = {
   debug: flag('debug'),       // nav/physics overlays + stats
   god: flag('god'),           // marines take no damage (tests)
   nofog: flag('nofog'),       // disable fog-of-war (debug)
-  speed: Number(q.get('speed') || 1),
+  speed: positive('speed', 1), // (0, NaN or a negative would freeze or reverse the clock)
   skipIntro: flag('go'),      // skip the start screen (quick play)
   run: flag('run'),           // launch the campaign run saved by the Command screen
   command: flag('command'),   // open the campaign Command screen

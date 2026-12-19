@@ -31,9 +31,9 @@ const FINDS = {
 const BARE = new Set(['engineering', 'hydroponics', 'cargo', 'storage', 'quarters', 'barracks', 'specimens']);
 // How an encounter's choice reads (sim/encounters.js kinds).
 const PLACES = {
-  locker: 'the sealed locker', terminal: 'the crew terminal', turret: 'the sentry turret', autodoc: 'the autodoc', eggs: 'the egg cluster',
-  pod: 'the cryo pod', storeroom: 'the storeroom door', medbay: 'the sealed medbay', breach: 'the weak bulkhead', doorctl: 'the door controls',
-  vent: 'the duct vent', junction: 'the power junction', firedoor: 'the burning doorway', hiding: 'the container',
+  armoury: 'the sealed locker', workbench: 'the field workshop', terminal: 'the crew terminal', turret: 'the sentry turret', autodoc: 'the autodoc',
+  eggs: 'the egg cluster', cryopod: 'the cryo pod', keydoor: 'the storeroom door', breach: 'the weak bulkhead', doorctl: 'the door controls',
+  vent: 'the duct vent', junction: 'the power junction', fire: 'the burning doorway', locker: 'the container',
 };
 
 export class Journal {
@@ -42,7 +42,10 @@ export class Journal {
     this.entries = [];
     this.seq = 0;
     this.lastContact = -9;
-    if (world) this.listen(world);
+    if (world) {
+      this.listen(world);
+      this.add('Kestrel 21 docked: boarding', 'info'); // the first line of every log
+    }
   }
 
   /** One line, stamped with the mission clock. */
@@ -116,7 +119,7 @@ export class Journal {
     on('eggs-burnt', () => ['Egg cluster burnt out', 'good']);
     on('eggs-shot', () => ['Egg cluster shot up', 'info']);
     on('autodoc', ({ ok }) => [ok ? 'Autodoc cycle: everyone healed' : 'Autodoc cycle botched', ok ? 'good' : 'warn']);
-    on('pod-opened', ({ pod }) => [`Cryo pod opened: ${pod?.kind === 'alien' ? 'something hostile' : pod?.kind === 'survivor' ? 'a survivor' : pod?.kind === 'cache' ? 'a sealed cache' : 'empty'}`, 'info']);
+    on('pod-opened', ({ pod }) => [`Cryo pod opened: ${pod === 'alien' ? 'something hostile' : pod === 'survivor' ? 'a survivor' : pod === 'cache' ? 'a sealed cache' : 'empty'}`, 'info']); // (pod: the prop's kind string)
     on('unlocked', ({ cut }) => [cut ? 'Storeroom cut open' : 'Storeroom unlocked with the keycard', 'good']);
     on('welded', () => ['Door welded shut', 'info']);
     on('cut', () => ['Welded door cut open', 'info']);

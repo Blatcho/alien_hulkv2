@@ -718,6 +718,8 @@ export class Squad {
    * (the rear man is nearest now), so nobody has to walk through anyone to find his place.
    */
   turnLead(H) {
+    // The obstacles he jumped or ducked are in his way again from the other side.
+    if (H !== this.heading) for (const k of this.handled) if (k.startsWith('ob')) this.handled.delete(k);
     this.heading = H;
     const lead = this.leader;
     if (this.order.length < 3 || this.ladder || this.trav || this.task) return;

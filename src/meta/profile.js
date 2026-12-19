@@ -317,7 +317,7 @@ export function migrate(p) {
   }
   if (p.version === 3) {
     p.relics ??= [];
-    p.upgrades.medbay ??= 0;
+    (p.upgrades ??= { armor: 0, stims: 0, cooling: 0, neural: 0, tracker: 0, salvage: 0, medbay: 0 }).medbay ??= 0;
     p.pendingEvent ??= null;
     p.lastEvent ??= null;
     p.boon ??= null;

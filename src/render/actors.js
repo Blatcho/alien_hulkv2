@@ -314,8 +314,8 @@ export class Actors {
       o.traverse((m) => {
         if (!m.isMesh) return;
         if (!m.userData.baseMat) m.userData.baseMat = m.material;
-        m.material = m.userData.baseMat.clone();
-        if (rarityColor) { m.material.emissive = new THREE.Color(rarityColor); m.material.emissiveIntensity = 0.35; }
+        if (m.material !== m.userData.baseMat) { m.material.dispose(); m.material = m.userData.baseMat; } // (last equip's glow)
+        if (rarityColor) { m.material = m.userData.baseMat.clone(); m.material.emissive = new THREE.Color(rarityColor); m.material.emissiveIntensity = 0.35; }
       });
     });
     v.sockets.muzzle = v.allSockets[`muzzle_${w}`] ?? v.allSockets.muzzle;

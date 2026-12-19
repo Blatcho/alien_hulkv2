@@ -61,14 +61,31 @@ export function renderPortraits(glRenderer, assets, marines, size = 128) {
   return urls;
 }
 
-/** Portraits for troopers outside a game (Command, Briefing): a throwaway renderer, id -> url. */
+// Portraits already drawn, by trooper (his look as JSON) and size: a briefing re-renders its pool often.
+const drawn = new Map();
+const DRAWN_MAX = 96;
+
+/**
+ * Portraits for troopers outside a game (Command, Briefing): a throwaway renderer, id -> url. The
+ * context is released outright (browsers keep ~16 live; the oldest is lost otherwise - the game's
+ * own canvas included, after enough re-rolls), and a trooper drawn once isn't drawn again.
+ */
 export function portraitMap(assets, troopers, size = 128) {
   const out = new Map();
   if (!assets?.gltf.has('marine') || !troopers.length) return out;
+  const keyOf = (t) => `${size}:${JSON.stringify(t)}`;
+  const todo = [];
+  for (const t of troopers) {
+    const hit = drawn.get(keyOf(t));
+    if (hit) out.set(t.id, hit); else todo.push(t);
+  }
+  if (!todo.length) return out;
   const gl = new THREE.WebGLRenderer({ antialias: true });
   gl.setSize(size, size);
-  const urls = renderPortraits(gl, assets, troopers.map((t, i) => ({ ...t, index: i })), size) ?? [];
-  troopers.forEach((t, i) => out.set(t.id, urls[i]));
+  const urls = renderPortraits(gl, assets, todo.map((t, i) => ({ ...t, index: i })), size) ?? [];
+  gl.forceContextLoss();
   gl.dispose();
+  if (drawn.size + todo.length > DRAWN_MAX) drawn.clear();
+  todo.forEach((t, i) => { out.set(t.id, urls[i]); if (urls[i]) drawn.set(keyOf(t), urls[i]); });
   return out;
 }

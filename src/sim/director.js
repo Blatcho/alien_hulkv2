@@ -159,17 +159,18 @@ export class Director {
         this.waveT = w.tuning.waveEvery;
         const vents = this.ventsNear(lead.room, 1, 2);
         const n = w.rng.int(1, 2);
+        let spawned = 0;
         for (let i = 0; i < n && vents.length; i++) {
           const v = w.rng.pick(vents);
           const into = w.level.vents.filter((o) => !o.welded && (o.room === lead.room || v.links.includes(o.id)));
-          this.spawnFromVent(v, (into.length ? w.rng.pick(into) : v).id);
+          if (this.spawnFromVent(v, (into.length ? w.rng.pick(into) : v).id)) spawned++;
         }
-        w.emit('wave', {});
+        if (spawned) w.emit('wave', { count: spawned }); // (none when the ship's budget is spent)
       }
       return;
     }
 
-    if (room.dist < 2 || this.horde) return; // grace period near the airlock; no ambush on top of a horde
+    if (room.dist < 2 || this.horde || w.reserve <= 0) return; // grace period near the airlock; no ambush on top of a horde; nothing left to send
     const fighting = w.squad.engaged || this.activeHunters() > 0;
     this.timer -= fighting ? dt * 0.2 : dt;
     if (this.phase === 'calm' && this.timer <= 0) {
@@ -182,13 +183,14 @@ export class Director {
       const vents = this.ventsNear(lead.room, 1, 2);
       // Some ambushes come straight out of the ceiling above the squad.
       const overhead = w.level.vents.filter((v) => v.room === lead.room && v.ceiling && !v.welded);
+      let spawned = 0;
       for (let i = 0; i < n && vents.length; i++) {
         const v = w.rng.pick(vents);
         const drop = overhead.length && w.rng.chance(0.45) ? w.rng.pick(overhead) : null;
         const toward = w.level.vents.filter((o) => v.links.includes(o.id) && !o.welded);
-        this.spawnFromVent(v, drop ? drop.id : toward.length ? w.rng.pick(toward).id : v.id);
+        if (this.spawnFromVent(v, drop ? drop.id : toward.length ? w.rng.pick(toward).id : v.id)) spawned++;
       }
-      w.emit('ambush', { count: n });
+      if (spawned) w.emit('ambush', { count: spawned }); // (the screech and the stinger only for a real one)
       this.phase = 'calm';
       this.timer = w.rng.float(w.tuning.calm[0], w.tuning.calm[1]);
     }

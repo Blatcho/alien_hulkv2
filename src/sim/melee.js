@@ -23,6 +23,7 @@
 import { ABILITY, BREAK, MELEE, SHOVE, SPEC } from '../core/config.js';
 import { walkLimits } from '../gen/layout.js';
 import { bodyPoint } from '../vis/sight.js';
+import { heavy } from './alien.js';
 import { practice } from './stats.js';
 
 /** The man of this specialism in the squad, on his feet (or null). */
@@ -88,11 +89,11 @@ function land(world, m, M) {
     hits++;
     world.emit('melee-hit', { marine: m, alien: a, weapon: meleeKey(m), x: c.x, y: c.y, dir });
     if (!a.alive) continue;
-    const heavy = a.type === 'brute' || a.type === 'brood';
-    if (heavy && !M.heavy) continue;
+    const big = heavy(a);
+    if (big && !M.heavy) continue;
     const [wl, wr] = walkLimits(world.level.rooms[a.room]);
-    if (a.surface === 'floor') a.x = Math.min(wr, Math.max(wl, a.x + dir * M.push * (heavy ? 0.4 : 1)));
-    a.staggerT = Math.max(a.staggerT ?? 0, M.stagger * (heavy ? 0.5 : 1));
+    if (a.surface === 'floor') a.x = Math.min(wr, Math.max(wl, a.x + dir * M.push * (big ? 0.4 : 1)));
+    a.staggerT = Math.max(a.staggerT ?? 0, M.stagger * (big ? 0.5 : 1) * (a.staggerMul ?? 1));
     if (a.state === 'attack') a.state = 'hunt';
     a.attackT = 0;
     a.repathT = 0;
@@ -112,7 +113,7 @@ export function updateMelee(world, dt) {
     if (meleeOf(m)) continue; // (he has better than a shove)
     if (m.shoveCool > 0 || (m.mode !== 'walk' && m.mode !== 'crouch')) continue;
     const a = world.aliens.find((o) => o.alive && o.state === 'attack' && o.target === m && o.surface === 'floor'
-      && o.type !== 'brute' && o.type !== 'brood' && Math.abs(o.x - m.x) < SHOVE.REACH && Math.abs(o.y - m.y) < 1);
+      && !heavy(o) && Math.abs(o.x - m.x) < SHOVE.REACH && Math.abs(o.y - m.y) < 1);
     if (!a) continue;
     const breacher = m.role === 'breacher';
     m.shoveCool = SHOVE.COOL * (breacher ? 0.6 : 1);

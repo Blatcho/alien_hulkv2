@@ -51,6 +51,8 @@ class Game {
     this.sfx = new Sfx({ synthOnly: params.synthSfx, music: params.music });
     this.paused = false;
     this.input = new Input((a) => this.command(a), { stage: this.stage });
+    // Any first click or tap on the page unlocks the audio context (the menus' buttons never reach command()).
+    document.addEventListener('pointerdown', () => this.sfx.unlock(), { passive: true });
     this.interact = new Interact(this.stage, this.hud.root, this);
     this.map = new MapOverlay(this.hud.root, this); // the ship map (Tab / Back): pauses the run while open
     // A touchscreen (core/touch.js): taps, sticks and pinches on the scene, a HUD for thumbs
@@ -105,7 +107,7 @@ class Game {
       this.sfx.menu(() => parseSeed(this.hud.startEl?.querySelector('#seed')?.value ?? '').cls); // the score plays the theme of the seed in the box
     }
     window.__game = {
-      ready: !!this.world || true,
+      ready: true,
       record: () => this.record,
       state: () => this.world?.state() ?? { status: 'menu' },
       stepFrames: (n) => { this.loop?.stepFrames(n); return this.world?.state(); },
@@ -407,7 +409,12 @@ class Game {
         this.loop.paused = !this.loop.paused;
         break;
       // The ship map (ui/map.js): the run waits while it's open.
-      case 'map': this.map.toggle(); this.loop.paused = this.map.open; this.sfx.ui(); break;
+      case 'map':
+        if (!this.map.open) this.pausedBeforeMap = this.loop.paused; // (closing it gives back the pause it found)
+        this.map.toggle();
+        this.loop.paused = this.map.open || !!this.pausedBeforeMap;
+        this.sfx.ui();
+        break;
       case 'cover': if (w.lead) this.input.toggleCover(); else w.toggleCover(); this.sfx.ui(); break;
       case 'turn': if (!w.lead) { w.turnAround(); this.sfx.ui(); } break;
       // Lead mode: A, RB, B - and the D-pad, which walks an encounter's options when a card is up.

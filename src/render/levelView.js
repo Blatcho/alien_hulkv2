@@ -422,6 +422,9 @@ export class LevelView {
     if (!v || v.open) return;
     v.open = true;
     this.group.remove(v.obj);
+    const li = this.loose.indexOf(v.obj);
+    if (li >= 0) this.loose.splice(li, 1);
+    v.obj.traverse((o) => o.geometry?.dispose()); // (the kit's materials are shared: they stay)
     const b = new Batch();
     const M = new THREE.Matrix4();
     const piece = this.kit('bulkhead_breach');
@@ -601,6 +604,8 @@ export class LevelView {
     const w = this.welds.get(key);
     if (!w) return;
     this.group.remove(w.mesh);
+    w.mesh.geometry.dispose();
+    w.mesh.material.dispose();
     this.welds.delete(key);
   }
 

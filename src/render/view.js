@@ -82,7 +82,8 @@ export class GameView {
       if (spores) { this.fx.sporesAt(x, y); this.damageFlash = Math.max(this.damageFlash, 0.6); return; } // a lungful of a husk
       if (entity.kind === 'alien') { this.fx.bloodAt(x, y, dir, true, 6); this.fx.sparksAt(x, y, -dir, 2); }
       else if (entity.kind === 'critter') this.fx.bloodAt(x, y, dir, true, 4);
-      else { this.fx.bloodAt(x, y, dir, false, 10); this.camera.shake(0.3); this.damageFlash = 1; }
+      else if (entity.kind === 'marine') { this.fx.bloodAt(x, y, dir, false, 10); this.camera.shake(0.3); this.damageFlash = 1; }
+      else this.fx.bloodAt(x, y, dir, false, 6); // a survivor: blood, but not our flinch
     });
     w.on('kill', ({ entity }) => {
       if (entity.kind === 'alien') {
@@ -90,7 +91,8 @@ export class GameView {
         this.camera.shake(0.18);
         this.onHitStop?.(0.045);
       } else if (entity.kind === 'critter') this.fx.bloodAt(entity.x, entity.y + 0.2, 1, true, 8);
-      else { this.camera.shake(0.6); this.onHitStop?.(0.12); }
+      else if (entity.kind === 'marine') { this.camera.shake(0.6); this.onHitStop?.(0.12); }
+      else this.fx.bloodAt(entity.x, entity.y + 0.2, 1, false, 8); // a survivor
     });
     w.on('strike', () => this.camera.shake(0.2));
     // The praetorian: the plates come off in a shower of sparks; the bulkhead it runs into shakes the deck.

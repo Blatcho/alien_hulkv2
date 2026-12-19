@@ -39,6 +39,9 @@ import { Morale } from './morale.js';
 import { RELICS, applyRelic, applyRelics } from '../meta/relics.js';
 import { updateSentries } from './sentry.js';
 
+// Ticks a noise stays audible (every dormant alien listens once in six ticks).
+const NOISE_TICKS = 6;
+
 // Lead mode: how far (m) the player reaches to use something, and what he'd use first when two
 // things sit together (a man down before a crate beside him).
 const USE_REACH = 2.4;
@@ -504,7 +507,9 @@ export class World {
   /** Hostiles left on the ship: alive + still in the director's reserve + a horde still to come. */
   lifesigns() { return this.aliens.filter((a) => a.alive).length + this.reserve + (this.director?.hordeSize ?? 0); }
 
-  noise(x, y, r) { this.noises.push({ x, y, r }); this.director.hear(r); }
+  /** A sound at (x, y) heard r metres off. It hangs in the air NOISE_TICKS ticks: the sleepers
+   *  only listen every sixth tick (alien.js sense), so a one-tick noise woke a sixth of them. */
+  noise(x, y, r) { this.noises.push({ x, y, r, tick: this.tick }); this.director.hear(r); }
 
   // ------------------------------------------------------------------ step
 
@@ -533,7 +538,11 @@ export class World {
     for (const a of this.aliens) updateAlien(this, a, dt);
     for (const c of this.critters) updateCritter(this, c, dt);
     for (const s of this.survivors) updateSurvivor(this, s, dt);
-    this.noises.length = 0;
+    if (this.noises.length) {
+      let k = 0;
+      for (const n of this.noises) if (this.tick - n.tick < NOISE_TICKS) this.noises[k++] = n;
+      this.noises.length = k;
+    }
 
     for (const e of this.marines) if (e.alive) this.physics.moveHitbox(e, e.down ? DOWN.HITBOX : this.squad.cover ? 1.4 : e.height);
     for (const e of this.aliens) if (e.alive && e.state !== 'vent') this.physics.moveHitbox(e, undefined, bodyPoint(e, 0.5));
@@ -841,13 +850,13 @@ export class World {
     this.damage(m, dmg, a, { x: m.x, y: m.y + 1.3, dx: a.facing, dy: 0 });
   }
 
-  setDoor(portal, open, by = null) {
+  setDoor(portal, open, by = null, quiet = false) {
     if (portal.open === open) return;
     if (!open && portal.destroyed) return; // (nothing left to shut)
     portal.open = open;
     this.physics.setDoor(portal.id, open);
     this.emit('door', { portal, open, by });
-    if (open) this.noise(portal.x, portal.y, 10);
+    if (open && !quiet) this.noise(portal.x, portal.y, 10);
   }
 
   /** What a door can take (config DOORS): a locked one is heavier, a welded one heavier still. */
@@ -879,7 +888,7 @@ export class World {
     portal.locked = false;
     portal.hp = 0;
     const y = this.level.rooms[portal.a].y0;
-    this.setDoor(portal, true, by);
+    this.setDoor(portal, true, by, true); // (one noise for the smash, below - not the door's own on top)
     this.squad.featureCache?.delete(portal.a);
     this.squad.featureCache?.delete(portal.b);
     this.noise(portal.x, y + 1, DOORS.NOISE);

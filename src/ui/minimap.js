@@ -7,6 +7,9 @@ import { unlit } from '../sim/light.js';
 
 const TRACKER_BASE = 30; // + 5 m per Tracker boost upgrade tier
 
+/** How far the tracker reads (m): the Kestrel's upgrade tiers, cut by a ship's 'tracker' modifier (0: dead, meta/heat.js). */
+export function trackerRange(w) { return (TRACKER_BASE + 5 * (w?.upgrades?.tracker ?? 0)) * (w?.level?.mods?.tracker ?? 1); }
+
 export class Minimap {
   constructor(el, game) {
     this.game = game;
@@ -36,7 +39,7 @@ export class Minimap {
   X(x) { return this.ox + x * this.sx; }
   Y(y) { return this.oy - y * this.sy; }
 
-  get range() { return (TRACKER_BASE + 5 * (this.world?.upgrades?.tracker ?? 0)) * (this.world?.level?.mods?.tracker ?? 1); } // (0: tracker dead, meta/heat.js)
+  get range() { return trackerRange(this.world); }
 
   blips() {
     const w = this.world;

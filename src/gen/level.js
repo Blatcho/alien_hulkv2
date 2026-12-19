@@ -21,17 +21,23 @@ export function generateLevel(seed, opts = {}) {
   const bare = code.seed;
   const mods = opts.mods ?? {};
   const cls = classFor(bare, mods.cls ?? opts.cls ?? code.cls);
-  const size = shipSize(cls, new Rng(bare, 'size'), { cols: mods.cols ?? opts.cols, decks: mods.decks ?? opts.decks, shipSize: mods.shipSize });
-  let best = null;
-  let found = 0;
-  for (let attempt = 0; attempt < 200 && found < CANDIDATES; attempt++) {
-    const L = buildLayout(new Rng(bare, `layout-${attempt}`), { ...size, cls, hallRng: new Rng(bare, `hall-${attempt}`) });
-    if (!L) continue;
-    found++;
-    // (A boss hulk wants a hall two decks tall for the queen's nest; a guard ship the longest hall it can get for the praetorian's charge.)
-    const score = layoutScore(L) + (mods.boss === 'praetorian' ? Math.max(...L.rooms.map((r) => (r.exterior ? 0 : r.x1 - r.x0))) * 1.5 : mods.boss && L.rooms.some((r) => r.tall) ? 50 : 0);
-    if (!best || score > best.score) best = { L, score, attempt };
-  }
+  const sizeOpts = { cols: mods.cols ?? opts.cols, decks: mods.decks ?? opts.decks, shipSize: mods.shipSize };
+  const search = (size) => {
+    let best = null;
+    let found = 0;
+    for (let attempt = 0; attempt < 200 && found < CANDIDATES; attempt++) {
+      const L = buildLayout(new Rng(bare, `layout-${attempt}`), { ...size, cls, hallRng: new Rng(bare, `hall-${attempt}`) });
+      if (!L) continue;
+      found++;
+      // (A boss hulk wants a hall two decks tall for the queen's nest; a guard ship the longest hall it can get for the praetorian's charge.)
+      const score = layoutScore(L) + (mods.boss === 'praetorian' ? Math.max(...L.rooms.map((r) => (r.exterior ? 0 : r.x1 - r.x0))) * 1.5 : mods.boss && L.rooms.some((r) => r.tall) ? 50 : 0);
+      if (!best || score > best.score) best = { L, score, attempt };
+    }
+    return best;
+  };
+  let best = search(shipSize(cls, new Rng(bare, 'size'), sizeOpts));
+  // A short hull (the 'small' modifier) can fail every attempt on a seed: the class's own length always has one.
+  if (!best && sizeOpts.shipSize && sizeOpts.shipSize !== 'medium') best = search(shipSize(cls, new Rng(bare, 'size'), { ...sizeOpts, shipSize: 'medium' }));
   if (!best) throw new Error(`no valid layout for seed ${seed}`);
   // threat = campaign difficulty tier; mods = ship modifiers (see meta/ships.js)
   const level = { seed: seedCode(cls, bare), bare, attempt: best.attempt, threat: opts.threat ?? 0, mods, heading: 1, mirror: false, story: storyFor(bare, cls), ...best.L };

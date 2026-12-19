@@ -35,7 +35,7 @@ function partition(rng, c0, c1, { first = 0, last = 0, core = 0 } = {}) {
     let w = rng.weighted(SHIP.ROOM_WIDTHS);
     if (w > remaining) w = remaining;
     if (remaining - w === 1) w = w < 5 ? w + 1 : w - 1;
-    if (w < 2) { widths[widths.length - 1] += w; remaining -= w; continue; }
+    if (w < 2) { if (widths.length) widths[widths.length - 1] += w; else tail += w; remaining -= w; continue; } // (a 1-wide leftover joins a neighbour)
     widths.push(w);
     remaining -= w;
   }
