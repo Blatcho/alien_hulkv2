@@ -37,6 +37,8 @@ const puff = (opacity, add = false) => new THREE.MeshBasicMaterial({
   ...(add ? { blending: THREE.AdditiveBlending, toneMapped: false } : {}),
 });
 
+const Z_AXIS = new THREE.Vector3(0, 0, 1);
+
 class ParticlePool {
   constructor(scene, n, material, size) {
     this.n = n;
@@ -46,15 +48,17 @@ class ParticlePool {
     this.mesh.frustumCulled = false;
     this.mesh.count = 0;
     scene.add(this.mesh);
-    this.p = Array.from({ length: n }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, life: 0, max: 1, s: 1, g: 0, c: new THREE.Color() }));
+    this.p = Array.from({ length: n }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, life: 0, max: 1, s: 1, g: 0, grow: 0, drag: 0, c: new THREE.Color() }));
     this.i = 0;
     this.m = new THREE.Matrix4();
+    this.tmpC = new THREE.Color();
+    this.lastK = 0;
   }
 
   /** `grow`: the particle swells as it ages (smoke, dust) instead of shrinking (sparks). `drag`: velocity decay per second. */
   emit(x, y, z, vx, vy, life, color, s = 1, g = 9, grow = 0, drag = 0) {
     const p = this.p[this.i++ % this.n];
-    Object.assign(p, { x, y, z, vx, vy, life, max: life, s, g, grow, drag });
+    p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.life = life; p.max = life; p.s = s; p.g = g; p.grow = grow; p.drag = drag;
     p.c.set(color);
   }
 
@@ -71,10 +75,14 @@ class ParticlePool {
       const s = p.s * (p.grow ? 0.45 + p.grow * (1 - t) : 0.4 + 0.6 * t);
       this.m.makeScale(s, s, s).setPosition(p.x, p.y, p.z);
       this.mesh.setMatrixAt(k, this.m);
-      this.mesh.setColorAt(k, p.c.clone().multiplyScalar(t));
+      this.mesh.setColorAt(k, this.tmpC.copy(p.c).multiplyScalar(t));
       k++;
     }
     this.mesh.count = k;
+    this.mesh.visible = k > 0;
+    if (k === 0 && this.lastK === 0) return; // (an idle pool uploads nothing)
+    this.lastK = k;
+    if (k > 0) { this.mesh.instanceMatrix.addUpdateRange(0, k * 16); this.mesh.instanceColor.addUpdateRange(0, k * 3); }
     this.mesh.instanceMatrix.needsUpdate = true;
     this.mesh.instanceColor.needsUpdate = true;
   }
@@ -89,8 +97,9 @@ export class Fx {
     // Tracers: unit quad stretched between muzzle and impact.
     const tracerGeo = new THREE.PlaneGeometry(1, 1);
     tracerGeo.translate(0.5, 0, 0);
+    const tracerMat = additive(0xffd27a); // (shared: a tracer is only ever moved, scaled and hidden)
     this.tracers = Array.from({ length: 48 }, () => {
-      const m = new THREE.Mesh(tracerGeo, additive(0xffd27a));
+      const m = new THREE.Mesh(tracerGeo, tracerMat);
       m.visible = false;
       m.frustumCulled = false;
       scene.add(m);
@@ -578,10 +587,13 @@ export class Fx {
     let nc = 0;
     let ng = 0;
     let nk = 0;
-    for (const d of this.physics.debris) {
+    const debris = this.physics.debris;
+    if (debris.length === 0 && this.lastDebris === 0) return; // (nothing tumbling: nothing to upload)
+    this.lastDebris = debris.length;
+    for (const d of debris) {
       const p = d.body.translation();
       const r = d.body.rotation();
-      this.q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), r);
+      this.q.setFromAxisAngle(Z_AXIS, r);
       this.m.compose(this.v.set(p.x, p.y, d.z ?? 0.3), this.q, this.one);
       if (d.kind === 'casing') this.casingMesh.setMatrixAt(nc++, this.m);
       else if (d.kind === 'chunk') { this.chunkMesh.setMatrixAt(nk, this.m); this.chunkMesh.setColorAt(nk++, d.color ?? this.chunkColors[0]); }

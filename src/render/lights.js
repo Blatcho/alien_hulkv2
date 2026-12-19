@@ -145,15 +145,24 @@ export class Lights {
     // Lamp pool: the few real lights follow the lamps nearest the camera. Slots are sticky -
     // a light keeps its lamp while that lamp is still wanted, fades OUT before it moves and
     // fades IN at its new lamp (instant reassignment made whole wall sections pop on/off).
-    const wanted = lamps
-      .map((l) => ({ l, d: Math.abs(l.x - camCenter.x) + Math.abs(l.y - camCenter.y) * 1.5 }))
-      .sort((a, b) => a.d - b.d)
-      .slice(0, this.lampLights.length)
-      .map((e) => e.l);
+    // (Recomputed when the camera has moved half a metre or the lamp list changed, not per frame.)
+    const lk = this.lampKey ??= { x: NaN, y: NaN, lamps: null, n: 0 };
+    if (lk.lamps !== lamps || lk.n !== lamps.length || Math.abs(lk.x - camCenter.x) > 0.5 || Math.abs(lk.y - camCenter.y) > 0.5) {
+      lk.lamps = lamps; lk.n = lamps.length; lk.x = camCenter.x; lk.y = camCenter.y;
+      this.wanted = lamps
+        .map((l) => ({ l, d: Math.abs(l.x - camCenter.x) + Math.abs(l.y - camCenter.y) * 1.5 }))
+        .sort((a, b) => a.d - b.d)
+        .slice(0, this.lampLights.length)
+        .map((e) => e.l);
+      this.wantedSet = new Set(this.wanted);
+    }
+    const wanted = this.wanted;
     this.lampSlots ??= this.lampLights.map((light) => ({ light, lamp: null, level: 0 }));
-    const taken = new Set(this.lampSlots.map((s) => s.lamp).filter(Boolean));
+    const taken = this.taken ??= new Set();
+    taken.clear();
+    for (const s of this.lampSlots) if (s.lamp) taken.add(s.lamp);
     for (const slot of this.lampSlots) {
-      const keep = slot.lamp && wanted.includes(slot.lamp);
+      const keep = slot.lamp && this.wantedSet.has(slot.lamp);
       if (!keep && slot.level <= 0.02) {
         const next = wanted.find((l) => !taken.has(l));
         if (slot.lamp) taken.delete(slot.lamp);
@@ -164,7 +173,7 @@ export class Lights {
           slot.light.color.setHex(next.color);
         }
       }
-      const target = slot.lamp && wanted.includes(slot.lamp) ? 1 : 0;
+      const target = slot.lamp && this.wantedSet.has(slot.lamp) ? 1 : 0;
       slot.level += (target - slot.level) * Math.min(1, dt * 5);
       if (target === 0) slot.level = Math.max(0, slot.level - dt * 2);
       slot.light.intensity = slot.lamp ? 4.5 * (slot.lamp.k ?? 1) * slot.level : 0;

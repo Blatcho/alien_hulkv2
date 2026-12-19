@@ -168,7 +168,7 @@ export class MapOverlay {
     const mods = M.modifiers.map((k) => `<span class="mod" title="${esc(MODIFIERS[k].text)}">${esc(MODIFIERS[k].label)}</span>`).join('') || '<span class="mod plain">No known anomalies</span>';
     this.sub.textContent = `${M.name} · ${C?.label ?? M.cls} · threat ${M.threat} · ${M.explored}/${M.rooms} rooms · seed ${M.seed}`;
     const kit = `${M.kit.grenades} grenades · ${M.kit.flares} flares · ${M.kit.charges} charges · ${M.kit.defend} defend · ${M.kit.stims} stims${M.kit.keycards ? ' · keycard' : ''}`;
-    this.side.innerHTML = `
+    const side = `
       <h3>CONTRACT</h3>
       <p class="story"><b>${esc(M.story?.title ?? '')}.</b> ${esc(M.story?.blurb ?? '')}</p>
       <div class="mods">${mods}</div>
@@ -180,5 +180,6 @@ export class MapOverlay {
       <p><b>${M.found.credits}</b> credits${M.found.salvage.length ? ` · salvage: ${esc(M.found.salvage.join(', '))}` : ''}${M.found.stash.length ? ` · sent back: ${esc(M.found.stash.join(', '))}` : ''}</p>
       <h3>LOG</h3>
       <ul class="log">${[...M.log].reverse().map((e) => `<li class="${e.kind}"><span>${clock(e.t)}</span>${esc(e.text)}</li>`).join('') || '<li class="info"><span>0:00</span>Boarding.</li>'}</ul>`;
+    if (side !== this.sideHtml) { this.sideHtml = side; this.side.innerHTML = side; } // (the panel rebuilds only when its text changes)
   }
 }
