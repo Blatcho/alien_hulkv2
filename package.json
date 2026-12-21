@@ -1,5 +1,5 @@
 {
-  "name": "alien-hulk",
+  "name": "hull-breach",
   "private": true,
   "version": "0.1.0",
   "description": "Side-scrolling squad roguelike in a procedural derelict ship. three.js + Rapier, art generated in Blender.",

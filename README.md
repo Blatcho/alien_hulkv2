@@ -1,4 +1,4 @@
-# Hull Breach (working title)
+# Hull Breach
 
 A 2D side-scrolling squad roguelike for the browser. A four-trooper boarding team enters a procedurally generated derelict ship at the rear airlock and must reach the command deck at the bow.
 
