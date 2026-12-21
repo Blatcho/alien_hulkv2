@@ -1,4 +1,4 @@
-# Continuous deployment of Hull Breach to https://blatcho.com/games/hull-breach/ over FTPS.
+# Continuous deployment of Hull Breach to https://blatcho.com/games/ahulk/ over FTPS.
 #
 # Runs on every push to main (and on demand from the Actions tab): installs, runs the tests, builds
 # the production bundle with a relative base, and mirrors dist/ to the server folder, uploading only
@@ -12,7 +12,7 @@
 # Optional repository variables (Settings → Secrets and variables → Actions → Variables - a secret
 # of the same name is NOT read):
 #   FTP_SERVER_DIR  remote path of the game's folder as seen by the FTP account, with a trailing
-#                   slash. Defaults to hull-breach/ because the FTP account's home directory is
+#                   slash. Defaults to ahulk/ because the FTP account's home directory is
 #                   public_html/blatcho.com/games. Set it if the account lands somewhere else
 #                   (./ for an account whose home is the game's folder itself).
 #   FTP_PROTOCOL    ftps (default, explicit TLS on port 21), ftp (plain, only if the host has no
@@ -28,7 +28,7 @@ on:
 
 # One deploy at a time: overlapping uploads would race on the server's sync-state file.
 concurrency:
-  group: deploy-hull-breach
+  group: deploy-ahulk
   cancel-in-progress: false
 
 permissions:
@@ -65,7 +65,7 @@ jobs:
         env:
           DIR_VAR: ${{ vars.FTP_SERVER_DIR }}
         run: |
-          echo "FTP_SERVER_DIR variable: ${DIR_VAR:-(unset, using the workflow default hull-breach/)}"
+          echo "FTP_SERVER_DIR variable: ${DIR_VAR:-(unset, using the workflow default ahulk/)}"
 
       - name: Upload over FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
@@ -77,7 +77,7 @@ jobs:
           port: ${{ vars.FTP_PORT || 21 }}
           local-dir: ./dist/
           # Relative to the FTP account's home folder (the games folder); must end with "/".
-          server-dir: ${{ vars.FTP_SERVER_DIR || 'hull-breach/' }}
+          server-dir: ${{ vars.FTP_SERVER_DIR || 'ahulk/' }}
           state-name: .ftp-deploy-sync-state.json
           exclude: |
             **/.git*
