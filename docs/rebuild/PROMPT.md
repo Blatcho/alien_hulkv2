@@ -38,7 +38,7 @@ The spec below is the target. Where it gives a number, use that number. Where it
 
 ## 1. The game
 
-**Title and page:** "HULL BREACH" (page title "Derelict: Hull Breach"), subtitle "DERELICT BOARDING ACTION · SQUAD ROGUELIKE".
+**Title and page:** "HULL BREACH" (page title "Hull Breach"), subtitle "DERELICT BOARDING ACTION · SQUAD ROGUELIKE".
 
 **View:** a 2D side-scroller showing a multi-deck derelict ship in side-on cut-away (back wall, floor slabs, bulkheads, the ship's cross-section against space).
 
@@ -93,7 +93,7 @@ Other keys:
   - `@fontsource/share-tech-mono`.
   - `puppeteer-core` 24 (dev dependency) for the headless-Chrome tools.
   - `@breezystack/lamejs` (dev dependency) for MP3 encoding in the sound build.
-- **`package.json`:** `"name": "alien-hulk"`, `"private": true`, `"type": "module"`. Scripts:
+- **`package.json`:** `"name": "hull-breach"`, `"private": true`, `"type": "module"`. Scripts:
   - `dev` = `vite`, `build`, `preview`
   - `test` = `vitest run`
   - `assets` = `node tools/run-blender.mjs`

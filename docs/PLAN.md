@@ -1,4 +1,4 @@
-# Plan: Derelict-ship squad roguelike (working title "alien_hulk")
+# Plan: Derelict-ship squad roguelike ("Hull Breach")
 
 ## Context
 Build a browser game (Chrome), 2D side-scrolling, rendered with three.js from **Blender-generated skeletal GLB models** (no sprite sheets), Rapier for physics, procedural multi-deck derelict ships. The squad of 4 marines auto-advances from the rear airlock to the cockpit control panel. The player sets rules of engagement and makes choices at loot and at navigation points.
